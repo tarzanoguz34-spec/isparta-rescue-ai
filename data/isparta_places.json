@@ -1,0 +1,404 @@
+[
+  {
+    "name": "Akkent",
+    "lat": 37.8208333,
+    "lon": 30.5794192,
+    "type": "suburb"
+  },
+  {
+    "name": "Anadolu",
+    "lat": 37.783401,
+    "lon": 30.5532359,
+    "type": "suburb"
+  },
+  {
+    "name": "Andık",
+    "lat": 37.7432395,
+    "lon": 30.5239298,
+    "type": "quarter"
+  },
+  {
+    "name": "Apsarı",
+    "lat": 37.6945541,
+    "lon": 30.6502175,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "Ayazmana",
+    "lat": 37.7488338,
+    "lon": 30.5856197,
+    "type": "suburb"
+  },
+  {
+    "name": "Bahçelievler",
+    "lat": 37.77745,
+    "lon": 30.544926,
+    "type": "suburb"
+  },
+  {
+    "name": "Baladız",
+    "lat": 37.8972539,
+    "lon": 30.4116177,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "Batıkent",
+    "lat": 37.7706645,
+    "lon": 30.5145892,
+    "type": "suburb"
+  },
+  {
+    "name": "Bağlar",
+    "lat": 37.7668038,
+    "lon": 30.5452308,
+    "type": "suburb"
+  },
+  {
+    "name": "Binbirevler",
+    "lat": 37.7651624,
+    "lon": 30.5106693,
+    "type": "suburb"
+  },
+  {
+    "name": "Cuma Pazarı",
+    "lat": 37.7773399,
+    "lon": 30.5403716,
+    "type": "quarter"
+  },
+  {
+    "name": "Davraz",
+    "lat": 37.7692986,
+    "lon": 30.5719874,
+    "type": "suburb"
+  },
+  {
+    "name": "Demirköprü",
+    "lat": 37.7604813,
+    "lon": 30.5614121,
+    "type": "quarter"
+  },
+  {
+    "name": "Dere",
+    "lat": 37.750053,
+    "lon": 30.5293814,
+    "type": "suburb"
+  },
+  {
+    "name": "Doğancı",
+    "lat": 37.7572969,
+    "lon": 30.5454576,
+    "type": "suburb"
+  },
+  {
+    "name": "Emre",
+    "lat": 37.7540566,
+    "lon": 30.5543518,
+    "type": "suburb"
+  },
+  {
+    "name": "Eski Sanayi",
+    "lat": 37.772595,
+    "lon": 30.5515594,
+    "type": "quarter"
+  },
+  {
+    "name": "Fatih",
+    "lat": 37.7861178,
+    "lon": 30.5355501,
+    "type": "suburb"
+  },
+  {
+    "name": "Gazikemal",
+    "lat": 37.762437,
+    "lon": 30.5576133,
+    "type": "suburb"
+  },
+  {
+    "name": "Gökçay",
+    "lat": 37.7482263,
+    "lon": 30.5455284,
+    "type": "quarter"
+  },
+  {
+    "name": "Gül Sanayi Sitesi",
+    "lat": 37.7881194,
+    "lon": 30.5638773,
+    "type": "quarter"
+  },
+  {
+    "name": "Gülcü",
+    "lat": 37.7556174,
+    "lon": 30.5634069,
+    "type": "suburb"
+  },
+  {
+    "name": "Gülevler",
+    "lat": 37.7593836,
+    "lon": 30.5710887,
+    "type": "suburb"
+  },
+  {
+    "name": "Gülistan",
+    "lat": 37.7670425,
+    "lon": 30.5376625,
+    "type": "suburb"
+  },
+  {
+    "name": "Hacılar Çeşmesi",
+    "lat": 37.7697149,
+    "lon": 30.5476617,
+    "type": "quarter"
+  },
+  {
+    "name": "Halife Sultan",
+    "lat": 37.7578907,
+    "lon": 30.5676555,
+    "type": "suburb"
+  },
+  {
+    "name": "Halıkent",
+    "lat": 37.7518256,
+    "lon": 30.5758309,
+    "type": "suburb"
+  },
+  {
+    "name": "Hisar",
+    "lat": 37.7587728,
+    "lon": 30.5610895,
+    "type": "suburb"
+  },
+  {
+    "name": "Hızırbey",
+    "lat": 37.760891,
+    "lon": 30.5388995,
+    "type": "suburb"
+  },
+  {
+    "name": "Işıkkent",
+    "lat": 37.7636669,
+    "lon": 30.5233117,
+    "type": "suburb"
+  },
+  {
+    "name": "Kafeler",
+    "lat": 37.7659352,
+    "lon": 30.5551168,
+    "type": "quarter"
+  },
+  {
+    "name": "Karaağaç",
+    "lat": 37.7660954,
+    "lon": 30.5666861,
+    "type": "suburb"
+  },
+  {
+    "name": "Karaağaç Pazarı",
+    "lat": 37.7676334,
+    "lon": 30.5650992,
+    "type": "quarter"
+  },
+  {
+    "name": "Kavak",
+    "lat": 37.6943683,
+    "lon": 30.6675266,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "Kepeci",
+    "lat": 37.7659569,
+    "lon": 30.5596894,
+    "type": "suburb"
+  },
+  {
+    "name": "Keçeci",
+    "lat": 37.7563638,
+    "lon": 30.5492663,
+    "type": "suburb"
+  },
+  {
+    "name": "Kirazlıdere",
+    "lat": 37.745608,
+    "lon": 30.5413455,
+    "type": "quarter"
+  },
+  {
+    "name": "Kolcubeli",
+    "lat": 37.6862712,
+    "lon": 30.6334324,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "Kolçelik",
+    "lat": 37.7913352,
+    "lon": 30.5438014,
+    "type": "quarter"
+  },
+  {
+    "name": "Kurtuluş",
+    "lat": 37.7590235,
+    "lon": 30.5556322,
+    "type": "suburb"
+  },
+  {
+    "name": "Kutlubey",
+    "lat": 37.7649377,
+    "lon": 30.555833,
+    "type": "suburb"
+  },
+  {
+    "name": "Mavikent",
+    "lat": 37.7670214,
+    "lon": 30.5195401,
+    "type": "quarter"
+  },
+  {
+    "name": "Mehmet Tönge",
+    "lat": 37.8214126,
+    "lon": 30.5110502,
+    "type": "suburb"
+  },
+  {
+    "name": "Modernevler",
+    "lat": 37.7810946,
+    "lon": 30.5487727,
+    "type": "suburb"
+  },
+  {
+    "name": "Muzaffer Türkeş",
+    "lat": 37.7750943,
+    "lon": 30.5242908,
+    "type": "suburb"
+  },
+  {
+    "name": "Oktay Petrol",
+    "lat": 37.7611566,
+    "lon": 30.584142,
+    "type": "quarter"
+  },
+  {
+    "name": "Pirimehmet",
+    "lat": 37.7676607,
+    "lon": 30.5503518,
+    "type": "suburb"
+  },
+  {
+    "name": "Rus Pazarı",
+    "lat": 37.7652475,
+    "lon": 30.5723784,
+    "type": "quarter"
+  },
+  {
+    "name": "Sanayi",
+    "lat": 37.7785408,
+    "lon": 30.558985,
+    "type": "suburb"
+  },
+  {
+    "name": "Sermet",
+    "lat": 37.7627145,
+    "lon": 30.5653625,
+    "type": "suburb"
+  },
+  {
+    "name": "Sidre",
+    "lat": 37.7533101,
+    "lon": 30.5666685,
+    "type": "suburb"
+  },
+  {
+    "name": "Sülübey",
+    "lat": 37.7563638,
+    "lon": 30.556916,
+    "type": "suburb"
+  },
+  {
+    "name": "Tilkilik",
+    "lat": 37.6932476,
+    "lon": 30.749337,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "Turan",
+    "lat": 37.7594599,
+    "lon": 30.5519378,
+    "type": "suburb"
+  },
+  {
+    "name": "Vatan",
+    "lat": 37.7573478,
+    "lon": 30.5817747,
+    "type": "suburb"
+  },
+  {
+    "name": "Yayla",
+    "lat": 37.7628611,
+    "lon": 30.5504303,
+    "type": "suburb"
+  },
+  {
+    "name": "Yedişehitler",
+    "lat": 37.7731719,
+    "lon": 30.539188,
+    "type": "suburb"
+  },
+  {
+    "name": "Yeni Sanayi",
+    "lat": 37.7765242,
+    "lon": 30.5558214,
+    "type": "quarter"
+  },
+  {
+    "name": "Yeni Yüzyıl",
+    "lat": 37.789608,
+    "lon": 30.5523293,
+    "type": "suburb"
+  },
+  {
+    "name": "Yenice",
+    "lat": 37.7538869,
+    "lon": 30.5386447,
+    "type": "suburb"
+  },
+  {
+    "name": "Zafer",
+    "lat": 37.7810412,
+    "lon": 30.528053,
+    "type": "suburb"
+  },
+  {
+    "name": "Çayboyu",
+    "lat": 37.7572084,
+    "lon": 30.5545927,
+    "type": "quarter"
+  },
+  {
+    "name": "Çelebiler",
+    "lat": 37.7615549,
+    "lon": 30.5543947,
+    "type": "suburb"
+  },
+  {
+    "name": "Çünür",
+    "lat": 37.8190944,
+    "lon": 30.5335553,
+    "type": "suburb"
+  },
+  {
+    "name": "Çıkrıklı",
+    "lat": 37.7085812,
+    "lon": 30.7379159,
+    "type": "neighbourhood"
+  },
+  {
+    "name": "İskender",
+    "lat": 37.7613853,
+    "lon": 30.5600595,
+    "type": "suburb"
+  },
+  {
+    "name": "İstiklal",
+    "lat": 37.7700749,
+    "lon": 30.5576084,
+    "type": "suburb"
+  }
+]
