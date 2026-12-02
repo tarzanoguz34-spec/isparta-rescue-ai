@@ -68,13 +68,11 @@ def tr(value):
     return value
 
 # ISPARTA RESCUE AI — Arka plan tasarımı
-with open(".devcontainer/isparta_arka_plan.png.png", "rb") as image_file:
-    background_image = base64.b64encode(
-        image_file.read()
-    ).decode()
+background_path = Path(__file__).resolve().parent / ".devcontainer/isparta_arka_plan.png.png"
+background_image = base64.b64encode(background_path.read_bytes()).decode() if background_path.exists() else ""
 
 st.markdown(
-    tr(f"""
+    f"""
     <style>
     .stApp {{
         background-image:
@@ -96,7 +94,7 @@ st.markdown(
         padding-top: 2rem;
     }}
     </style>
-    """),
+    """,
     unsafe_allow_html=True
 )
 st.markdown(tr("""
@@ -976,13 +974,14 @@ with right:
         st.write(tr(f"• **{name}:** {point[0]:.4f}, {point[1]:.4f}"))
 
 st.divider()
-tab_route, tab_closure, tab_risk, tab_coverage, tab_alternative = st.tabs(
+tab_route, tab_closure, tab_risk, tab_coverage, tab_alternative, tab_v2 = st.tabs(
     tr([
         "🧭 Ekip ve rota analizi",
         "🚧 Yol kapanması",
         "⚠️ Risk analizi",
         "🧩 Ekip bölgeleri",
-        "🚑 Alternatif ulaşım"
+        "🚑 Alternatif ulaşım",
+        "🧭 Topolojik tahliye ve rapor"
     ])
 )
 
@@ -2950,3 +2949,100 @@ with tab_alternative:
             "Ağ dışındaki erişim mesafeleri ETA hesabına dahil değildir. "
             "Bu sistem gerçek acil müdahale yönlendirmesi için kullanılmaz.")
         )
+
+def make_v2_pdf(graph,closed,lines,rows,incident,profile,teams,destinations,starts):
+    from reportlab.platypus import Image, PageBreak
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    fig,ax=plt.subplots(figsize=(8,7))
+    segments=[]; palette=[]
+    for u,v,k,d in graph.edges(keys=True,data=True):
+        coords=route_coords(graph,[u,v]); segments.append([(x,y) for y,x in coords]); risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile)
+        palette.append('#dc2626' if risk>=.75 else '#f59e0b' if risk>=.25 else '#cbd5e1')
+    ax.add_collection(LineCollection(segments,colors=palette,linewidths=.6)); ax.autoscale()
+    for c in closed:
+        ax.plot([p[1] for p in c['coords']],[p[0] for p in c['coords']],color='black',lw=1)
+    for coords in lines: ax.plot([p[1] for p in coords],[p[0] for p in coords],color='blue',lw=2)
+    for j,(_,p,name,cap) in destinations.items(): ax.scatter(p[1],p[0],c='green',marker='s'); ax.annotate(str(j+1),(p[1],p[0]))
+    for i,p in enumerate(teams): ax.scatter(p[1],p[0],c='purple',marker='^'); ax.annotate(f'E{i+1}',(p[1],p[0]))
+    ax.scatter(incident[1],incident[0],c='red',marker='x'); ax.set_title('Isparta | Simülasyon risk ve tahliye haritası'); ax.set_xlabel('Boylam'); ax.set_ylabel('Enlem'); ax.set_aspect(1/math.cos(math.radians(incident[0])))
+    img=BytesIO(); fig.savefig(img,format='png',dpi=150,bbox_inches='tight'); plt.close(fig); img.seek(0)
+    buf=BytesIO(); styles=getSampleStyleSheet()
+    import matplotlib.font_manager as fm
+    font=fm.findfont('DejaVu Sans'); pdfmetrics.registerFont(TTFont('V2Sans',font))
+    for s in styles.byName.values(): s.fontName='V2Sans'
+    story=[Paragraph('ISPARTA RESCUE AI 2.0',styles['Title']),Paragraph('Mekânsal Afet Değerlendirme Raporu',styles['Heading2']),Paragraph('Araştırma simülasyonu — gerçek afet tahmini veya tahliye talimatı değildir.',styles['Normal']),Spacer(1,10),Image(img,width=460,height=400),Paragraph('Kırmızı/turuncu: model riski; siyah: kapanma; mavi: tahliye; yeşil: örnek alan; mor: ekip. Yol verisi: OpenStreetMap contributors.',styles['Normal']),PageBreak(),Paragraph('Kapasite kısıtlı tahsis sonuçları',styles['Heading2'])]
+    for r in rows: story.append(Paragraph(escape(f'Düğüm {r[0]} → {r[1]} | {r[2]} kişi | {r[3]} m | {r[4]} düğüm'),styles['Normal']))
+    story.append(Paragraph('Ekip konumları (tıklanabilir)',styles['Heading2']))
+    for i,p in enumerate(teams): story.append(Paragraph(f'<link href="https://www.openstreetmap.org/?mlat={p[0]}&amp;mlon={p[1]}#map=16/{p[0]}/{p[1]}" color="blue">Ekip {i+1} — haritada aç</link>',styles['Normal']))
+    SimpleDocTemplate(buf,pagesize=A4).build(story); return buf.getvalue()
+
+
+# V2: Graf teorisi tabanlı tahliye ve raporlama
+with tab_v2:
+    st.header('Kapasite Kısıtlı Mekânsal Tahsis ve Topolojik Ağ Analizi')
+    st.warning('Isparta araştırma simülasyonu: alanlar, nüfus ve riskler varsayımsaldır; gerçek tahliye talimatı değildir.')
+    areas = st.data_editor(pd.DataFrame([
+        {'Alan':'Işıkkent örnek alanı','Enlem':37.755,'Boylam':30.535,'Kapasite':500},
+        {'Alan':'Çünür örnek alanı','Enlem':37.800,'Boylam':30.535,'Kapasite':700},
+        {'Alan':'Merkez örnek alanı','Enlem':37.770,'Boylam':30.565,'Kapasite':400},
+    ]), num_rows='dynamic', key='v2_areas')
+    origins = st.data_editor(pd.DataFrame([{'Enlem':incident[0]+0.008,'Boylam':incident[1]+0.008,'Kişi':250}, {'Enlem':37.780,'Boylam':30.550,'Kişi':350}]), num_rows='dynamic', key='v2_origins')
+    alpha = st.slider('Risk ağırlığı (α)',0.0,10.0,4.0,key='v2_alpha')
+    team_choice = st.radio('Ekip konumu — haritada aç',TEAM_NAMES,horizontal=True,key='v2_team')
+    team_point = teams[TEAM_NAMES.index(team_choice)]
+    tm = folium.Map(location=team_point,zoom_start=15)
+    folium.Marker(team_point,tooltip=team_choice).add_to(tm)
+    st_folium(tm,height=280,use_container_width=True,returned_objects=[],key='v2_team_map')
+    if st.button('Düğüm tabanlı tahliye ve risk analizi',key='v2_run'):
+        try:
+            G0 = get_network('Yaya',network_dist)
+            G, closed = simulate_road_closures(G0,incident,scenario_profile,scenario_severity) if auto_closures else (G0.copy(),[])
+            for u,v,k,d in G.edges(keys=True,data=True):
+                d['v2risk'] = scenario_profile['risk']*disaster_exposure(G,u,v,incident,scenario_profile)
+                d['v2cost'] = max(0.01,float(d.get('length',1)))*(1+alpha*d['v2risk'])
+            # Yüksek riskli bağlantılar araştırma senaryosunda dışlanır.
+            excluded = [(u,v,k) for u,v,k,d in G.edges(keys=True,data=True) if d['v2risk']>=0.75]
+            G.remove_edges_from(excluded)
+            F=nx.DiGraph(); F.add_node('source',demand=0); F.add_node('sink',demand=0)
+            paths={}; total=0; destinations={}; starts={}
+            for j,a in areas.dropna().iterrows():
+                p=(float(a['Enlem']),float(a['Boylam'])); cap=max(0,int(a['Kapasite']))
+                n=nearest_node(G,*p)
+                if haversine_m(p,route_coords(G,[n])[0])>300 or haversine_m(p,incident)<scenario_profile['radius']*0.5: continue
+                destinations[j]=(n,p,str(a['Alan']),cap); F.add_edge(('a',j),'sink',capacity=cap,weight=0)
+            for i,o in origins.dropna().iterrows():
+                p=(float(o['Enlem']),float(o['Boylam'])); count=max(0,int(o['Kişi'])); total+=count
+                n=nearest_node(G,*p); starts[i]=p
+                F.add_edge('source',('o',i),capacity=count,weight=0)
+                F.add_edge(('o',i),'sink',capacity=count,weight=10**9)
+                if haversine_m(p,route_coords(G,[n])[0])>300: continue
+                dist, routes=nx.single_source_dijkstra(G,n,weight='v2cost')
+                for j,(dest,_,_,cap) in destinations.items():
+                    if dest in dist:
+                        F.add_edge(('o',i),('a',j),capacity=count,weight=min(10**8,round(dist[dest])))
+                        paths[i,j]=routes[dest]
+            F.nodes['source']['demand']=-total; F.nodes['sink']['demand']=total
+            flow=nx.min_cost_flow(F); rows=[]; lines=[]
+            m=folium.Map(location=incident,zoom_start=13)
+            folium.GeoJson(build_risk_geojson(G0,incident,scenario_profile,closed),style_function=risk_map_style).add_to(m)
+            folium.Circle(incident,radius=scenario_profile['radius'],color='red',fill=True,fill_opacity=.08,tooltip='Varsayımsal afet etkisi').add_to(m)
+            for j,(_,p,name,cap) in destinations.items(): folium.Marker(p,tooltip=f'{name} | {cap}',icon=folium.Icon(color='green')).add_to(m)
+            for i,p in starts.items():
+                folium.Marker(p,tooltip=f'Nüfus düğümü {i+1}').add_to(m)
+                for j,(_,_,name,_) in destinations.items():
+                    count=flow[('o',i)].get(('a',j),0)
+                    if count:
+                        route=paths[i,j]; coords=route_coords(G,route); lines.append(coords)
+                        folium.PolyLine(coords,color='blue',weight=4,tooltip=f'{count} kişi → {name}').add_to(m)
+                        rows.append([str(i+1),name,count,round(route_length(G,route)),len(route)])
+                if flow[('o',i)].get('sink',0): rows.append([str(i+1),'Atanamadı',flow[('o',i)]['sink'],None,None])
+            st.dataframe(pd.DataFrame(rows,columns=['Nüfus düğümü','Alan','Kişi','Mesafe (m)','Düğüm']),use_container_width=True)
+            st.caption(f'Graf: {G.number_of_nodes()} düğüm, {G.number_of_edges()} bağlantı. Minimum Cost Flow; Dijkstra. Atanamayan: {sum(r[2] for r in rows if r[1]=="Atanamadı")} kişi.')
+            st_folium(m,height=550,use_container_width=True,returned_objects=[],key='v2_evac_map')
+            st.session_state['v2_html']=m.get_root().render()
+            st.session_state['v2_pdf']=make_v2_pdf(G0,closed,lines,rows,incident,scenario_profile,teams,destinations,starts)
+        except Exception as exc: st.error(f'Analiz tamamlanamadı: {exc}')
+    if 'v2_pdf' in st.session_state:
+        st.download_button('Son hesaplanan senaryonun haritalı PDF raporu',st.session_state['v2_pdf'],'isparta_afet_raporu.pdf','application/pdf',key='v2_pdf_dl')
+        st.download_button('Son hesaplanan interaktif harita',st.session_state['v2_html'],'isparta_harita.html','text/html',key='v2_html_dl')
