@@ -116,6 +116,14 @@ st.markdown("""
 .rescue-feature {border-top:2px solid #3da996; transition:transform .15s ease;}
 .rescue-feature:hover {transform:translateY(-3px);}
 .rescue-status {color:#9bd9cf;font-size:12px;letter-spacing:1px;margin:12px 0;}
+.rescue-section {font-size:12px;letter-spacing:2.5px;font-weight:800;color:#79dfcc;margin:20px 0 10px;}
+.stApp {background:radial-gradient(ellipse at 90% 0%,#143a48 0%,#101c2c 38%,#09121e 85%);}
+[data-testid="stMetric"] {border-left:3px solid #39bba5;box-shadow:0 8px 22px #0002;}
+.stButton button {transition:background .15s,border-color .15s;}
+[data-testid="stMainBlockContainer"] {max-width:1500px;}
+[data-testid="stIFrame"] iframe {border-radius:14px;}
+[data-testid="stAlert"] {border-radius:12px;}
+@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}}
 </style>
 """, unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about"]
@@ -126,7 +134,7 @@ for _key, _default in st.session_state.get("rescue_settings", {}).items():
     if _key not in st.session_state:
         st.session_state[_key] = _default
 def go_to_page(destination):
-    st.session_state["rescue_settings"] = {k: st.session_state[k] for k in ("i18n_widget_663", "i18n_widget_664", "i18n_widget_666", "eta_traffic") if k in st.session_state}
+    st.session_state["rescue_settings"] = {k: st.session_state[k] for k in ("i18n_widget_663", "i18n_widget_664", "i18n_widget_666", "eta_traffic", "rescue_analysis") if k in st.session_state}
     st.session_state.rescue_page = destination
 page = st.session_state.rescue_page
 with st.container(key="rescue_nav"):
@@ -500,7 +508,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     m = folium.Map(
         location=incident,
         zoom_start=13,
-        tiles=None,
+        tiles="CartoDB dark_matter",
         control_scale=True,
         prefer_canvas=True,
         min_zoom=10,
@@ -520,16 +528,6 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     </style>
     """)))
 
-    folium.GeoJson(
-        local_operation_roads(),
-        name=tr("Yerel Isparta yol ağı"),
-        style_function=lambda f: {
-            "color": "#8495AC" if f["properties"]["major"] else "#40536D",
-            "weight": 2.5 if f["properties"]["major"] else 1.0,
-            "opacity": 0.85
-        },
-        interactive=False
-    ).add_to(m)
 
     colors = [
         "#3B82F6",
@@ -641,7 +639,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
         font-size:11px;
         border-radius:5px;
     ">
-        ISPARTA RESCUE AI | Yerel yol ağı |
+        ISPARTA RESCUE AI | Harita / Map |
         <a href="https://www.openstreetmap.org/copyright"
            style="color:#93C5FD">
            OpenStreetMap contributors
@@ -972,6 +970,8 @@ left, right = st.columns([1.55, 1])
 with left:
     st.subheader(tr("🗺️ Isparta operasyon haritası"))
     st.caption(tr("Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç."))
+    edit_incident = st.toggle(ui("Afet konumunu değiştir", "Edit incident location"), key="rescue_edit_incident")
+    st.caption(ui("Konum seçme kapalıyken haritada özgürce gezinebilirsin.", "Explore the map freely when location editing is off."))
     base_map = build_map(
         incident,
         teams,
@@ -1004,10 +1004,10 @@ with left:
         base_map,
         height=560,
         use_container_width=True,
-        returned_objects=["last_clicked"],
-        key=f"operation_map_{st.session_state['map_focus_version']}"
+        returned_objects=["last_clicked"] if edit_incident else [],
+        key=f"operation_map_{st.session_state['map_focus_version']}_{edit_incident}"
     )
-    if map_state and map_state.get("last_clicked"):
+    if edit_incident and map_state and map_state.get("last_clicked"):
         clicked = map_state["last_clicked"]
         new_point = (float(clicked["lat"]), float(clicked["lng"]))
         if haversine_m(new_point, incident) > 15:
@@ -1038,19 +1038,18 @@ with right:
         st.write(tr(f"• **{name}:** {point[0]:.4f}, {point[1]:.4f}"))
 
 st.divider()
-tab_route, tab_closure, tab_risk, tab_coverage, tab_alternative, tab_v2, tab_3d, tab_compare, tab_animation = st.tabs(
-    tr([
-        "🧭 Ekip ve rota analizi",
-        "🚧 Yol kapanması",
-        "⚠️ Risk analizi",
-        "🧩 Ekip bölgeleri",
-        "🚑 Alternatif ulaşım",
-        "🧭 Topolojik tahliye ve rapor",
-        ui("3D Isparta", "3D Isparta"),
-        ui("Rota karşılaştırması", "Route comparison"),
-        ui("Animasyon", "Animation")
-    ])
-)
+analysis_labels = dict(zip(
+    ("route", "closure", "risk", "coverage", "alternative", "v2", "3d", "compare", "animation"),
+    [ui("Ekip ve rota", "Team routes"), ui("Yol kapanması", "Road closures"), ui("Risk analizi", "Risk analysis"), ui("Ekip bölgeleri", "Coverage"), ui("Alternatif ulaşım", "Transport"), ui("Tahliye ve rapor", "Evacuation & report"), ui("3D Isparta", "3D Isparta"), ui("Rota karşılaştırması", "Route comparison"), ui("Animasyon", "Animation")]))
+st.markdown(f'<div class="rescue-section">{ui("ANALİZ MERKEZİ", "ANALYSIS CENTER")}</div>', unsafe_allow_html=True)
+if "rescue_analysis" not in st.session_state:
+    st.session_state.rescue_analysis = "route"
+def choose_analysis(key):
+    st.session_state.rescue_analysis = key
+for group in (list(analysis_labels)[:5], list(analysis_labels)[5:]):
+    for col, key in zip(st.columns(len(group)), group):
+        col.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
+selected_analysis = st.session_state.rescue_analysis
 
 @st.cache_resource(show_spinner=False)
 def get_network(mode: str, dist: int):
@@ -1118,50 +1117,55 @@ def estimate_eta(graph, route, mode, traffic_factor, incident=None, profile=None
     return round(total_seconds / 60, 2)
 
 
-with tab_route:
+traffic = st.selectbox(
+    tr("Simülasyon trafik yoğunluğu"),
+    ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
+    index=1,
+    key="eta_traffic", format_func=tr
+)
+
+traffic_factor = {
+    "Akıcı": 1.0,
+    "Normal": 1.25,
+    "Yoğun": 1.60,
+    "Çok yoğun": 2.20
+}[traffic]
+
+if network_mode == "Yaya":
+    st.caption(tr("Trafik katsayısı yaya ulaşımına uygulanmaz."))
+
+eta_signature = (
+    tuple(incident),
+    tuple(teams),
+    network_mode,
+    network_dist,
+    traffic,
+    scenario_type,
+    scenario_severity,
+    auto_closures
+)
+
+if st.session_state.get("rescue_current_signature") != eta_signature:
+    for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location"):
+        st.session_state.pop(_stale_key, None)
+    st.session_state["rescue_current_signature"] = eta_signature
+
+if st.session_state.get("eta_signature") != eta_signature:
+    for key in [
+        "route_rows",
+        "route_layers",
+        "closure_result",
+        "risk_result",
+        "active_graph",
+        "simulated_closed_roads",
+        "active_mode",
+        "rescue_animation_html",
+    ]:
+        st.session_state.pop(key, None)
+
+if selected_analysis == "route":
     st.subheader(tr("En yakın ekibin yol ağına göre belirlenmesi"))
     st.write(tr("Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır."))
-
-    traffic = st.selectbox(
-        tr("Simülasyon trafik yoğunluğu"),
-        ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
-        index=1,
-        key="eta_traffic", format_func=tr
-    )
-
-    traffic_factor = {
-        "Akıcı": 1.0,
-        "Normal": 1.25,
-        "Yoğun": 1.60,
-        "Çok yoğun": 2.20
-    }[traffic]
-
-    if network_mode == "Yaya":
-        st.caption(tr("Trafik katsayısı yaya ulaşımına uygulanmaz."))
-
-    eta_signature = (
-        tuple(incident),
-        tuple(teams),
-        network_mode,
-        network_dist,
-        traffic,
-        scenario_type,
-        scenario_severity,
-        auto_closures
-    )
-
-    if st.session_state.get("eta_signature") != eta_signature:
-        for key in [
-            "route_rows",
-            "route_layers",
-            "closure_result",
-            "risk_result",
-            "active_graph",
-            "simulated_closed_roads",
-            "active_mode",
-            "rescue_animation_html",
-        ]:
-            st.session_state.pop(key, None)
 
     if st.button(tr("Rota analizini çalıştır"), type="primary", key="route_run"):
         try:
@@ -1423,6 +1427,7 @@ with tab_route:
                 route_map,
                 height=480,
                 use_container_width=True,
+                returned_objects=[],
                 key="route_map"
             )
 
@@ -1945,7 +1950,7 @@ with tab_route:
                 mime="application/pdf"
             )
 
-with tab_closure:
+if selected_analysis == "closure":
     st.subheader(tr("Tek bir yol kesiminin kapanması senaryosu"))
     st.write(tr("Önce rota analizini çalıştır. Ardından seçilen ekibin rotasındaki bir yol kesimi geçici olarak kapatılarak alternatif aranır."))
     if "route_layers" not in st.session_state or not st.session_state.get("route_layers"):
@@ -1987,7 +1992,7 @@ with tab_closure:
                     {"graph": result["graph"], "route": result["route"], "color": "orange",
                      "label": "Alternatif rota"}
                 ])
-                st_folium(closure_map, height=440, use_container_width=True, key="closure_map")
+                st_folium(closure_map, height=440, use_container_width=True, returned_objects=[], key="closure_map")
         else:
             st.caption(tr("Henüz kapanma sonucu yok."))
 
@@ -2105,7 +2110,7 @@ def weighted_route_stats(graph, route, weight):
 
 
 
-with tab_risk:
+if selected_analysis == "risk":
     st.subheader(tr("Afet Risk ve Tehlike Analizi"))
 
     st.caption(
@@ -2407,7 +2412,7 @@ with tab_risk:
 
 
 
-with tab_coverage:
+if selected_analysis == "coverage":
     st.subheader(tr("Ekip Koordinasyon ve Kapsama Merkezi"))
     st.caption(tr("ISPARTA RESCUE AI | Mekânsal görev bölgesi analizi"))
 
@@ -2452,7 +2457,7 @@ with tab_coverage:
         m = folium.Map(
             location=CENTER,
             zoom_start=13,
-            tiles=None,
+            tiles="CartoDB dark_matter",
             control_scale=True,
             prefer_canvas=True
         )
@@ -2470,75 +2475,6 @@ with tab_coverage:
         </style>
         """)))
 
-        @st.cache_data(show_spinner=False)
-        def local_coverage_roads(lat, lon, extent):
-            graph = load_graph("drive", 10000)
-            lon_scale = 111.0 * math.cos(math.radians(lat))
-
-            boundary = box(
-                lon - extent / lon_scale,
-                lat - extent / 111.0,
-                lon + extent / lon_scale,
-                lat + extent / 111.0
-            )
-
-            features = []
-            seen = set()
-
-            for u, v, data in graph.edges(data=True):
-                geom = data.get("geometry")
-
-                if geom is None:
-                    geom = LineString([
-                        (graph.nodes[u]["x"], graph.nodes[u]["y"]),
-                        (graph.nodes[v]["x"], graph.nodes[v]["y"])
-                    ])
-
-                if not geom.intersects(boundary):
-                    continue
-
-                geom = geom.intersection(boundary)
-
-                if geom.is_empty:
-                    continue
-
-                coords = tuple(geom.bounds)
-                if coords in seen:
-                    continue
-                seen.add(coords)
-
-                highway = str(data.get("highway", ""))
-
-                major = any(
-                    h in highway for h in
-                    ["primary", "secondary", "trunk", "motorway"]
-                )
-
-                features.append({
-                    "type": "Feature",
-                    "geometry": geom.__geo_interface__,
-                    "properties": {
-                        "major": major
-                    }
-                })
-
-            return {
-                "type": "FeatureCollection",
-                "features": features
-            }
-
-        roads = local_coverage_roads(lat0, lon0, pad)
-
-        folium.GeoJson(
-            roads,
-            name=tr("Yerel Isparta yol ağı"),
-            style_function=lambda f: {
-                "color": "#8495AC" if f["properties"]["major"] else "#40536D",
-                "weight": 2.5 if f["properties"]["major"] else 1.1,
-                "opacity": 0.85
-            }
-        ).add_to(m)
-
         m.get_root().html.add_child(Element(tr("""
         <div style="
             position:absolute;
@@ -2551,7 +2487,7 @@ with tab_coverage:
             font-size:11px;
             border-radius:5px;
         ">
-            Yerel yol ağı |
+            Harita / Map |
             <a href="https://www.openstreetmap.org/copyright"
                style="color:#93C5FD">
                OpenStreetMap contributors
@@ -2697,11 +2633,10 @@ with tab_coverage:
         st.error(tr(f"Bölgeleme çizilemedi: {exc}"))
 
 
-st.divider()
-st.caption(tr("ISPARTA RESCUE AI · İlk Streamlit prototipi · Açık harita verisi: OpenStreetMap · Simülasyon amaçlıdır."))
 
 
-with tab_alternative:
+
+if selected_analysis == "alternative":
     st.subheader(tr("Alternatif Ulaşım ve Erişim Merkezi"))
 
     st.caption(
@@ -3050,7 +2985,7 @@ def make_v2_pdf(graph,closed,lines,rows,incident,profile,teams,destinations,star
 
 
 # V2: Graf teorisi tabanlı tahliye ve raporlama
-with tab_v2:
+if selected_analysis == "v2":
     st.header('Kapasite Kısıtlı Mekânsal Tahsis ve Topolojik Ağ Analizi')
     st.caption(f'Mekânsal afet senaryosu: {scenario_type} | Merkez: {incident[0]:.5f}, {incident[1]:.5f} | Etki yarıçapı: {scenario_profile["radius"]} m')
     st.warning('Isparta araştırma simülasyonu: alanlar, nüfus ve riskler varsayımsaldır; gerçek tahliye talimatı değildir.')
@@ -3172,7 +3107,7 @@ def rescue_compare(G, start, end):
         output.append((label,color,totals,coords,segments))
     return output
 
-with tab_3d:
+if selected_analysis == "3d":
     st.subheader(ui('3D Isparta haritası','3D Isparta map'))
     st.caption(ui('OpenStreetMap bina izleri; yükseklik etiketi yoksa kat sayısı × 3 m veya 9 m varsayılır. Arazi düz kabul edilir; gerçek yükselti modeli değildir.','OSM building footprints; missing heights are estimated from levels × 3 m or 9 m. Flat ground, not a real elevation model.'))
     if st.button(ui('3D haritayı yükle','Load 3D map'),key='rescue_3d_load'):
@@ -3188,7 +3123,7 @@ with tab_3d:
             st.caption(f'OpenStreetMap · {len(buildings)} '+ui('bina geometrisi','building geometries'))
         except Exception as exc: st.error(ui('3D harita yüklenemedi: ','3D map could not load: ')+str(exc))
 
-with tab_compare:
+if selected_analysis == "compare":
     st.subheader(ui('Üç farklı rota karşılaştırması','Three-way route comparison'))
     st.caption(ui('Aynı ekip, hedef ve açık yol ağı kullanılır. Risk maliyeti = mesafe + 10 × risk ağırlıklı mesafe. Gerçek güvenlik garantisi değildir.','Same team, destination and open road network. Risk cost = distance + 10 × risk-weighted distance. Not a safety guarantee.'))
     G=st.session_state.get('active_graph')
@@ -3207,7 +3142,7 @@ with tab_compare:
         except (nx.NetworkXNoPath,nx.NodeNotFound): st.warning(ui('Bu ekip için bağlantı yok.','No connection for this team.'))
         except Exception as exc: st.error(str(exc))
 
-with tab_animation:
+if selected_analysis == "animation":
     st.subheader(ui('Animasyonlu ekip simülasyonu','Animated team simulation'))
     st.caption(ui('Ekip hareketleri hesaplanan rota ve model hızlarına göre gösterilir. Canlı GPS değildir; afet alanı ve kapanmalar sabittir.','Teams move along calculated routes at modeled speeds. Not live GPS; hazard and closures remain static.'))
     G=st.session_state.get('active_graph')
@@ -3259,4 +3194,4 @@ with tab_animation:
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V13 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V13 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V14 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V14 · OpenStreetMap contributors · Educational simulation"))
