@@ -37,7 +37,7 @@ st.set_page_config(
     page_title="ISPARTA RESCUE AI",
     page_icon="🚑",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # V10.1 — display-only localization; internal scenario keys remain Turkish.
@@ -67,107 +67,61 @@ def tr(value):
         return value.copy().apply(lambda column: column.map(tr)).rename(columns=tr)
     return value
 
-# ISPARTA RESCUE AI — Arka plan tasarımı
-background_path = Path(__file__).resolve().parent / ".devcontainer/isparta_arka_plan.png.png"
-background_image = base64.b64encode(background_path.read_bytes()).decode() if background_path.exists() else ""
+# Redesigned interface — original simulation engine retained.
+english = st.session_state.get("ui_language") == "English"
+def ui(turkish, english_text):
+    return english_text if english else turkish
 
-st.markdown(
-    f"""
-    <style>
-    .stApp {{
-        background-image:
-            linear-gradient(
-                rgba(3, 10, 28, 0.35),
-                rgba(3, 10, 28, 0.50)
-            ),
-            url("data:image/png;base64,{background_image}");
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-    }}
-
-    [data-testid="stHeader"] {{
-        background: rgba(0, 0, 0, 0);
-    }}
-
-    .block-container {{
-        padding-top: 2rem;
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-st.markdown(tr("""
+st.markdown("""
 <style>
-.brand-header {
-    text-align: center;
-    padding: 25px 15px 20px 15px;
-    background: rgba(5, 15, 38, 0.72);
-    border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 18px;
-    margin-bottom: 22px;
-    backdrop-filter: blur(8px);
-}
-.sponsor {
-    color: #fbbf24;
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: 3px;
-}
-.brand-title {
-    color: white;
-    font-size: 38px;
-    font-weight: 900;
-    margin: 12px 0 5px 0;
-    text-shadow: 0 3px 15px #000;
-}
-.brand-subtitle {
-    color: #dbeafe;
-    font-size: 16px;
-}
+.stApp {background: radial-gradient(ellipse at 85% 0%, #123e47 0%, #101f30 38%, #09131f 78%); color:#e8f0f5;}
+[data-testid="stHeader"] {background:transparent;}
+.block-container {max-width:1400px; padding-top:2.5rem; padding-bottom:3rem;}
+[data-testid="stSidebar"] {background:#101e2b; border-right:1px solid #29434f;}
+.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#e8f0f5;}
+[data-testid="stMetric"] {background:#132735; border:1px solid #2a4654; border-radius:16px; padding:18px;}
+[data-testid="stTabs"] {background:#10212e; border:1px solid #29434f; border-radius:16px; padding:16px;}
+.stButton button, .stDownloadButton button {background:#173746; color:#f0fafa; border:1px solid #37616a; border-radius:10px; min-height:42px;}
+.stButton button:hover,.stDownloadButton button:hover {border-color:#55d6bc;color:#76ead2;}
+.stButton button[kind="primary"] {background:#087d70; color:white;}
+[data-testid="stRadio"] div[role="radiogroup"] {gap:12px; flex-wrap:wrap;}
+.rescue-brand {font-size:21px;font-weight:800;letter-spacing:-.5px;color:#f4fafb;}
+.rescue-brand span {color:#63dfc4;}
+.rescue-hero {padding:clamp(24px,5vw,64px);border:1px solid #315461;border-radius:26px;background:linear-gradient(125deg,#142d3b,#123e46);margin:18px 0;}
+.rescue-hero h1 {font-size:clamp(30px,5vw,58px);line-height:1.12;margin:12px 0;}
+.rescue-kicker {color:#79dfcc;font-size:12px;letter-spacing:2px;font-weight:700;}
+.rescue-hero p {max-width:760px;font-size:18px;color:#c8dce3;}
+.rescue-feature {background:#142735;border:1px solid #2a4654;border-radius:16px;padding:22px;min-height:165px;margin:5px 0;}
+.rescue-feature h3 {font-size:20px;margin:8px 0;}
+.rescue-feature p {font-size:14px;color:#b8cbd4;}
 </style>
+""", unsafe_allow_html=True)
+st.markdown('<div class="rescue-brand">ISPARTA <span>RESCUE AI</span></div>', unsafe_allow_html=True)
+pages = ["home", "simulation", "method", "about"]
+labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About")}
+if "rescue_page" not in st.session_state:
+    st.session_state.rescue_page = "home"
+page = st.radio("Navigation", pages, format_func=lambda x:labels[x], horizontal=True, key="rescue_page", label_visibility="collapsed")
+def open_simulation():
+    st.session_state.rescue_page = "simulation"
 
-<div class="brand-header">
-    <div class="sponsor">IŞIKKENT AİHL SPONSORLUĞUNDA</div>
-    <div class="brand-title">🚑 ISPARTA RESCUE AI</div>
-    <div class="brand-subtitle">
-        Daha Güvenli Bir Isparta İçin...
-    </div>
-</div>
-"""), unsafe_allow_html=True)
+if page == "home":
+    st.markdown(f'<div class="rescue-hero"><div class="rescue-kicker">{ui("COĞRAFİ KARAR DESTEK SİSTEMİ", "GEOGRAPHIC DECISION SUPPORT")}</div><h1>{ui("Daha güvenli bir Isparta için.","For a safer Isparta.")}</h1><p>{ui("Afet senaryolarını harita üzerinde incele, ekip erişimini karşılaştır ve tahliye seçeneklerini analiz et.","Explore disaster scenarios on a map, compare team access and analyse evacuation options.")}</p></div>', unsafe_allow_html=True)
+    st.button(ui("Simülasyonu Başlat →","Launch simulation →"), type="primary", on_click=open_simulation)
+    features = [(ui("Rota analizi","Route analysis"),ui("Yol ağı ve ekip erişimi karşılaştırması.","Road network and team access comparison.")),(ui("Risk ve yol kapanması","Risk and closures"),ui("Varsayımsal afet etkileri ve alternatif güzergâhlar.","Simulated disaster impacts and alternate routes.")),(ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteye bağlı tahliye, harita ve PDF çıktıları.","Capacity-based evacuation, maps and PDF outputs."))]
+    for col, (title, desc) in zip(st.columns(3), features):
+        col.markdown(f'<div class="rescue-feature"><div class="rescue-kicker">RESCUE / ANALYTICS</div><h3>{title}</h3><p>{desc}</p></div>',unsafe_allow_html=True)
+elif page == "method":
+    st.title(ui("Sistem nasıl çalışır?","How does it work?"))
+    st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
+elif page == "about":
+    st.title(ui("Proje hakkında","About the project"))
+    st.write(ui("Isparta Rescue AI, afet coğrafyası, ulaşım ağları ve mekânsal karar desteğini birleştiren eğitim amaçlı bir araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational research prototype combining disaster geography, transport networks and spatial decision support. Işıkkent AİHL."))
+    st.caption("OpenStreetMap • OSMnx • NetworkX • Folium • Streamlit")
+if page != "simulation":
+    st.warning(ui("Eğitim amaçlı simülasyondur. Gerçek acil müdahalede kullanılmamalıdır; acil durumda 112 ve resmî yönlendirmeleri takip edin.","Educational simulation only. Do not use for real emergency response; follow official instructions and call 112 in an emergency."))
+    st.stop()
 
-st.caption(tr("Eğitim amaçlı afet müdahale simülasyonu"))
-st.markdown(tr("""
-<style>
-div[data-testid="stTabs"] {
-    background: rgba(5, 15, 38, 0.82);
-    padding: 22px;
-    border-radius: 18px;
-    border: 1px solid rgba(255,255,255,0.20);
-    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
-}
-
-div[data-testid="stTextInput"] label {
-    color: white !important;
-    font-weight: 600;
-}
-
-div[data-testid="stButton"] button {
-    background: linear-gradient(90deg, #b91c1c, #1d4ed8);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-weight: bold;
-    width: 100%;
-    min-height: 45px;
-}
-
-div[data-testid="stButton"] button:hover {
-    border: 1px solid white;
-    color: white;
-}
-</style>
-"""), unsafe_allow_html=True)
 CENTER = (37.7648, 30.5566)
 TEAM_OFFSETS = [
     (-0.012, -0.014),
