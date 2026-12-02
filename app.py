@@ -508,7 +508,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     m = folium.Map(
         location=incident,
         zoom_start=13,
-        tiles="CartoDB dark_matter",
+        tiles="OpenStreetMap",
         control_scale=True,
         prefer_canvas=True,
         min_zoom=10,
@@ -1117,6 +1117,53 @@ def estimate_eta(graph, route, mode, traffic_factor, incident=None, profile=None
     return round(total_seconds / 60, 2)
 
 
+def dispatch_animation(layer, incident, profile, mode, factor, name, color):
+    from branca.element import MacroElement, Template
+    import json
+    G, route = layer["graph"], layer["route"]
+    points = route_coords(G, route)
+    if not points:
+        raise ValueError(ui("Rota bulunamadı", "No route found"))
+    coords, times = [points[0]], [0.0]
+    for u, v in zip(route[:-1], route[1:]):
+        edge = min(G.get_edge_data(u,v).values(), key=lambda d: float(d.get("length",0)))
+        start, end = route_coords(G,[u,v])
+        geom = edge.get("geometry")
+        pts = [(float(y),float(x)) for x,y in geom.coords] if geom is not None and geom.geom_type == "LineString" else [start,end]
+        if haversine_m(pts[0],start) > haversine_m(pts[-1],start): pts.reverse()
+        pts = [start] + pts + [end]
+        lengths = [0.0]
+        for a,b in zip(pts,pts[1:]): lengths.append(lengths[-1]+haversine_m(a,b))
+        seconds = estimate_eta(G,[u,v],mode,factor,incident,profile)*60
+        base = times[-1]
+        for pt,dist in zip(pts[1:],lengths[1:]):
+            coords.append(pt); times.append(base+seconds*dist/max(lengths[-1],0.001))
+    total = estimate_eta(G,route,mode,factor,incident,profile)*60
+    if times[-1]>0: times=[t*total/times[-1] for t in times]
+    m = build_map(incident, [], show_teams=False, radius_m=profile["radius"])
+    if len(coords)>1: folium.PolyLine(coords,color="#2563eb",weight=5,opacity=.85).add_to(m)
+    if len(coords)>1: m.fit_bounds(coords+[incident],padding=(25,25))
+    marker=folium.CircleMarker(coords[0],radius=10,color="#ffffff",weight=3,fill=True,fill_color=color,fill_opacity=1,tooltip=tr(name)).add_to(m)
+    macro=MacroElement()
+    macro._template=Template("""{% macro script(this, kwargs) %}
+    (function(){
+      const p={{this.coords}}, t={{this.times}}, marker={{this.marker}}, map={{this.map}};
+      const duration=t[t.length-1], start=performance.now(); let index=0;
+      const status=L.control({position:'topright'});
+      let panel; status.onAdd=function(){ panel=L.DomUtil.create('div'); panel.style.cssText='background:#102431;color:white;padding:12px;border-radius:8px;font: bold 14px sans-serif'; return panel; }; status.addTo(map);
+      function tick(now){ const elapsed=Math.min(duration,(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
+        const j=Math.min(index+1,p.length-1), f=j===index?0:Math.max(0,Math.min(1,(elapsed-t[index])/Math.max(.001,t[j]-t[index])));
+        marker.setLatLng([p[index][0]+(p[j][0]-p[index][0])*f,p[index][1]+(p[j][1]-p[index][1])*f]);
+        panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+' min';
+        if(elapsed<duration) requestAnimationFrame(tick);
+      } requestAnimationFrame(tick);
+    })(); {% endmacro %}""")
+    macro.coords=json.dumps(coords); macro.times=json.dumps(times); macro.marker=marker.get_name(); macro.map=m.get_name()
+    macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
+    m.add_child(macro)
+    return m.get_root().render()
+
+
 traffic = st.selectbox(
     tr("Simülasyon trafik yoğunluğu"),
     ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
@@ -1160,6 +1207,7 @@ if st.session_state.get("eta_signature") != eta_signature:
         "simulated_closed_roads",
         "active_mode",
         "rescue_animation_html",
+        "dispatch_map",
     ]:
         st.session_state.pop(key, None)
 
@@ -1230,6 +1278,7 @@ if selected_analysis == "route":
                             "Durum": "Bağlantı bulunamadı"
                         })
 
+                st.session_state.pop("dispatch_map", None)
                 st.session_state["route_rows"] = rows
                 st.session_state["route_layers"] = route_layers
                 st.session_state["active_graph"] = G
@@ -1333,6 +1382,37 @@ if selected_analysis == "route":
         )
 
         eta_valid = df.dropna(subset=["ETA (dk)"])
+
+        st.subheader(ui("Ekip sevk simülasyonu", "Team dispatch simulation"))
+        st.caption(ui("Ekipler tahmini varış süresine göre sıralanır. Bu düğmeler gerçek ekipleri sevk etmez.", "Teams are ranked by estimated arrival time. These buttons do not dispatch real teams."))
+        for rank, (_, team_row) in enumerate(eta_valid.iterrows(), 1):
+            name = team_row["Ekip"]
+            index = TEAM_NAMES.index(name)
+            with st.container(border=True):
+                a, b, c, d = st.columns([2, 2, 2, 3])
+                a.markdown(f"**{rank}. {tr(name)}**")
+                b.metric(ui("Mesafe", "Distance"), f"{team_row['Mesafe (m)']/1000:.2f} km")
+                c.metric("ETA", f"{team_row['ETA (dk)']:.2f} {ui('dk','min')}")
+                if d.button(ui("Ekibi yola çıkar", "Start team simulation"), key=f"dispatch_{index}", type="primary" if rank == 1 else "secondary", use_container_width=True):
+                    try:
+                        layer = next(x for x in st.session_state["route_layers"] if x["label"].startswith(name + " —"))
+                        html = dispatch_animation(layer, incident, scenario_profile, network_mode, traffic_factor, name, TEAM_COLORS[index])
+                        st.session_state["dispatch_map"] = (eta_signature, name, html)
+                    except Exception as exc:
+                        st.error(str(exc))
+        if eta_valid.empty:
+            st.warning(ui("Sevk edilebilecek ekip yok.", "No reachable team available."))
+        saved_dispatch = st.session_state.get("dispatch_map")
+        if saved_dispatch and saved_dispatch[0] == eta_signature:
+            st.markdown(f"**{tr(saved_dispatch[1])} · {ui('Sevk animasyonu','Dispatch animation')}**")
+            st.caption(ui("Oynatma 20 kat hızlandırılmıştır. Haritadaki hareket temsili olup canlı GPS değildir.", "Playback is accelerated 20×. Movement is simulated, not live GPS."))
+            import streamlit.components.v1 as dispatch_components
+            dispatch_components.html(saved_dispatch[2], height=520)
+            if st.button(ui("Sevk görünümünü kapat", "Close dispatch view"), key="dispatch_clear"):
+                st.session_state.pop("dispatch_map", None)
+                st.rerun()
+        if len(df) > len(eta_valid):
+            st.caption(ui("Ulaşamayan ekipler: ", "Unreachable teams: ") + ", ".join(tr(x) for x in df.loc[df["ETA (dk)"].isna(), "Ekip"]))
 
         reachable = len(eta_valid)
         total_teams = len(teams)
@@ -2457,7 +2537,7 @@ if selected_analysis == "coverage":
         m = folium.Map(
             location=CENTER,
             zoom_start=13,
-            tiles="CartoDB dark_matter",
+            tiles="OpenStreetMap",
             control_scale=True,
             prefer_canvas=True
         )
@@ -3119,7 +3199,7 @@ if selected_analysis == "3d":
             if not buildings: st.warning(ui('Bu alanda bina verisi bulunamadı.','No building data found in this area.'))
             ring=[[incident[1]+scenario_profile['radius']/111000/math.cos(math.radians(incident[0]))*math.cos(a*math.pi/90),incident[0]+scenario_profile['radius']/111000*math.sin(a*math.pi/90)] for a in range(181)]
             layers=[pdk.Layer('PolygonLayer',[{'polygon':ring}],get_polygon='polygon',get_fill_color=[230,70,70,65],get_line_color=[230,70,70,220],stroked=True),pdk.Layer('PolygonLayer',buildings,get_polygon='polygon',get_elevation='height',extruded=True,get_fill_color=[90,165,190,200],pickable=True),pdk.Layer('ScatterplotLayer',[{'position':[incident[1],incident[0]],'color':[255,75,75]}]+[{'position':[p[1],p[0]],'color':[50,220,170]} for p in teams],get_position='position',get_fill_color='color',get_radius=35)]
-            st.pydeck_chart(pdk.Deck(layers=layers,initial_view_state=pdk.ViewState(latitude=incident[0],longitude=incident[1],zoom=15,pitch=55,bearing=25),map_style='https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',tooltip={'text':'Height (m): {height}'}))
+            st.pydeck_chart(pdk.Deck(layers=layers,initial_view_state=pdk.ViewState(latitude=incident[0],longitude=incident[1],zoom=15,pitch=55,bearing=25),map_style=None,tooltip={'text':'Height (m): {height}'}))
             st.caption(f'OpenStreetMap · {len(buildings)} '+ui('bina geometrisi','building geometries'))
         except Exception as exc: st.error(ui('3D harita yüklenemedi: ','3D map could not load: ')+str(exc))
 
@@ -3194,4 +3274,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V14 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V14 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V15 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V15 · OpenStreetMap contributors · Educational simulation"))
