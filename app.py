@@ -9,7 +9,7 @@ import folium
 import networkx as nx
 import osmnx as ox
 # OSMnx bağlantı ayarları
-ox.settings.requests_timeout = 120
+ox.settings.requests_timeout = 35
 ox.settings.use_cache = True
 import pandas as pd
 import streamlit as st
@@ -141,7 +141,9 @@ st.markdown("""
 .nav-logo-meta {line-height:1.1;}
 .nav-logo-meta .school-name {font-size:11px; color:#d7eef2; font-weight:700;}
 .nav-logo-meta .year {font-size:10px; color:#79dfcc; letter-spacing:1px; margin-top:4px;}
-@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}.verse-card{padding:20px;}.nav-logo-card{padding:6px;}.nav-logo-meta{display:none;}}
+@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}.verse-card{padding:20px;}.nav-logo-card{padding:6px;}.nav-logo-meta{display:block;}}
+.stButton button:focus-visible,.stDownloadButton button:focus-visible {outline:2px solid #f1d39a;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.rescue-feature,.stButton button{transition:none}.rescue-feature:hover{transform:none}}
 </style>
 """, unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -184,6 +186,8 @@ if page == "home":
     st.markdown(f'<div class="rescue-hero"><div class="rescue-kicker">{ui("COĞRAFİ KARAR DESTEK SİSTEMİ", "GEOGRAPHIC DECISION SUPPORT")}</div><h1>{ui("Daha güvenli bir Isparta için.","For a safer Isparta.")}</h1><p>{ui("Afet senaryolarını harita üzerinde incele, ekip erişimini karşılaştır ve tahliye seçeneklerini analiz et.","Explore disaster scenarios on a map, compare team access and analyse evacuation options.")}</p></div>', unsafe_allow_html=True)
     st.markdown(f'<div class="rescue-status">● {ui("ARAŞTIRMA PROTOTİPİ · ISPARTA · EĞİTİM AMAÇLI", "RESEARCH PROTOTYPE · ISPARTA · EDUCATIONAL")}</div>', unsafe_allow_html=True)
     st.button(ui("Simülasyonu Başlat →","Launch simulation →"), type="primary", on_click=open_simulation)
+    st.link_button(ui("Proje tanıtım sitesine dön", "Return to project website"), "https://ispartarescueai.com/")
+    st.caption(ui("İlk yol ağı yüklemesi internet bağlantısına göre zaman alabilir. Gerçek zamanlı afet verisi kullanılmaz.", "First road-network loading may take time depending on the connection. No live disaster data is used."))
     features = [(ui("Rota analizi","Route analysis"),ui("Yol ağı ve ekip erişimi karşılaştırması.","Road network and team access comparison.")),(ui("Risk ve yol kapanması","Risk and closures"),ui("Varsayımsal afet etkileri ve alternatif güzergâhlar.","Simulated disaster impacts and alternate routes.")),(ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteye bağlı tahliye, harita ve PDF çıktıları.","Capacity-based evacuation, maps and PDF outputs."))]
     for col, (title, desc) in zip(st.columns(3), features):
         col.markdown(f'<div class="rescue-feature"><div class="rescue-kicker">RESCUE / ANALYTICS</div><h3>{title}</h3><p>{desc}</p></div>',unsafe_allow_html=True)
@@ -237,7 +241,12 @@ def load_graph(network_type: str, dist_m: int) -> nx.MultiDiGraph:
     if not graph_path.exists():
         return ox.graph_from_point(CENTER, dist=dist_m, network_type=network_type)
 
-    return ox.load_graphml(filepath=graph_path)
+    graph = ox.load_graphml(filepath=graph_path)
+    # Match the requested network radius even when a larger local graph is available.
+    nodes = [n for n, d in graph.nodes(data=True) if haversine_m(CENTER, (float(d['y']), float(d['x']))) <= dist_m]
+    if not nodes:
+        raise ValueError("Selected network area contains no nodes.")
+    return graph.subgraph(nodes).copy()
 
 
 def nearest_node(graph: nx.MultiDiGraph, lat: float, lon: float) -> Any:
@@ -267,7 +276,7 @@ def haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat2, lon2 = map(math.radians, b)
     dlat, dlon = lat2 - lat1, lon2 - lon1
     h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return 2 * 6_371_000 * math.asin(math.sqrt(h))
+    return 2 * 6_371_000 * math.asin(math.sqrt(max(0.0, min(1.0, h))))
 
 
 def team_points(radius_km: float) -> list[tuple[float, float]]:
@@ -1058,7 +1067,9 @@ with left:
     if edit_incident and map_state and map_state.get("last_clicked"):
         clicked = map_state["last_clicked"]
         new_point = (float(clicked["lat"]), float(clicked["lng"]))
-        if haversine_m(new_point, incident) > 15:
+        if haversine_m(new_point, CENTER) > network_dist - 300:
+            st.warning(ui("Seçilen nokta yol ağı alanının dışında. Daha geniş alan seç veya merkeze yaklaş.", "Location is outside the road network area. Increase the area or choose a closer point."))
+        elif haversine_m(new_point, incident) > 15:
             st.session_state["incident"] = new_point
             incident = new_point
             st.rerun()
@@ -1090,6 +1101,7 @@ analysis_labels = dict(zip(
     ("route", "closure", "risk", "coverage", "alternative", "v2", "3d", "compare", "animation"),
     [ui("Ekip ve rota", "Team routes"), ui("Yol kapanması", "Road closures"), ui("Risk analizi", "Risk analysis"), ui("Ekip bölgeleri", "Coverage"), ui("Alternatif ulaşım", "Transport"), ui("Tahliye ve rapor", "Evacuation & report"), ui("3D Isparta", "3D Isparta"), ui("Rota karşılaştırması", "Route comparison"), ui("Animasyon", "Animation")]))
 st.markdown(f'<div class="rescue-section">{ui("ANALİZ MERKEZİ", "ANALYSIS CENTER")}</div>', unsafe_allow_html=True)
+st.info(ui("Başlangıç: Senaryonu seç → Ekip ve rota analizini çalıştır → Ekip sevkini, rota karşılaştırmasını ve animasyonu incele. 3D görünüm bağımsız açılabilir.", "Start: choose a scenario → run team route analysis → explore dispatch, route comparison and animation. The 3D view can open independently."))
 if "rescue_analysis" not in st.session_state:
     st.session_state.rescue_analysis = "route"
 def choose_analysis(key):
@@ -1241,7 +1253,7 @@ eta_signature = (
 )
 
 if st.session_state.get("rescue_current_signature") != eta_signature:
-    for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location"):
+    for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
@@ -1252,6 +1264,7 @@ if st.session_state.get("eta_signature") != eta_signature:
         "closure_result",
         "risk_result",
         "active_graph",
+        "rescue_original_graph",
         "simulated_closed_roads",
         "active_mode",
         "rescue_animation_html",
@@ -1264,6 +1277,8 @@ if selected_analysis == "route":
     st.write(tr("Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır."))
 
     if st.button(tr("Rota analizini çalıştır"), type="primary", key="route_run"):
+        for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
+            st.session_state.pop(stale, None)
         try:
             with st.spinner(tr("Isparta yol ağı indiriliyor... Lütfen bekleyin. İlk indirme internet bağlantısına göre zaman alabilir.")):
                 original_graph = get_network(
@@ -1330,6 +1345,7 @@ if selected_analysis == "route":
                 st.session_state["route_rows"] = rows
                 st.session_state["route_layers"] = route_layers
                 st.session_state["active_graph"] = G
+                st.session_state["rescue_original_graph"] = original_graph
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
 
@@ -3129,10 +3145,22 @@ if selected_analysis == "v2":
     tm = folium.Map(location=team_point,zoom_start=15)
     folium.Marker(team_point,tooltip=team_choice).add_to(tm)
     st_folium(tm,height=280,use_container_width=True,returned_objects=[],key='v2_team_map')
+    evac_signature = (eta_signature, areas.to_json(), origins.to_json(), alpha)
+    if st.session_state.get("evac_signature") != evac_signature:
+        st.session_state.pop("v2_pdf", None)
+        st.session_state.pop("v2_html", None)
+        st.session_state["evac_signature"] = evac_signature
     if st.button('Düğüm tabanlı tahliye ve risk analizi',key='v2_run'):
         st.session_state.pop('v2_pdf',None)
         st.session_state.pop('v2_html',None)
         try:
+            for frame, count_col in ((areas, 'Kapasite'), (origins, 'Kişi')):
+                if frame.empty or frame[['Enlem','Boylam',count_col]].isna().any().any():
+                    raise ValueError('Koordinat ve kişi/kapasite alanları boş bırakılamaz.')
+                for _, row in frame.iterrows():
+                    lat, lon, count = float(row['Enlem']), float(row['Boylam']), float(row[count_col])
+                    if not all(map(math.isfinite,(lat,lon,count))) or not 0 <= count <= 100000 or count != int(count) or haversine_m(CENTER,(lat,lon)) > network_dist:
+                        raise ValueError('Geçersiz koordinat veya kapasite/nüfus değeri (0–100000 tam sayı, seçilen ağ alanı içinde).')
             G0 = get_network('Yaya',network_dist)
             G, closed = simulate_road_closures(G0,incident,scenario_profile,scenario_severity) if auto_closures else (G0.copy(),[])
             for u,v,k,d in G.edges(keys=True,data=True):
@@ -3259,10 +3287,10 @@ def rescue_3d_html(buildings, incident, teams, radius, language):
     lat, lon = incident
     def xy(p):
         return [(p[0]-lon)*111000*math.cos(math.radians(lat)), (p[1]-lat)*111000]
-    data = {"buildings": [{"p":[xy(p) for p in item["polygon"]],"h":item["height"]} for item in buildings[:2500]], "teams":[xy([p[1],p[0]]) for p in teams], "radius":radius, "en":language}
+    data = {"buildings": [{"p":[xy(p) for p in item["polygon"]],"h":item["height"]} for item in buildings[:350]], "teams":[xy([p[1],p[0]]) for p in teams], "radius":radius, "en":language}
     template = r'''<!doctype html><html><meta charset="utf-8"><style>body{margin:0;background:#0b1926;color:#e8f8f5;font:14px system-ui}#bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}button{background:#173b49;color:white;border:1px solid #477b81;border-radius:8px;padding:9px;cursor:pointer}canvas{width:100%;height:520px;display:block;touch-action:none}small{display:block;padding:8px;color:#b4cbd1}</style><div id="bar"></div><canvas id="c"></canvas><small id="note"></small><script>
-const D=__DATA__, c=document.getElementById('c'),ctx=c.getContext('2d'),bar=document.getElementById('bar');let angle=.6,pitch=.58,zoom=1,mode=0,panX=0,panY=0,drag=null;const labels=D.en?['Manual','Orbit','Risk pulse','Reset']:['Manuel','Kamera turu','Risk dalgası','Sıfırla'];labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(i===3){angle=.6;pitch=.58;zoom=1;panX=panY=0;mode=0}else mode=i};bar.append(b)});document.getElementById('note').textContent=D.en?'Drag to rotate • wheel to zoom • flat ground • Building source shown above; estimated heights':'Sürükle: döndür • tekerlek: yakınlaştır • düz arazi • Bina kaynağı yukarıda belirtilmiştir; tahmini yükseklikler';
-let W,H,scale;function resize(){W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}new ResizeObserver(resize).observe(c);resize();function proj(p,z=0){let x=p[0]*Math.cos(angle)-p[1]*Math.sin(angle),y=p[0]*Math.sin(angle)+p[1]*Math.cos(angle);return [W/2+panX+x*scale,H/2+panY+y*scale*pitch-z*scale*.85,y]};function poly(p,fill,stroke){if(!p.length)return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}function ring(r,color,fill){let p=Array.from({length:90},(_,i)=>proj([r*Math.cos(i*Math.PI/45),r*Math.sin(i*Math.PI/45)]));poly(p,fill,color)}function frame(t){if(mode===1&&!drag)angle+=.004;scale=Math.min(W,H)/Math.max(1600,D.radius*2.2)*zoom;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1926';ctx.fillRect(0,0,W,H);for(let i=-3000;i<=3000;i+=200){for(let p of [[[-3000,i],[3000,i]],[[i,-3000],[i,3000]]]){ctx.beginPath();let a=proj(p[0]),b=proj(p[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle='#203744';ctx.stroke()}}ring(D.radius,'#ef6262','#df414122');if(mode===2)ring(D.radius*((t%2200)/2200),'#ffab70',null);let sorted=D.buildings.map(b=>({b,y:proj(b.p[0])[2]})).sort((a,b)=>a.y-b.y);for(let {b} of sorted){let base=b.p.map(p=>proj(p)),top=b.p.map(p=>proj(p,b.h));for(let i=0;i<base.length-1;i++)poly([base[i],base[i+1],top[i+1],top[i]],i%2?'#28616e':'#367b87','#102e3a');poly(top,'#79b4b8','#427a86')}for(let [i,p] of [[-1,[0,0]],...D.teams.entries()]){let q=proj(p,12);ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fillStyle=i<0?'#ff6b68':'#5eead4';ctx.fill();ctx.fillStyle='white';ctx.fillText(i<0?(D.en?'Incident':'Afet'):(D.en?'Team ':'Ekip ')+(i+1),q[0]+10,q[1]-8)}requestAnimationFrame(frame)}requestAnimationFrame(frame);c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);mode=0};c.onpointermove=e=>{if(!drag)return;angle+=(e.clientX-drag[0])*.009;pitch=Math.max(.15,Math.min(.95,pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>drag=null;c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});</script></html>'''
+const D=__DATA__, c=document.getElementById('c'),ctx=c.getContext('2d'),bar=document.getElementById('bar');let angle=.6,pitch=.58,zoom=1,mode=0,panX=0,panY=0,drag=null,dirty=true;const labels=D.en?['Manual','Orbit','Risk pulse','Reset','Zoom +','Zoom −','Building detail']:['Manuel','Kamera turu','Risk dalgası','Sıfırla','Yakınlaştır +','Uzaklaştır −','Bina detayı'];labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(i===3){angle=.6;pitch=.58;zoom=1;panX=panY=0;mode=0}else if(i===4)zoom=Math.min(8,zoom*1.3);else if(i===5)zoom=Math.max(.35,zoom/1.3);else if(i===6){zoom=4;mode=0}else mode=i;dirty=true};bar.append(b)});document.getElementById('note').textContent=D.en?'Drag to rotate • wheel to zoom • flat ground • Building source shown above; estimated heights':'Sürükle: döndür • tekerlek: yakınlaştır • düz arazi • Bina kaynağı yukarıda belirtilmiştir; tahmini yükseklikler';
+let W,H,scale;function resize(){dirty=true;W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}new ResizeObserver(resize).observe(c);resize();function proj(p,z=0){let x=p[0]*Math.cos(angle)-p[1]*Math.sin(angle),y=p[0]*Math.sin(angle)+p[1]*Math.cos(angle);return [W/2+panX+x*scale,H/2+panY+y*scale*pitch-z*scale*.85,y]};function poly(p,fill,stroke){if(!p.length)return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}function ring(r,color,fill){let p=Array.from({length:90},(_,i)=>proj([r*Math.cos(i*Math.PI/45),r*Math.sin(i*Math.PI/45)]));poly(p,fill,color)}function frame(t){requestAnimationFrame(frame);if(!dirty&&mode===0)return;dirty=false;if(mode===1&&!drag)angle+=.004;scale=Math.min(W,H)/Math.max(1600,D.radius*2.2)*zoom;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1926';ctx.fillRect(0,0,W,H);for(let i=-3000;i<=3000;i+=200){for(let p of [[[-3000,i],[3000,i]],[[i,-3000],[i,3000]]]){ctx.beginPath();let a=proj(p[0]),b=proj(p[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle='#203744';ctx.stroke()}}ring(D.radius,'#ef6262','#df414122');if(mode===2)ring(D.radius*((t%2200)/2200),'#ffab70',null);let sorted=D.buildings.map(b=>({b,y:proj(b.p[0])[2]})).sort((a,b)=>a.y-b.y);for(let {b} of sorted){let base=b.p.map(p=>proj(p)),top=b.p.map(p=>proj(p,b.h));for(let i=0;i<base.length-1;i++)poly([base[i],base[i+1],top[i+1],top[i]],i%2?'#28616e':'#367b87','#102e3a');poly(top,'#79b4b8','#427a86')}for(let [i,p] of [[-1,[0,0]],...D.teams.entries()]){let q=proj(p,12);ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fillStyle=i<0?'#ff6b68':'#5eead4';ctx.fill();ctx.fillStyle='white';ctx.fillText(i<0?(D.en?'Incident':'Afet'):(D.en?'Team ':'Ekip ')+(i+1),q[0]+10,q[1]-8)}}requestAnimationFrame(frame);c.onpointerdown=e=>{dirty=true;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);mode=0};c.onpointermove=e=>{if(!drag)return;dirty=true;angle+=(e.clientX-drag[0])*.009;pitch=Math.max(.15,Math.min(.95,pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>drag=null;c.addEventListener('wheel',e=>{e.preventDefault();dirty=true;zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});</script></html>'''
     return template.replace('__DATA__',json.dumps(data,allow_nan=False))
 
 if selected_analysis == "3d":
@@ -3278,7 +3306,7 @@ if selected_analysis == "3d":
         st.success(ui('OpenStreetMap bina izleri yüklendi.','OpenStreetMap footprints loaded.'))
     buildings = actual or rescue_demo_buildings(*incident)
     components.html(rescue_3d_html(buildings,incident,teams,scenario_profile['radius'],english),height=640,scrolling=False)
-    st.caption((ui('Temsili bina sayısı: ','Illustrative buildings: ') if demo else ui('OpenStreetMap bina sayısı: ','OpenStreetMap buildings: ')) + str(len(buildings)))
+    st.caption((ui('Görüntülenen temsili bina sayısı: ','Illustrative buildings displayed: ') if demo else ui('Görüntülenen OpenStreetMap bina sayısı: ','OpenStreetMap buildings displayed: ')) + str(min(len(buildings), 350)))
     if st.button(ui('Gerçek bina verisini getir (350 m)','Fetch real buildings (350 m)'),key='rescue_3d_load'):
         try:
             with st.spinner(ui('OpenStreetMap sorgulanıyor…','Querying OpenStreetMap…')):
@@ -3300,7 +3328,7 @@ if selected_analysis == "compare":
     else:
         team_index=st.selectbox(ui('Karşılaştırılacak ekip','Team to compare'),range(len(teams)),format_func=lambda i:tr(TEAM_NAMES[i]),key='rescue_compare_team')
         try:
-            comparison=rescue_compare(G,nearest_node(G,*teams[team_index]),nearest_node(G,*incident))
+            comparison=rescue_compare(G,nearest_node(st.session_state.get("rescue_original_graph", G),*teams[team_index]),nearest_node(st.session_state.get("rescue_original_graph", G),*incident))
             rows=[]; m=build_map(incident,teams,radius_m=scenario_profile['radius'])
             for label,color,totals,coords,_ in comparison:
                 rows.append({ui('Rota','Route'):label,ui('Mesafe (m)','Distance (m)'):round(totals[0]),ui('ETA (dk)','ETA (min)'):round(totals[1]/60,2),ui('Risk ağırlıklı mesafe (m)','Risk-weighted distance (m)'):round(totals[2],1)})
@@ -3326,7 +3354,7 @@ if selected_analysis == "animation":
                 base=datetime(2026,1,1,tzinfo=timezone.utc); features=[]; trajectories=[]
                 m=build_map(incident,teams,radius_m=scenario_profile['radius'])
                 for i,team in enumerate(teams):
-                    try: label,_,totals,coords,segments=rescue_compare(G,nearest_node(G,*team),nearest_node(G,*incident))[0]
+                    try: label,_,totals,coords,segments=rescue_compare(G,nearest_node(st.session_state.get("rescue_original_graph", G),*team),nearest_node(st.session_state.get("rescue_original_graph", G),*incident))[0]
                     except (nx.NetworkXNoPath,nx.NodeNotFound): continue
                     points=[]; elapsed=[]; t=0.
                     for pts,seconds in segments:
