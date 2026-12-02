@@ -3189,21 +3189,39 @@ if selected_analysis == "v2":
 # V12 — additional visual and analytical tools (same scenario and road graph).
 @st.cache_data(ttl=86400, show_spinner=False)
 def rescue_buildings(lat, lon):
-    data = ox.features_from_point((lat, lon), tags={'building': True}, dist=700)
+    # Single small query; avoid OSMnx's global timeout and automatic retries.
+    import requests
+    query = f'[out:json][timeout:7];way["building"](around:350,{lat:.6f},{lon:.6f});out geom 350;'
+    response = requests.post('https://overpass-api.de/api/interpreter', data={'data': query}, timeout=(3, 10))
+    response.raise_for_status()
     result = []
-    for _, row in data.iterrows():
-        geom = row.geometry
-        if geom is None or geom.geom_type not in ('Polygon','MultiPolygon'): continue
+    for item in response.json().get('elements', []):
+        points = [[float(p['lon']), float(p['lat'])] for p in item.get('geometry', [])]
+        if len(points) < 4 or points[0] != points[-1]: continue
+        tags = item.get('tags', {})
         try:
-            h = float(str(row.get('height','')).replace(' m',''))
+            h = float(str(tags.get('height', '')).replace(' m',''))
             if not math.isfinite(h) or h <= 0: raise ValueError()
         except (ValueError, TypeError):
-            try:
-                h = float(row.get('building:levels', 3))*3
-                if not math.isfinite(h) or h <= 0: raise ValueError()
+            try: h = float(tags.get('building:levels', 3))*3
             except (ValueError, TypeError): h = 9
-        for poly in ([geom] if geom.geom_type == 'Polygon' else geom.geoms):
-            result.append({'polygon': [[float(x),float(y)] for x,y in poly.exterior.coords], 'height': min(h,150)})
+        if not math.isfinite(h) or h <= 0: h = 9
+        result.append({'polygon': points, 'height': min(h,150)})
+    return result
+
+
+def rescue_demo_buildings(lat, lon):
+    # Explicitly fictional geometry; never represented as actual Isparta buildings.
+    rng = random.Random(42)
+    result = []
+    for i in range(-4,5):
+        for j in range(-4,5):
+            if i == 0 or j == 0: continue
+            x = lon + (i*68+rng.uniform(-8,8))/(111000*math.cos(math.radians(lat)))
+            y = lat + (j*68+rng.uniform(-8,8))/111000
+            w = rng.uniform(14,33)/(111000*math.cos(math.radians(lat)))
+            h = rng.uniform(12,28)/111000
+            result.append({'polygon': [[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]], 'height': rng.uniform(9,30)})
     return result
 
 
@@ -3243,26 +3261,36 @@ def rescue_3d_html(buildings, incident, teams, radius, language):
         return [(p[0]-lon)*111000*math.cos(math.radians(lat)), (p[1]-lat)*111000]
     data = {"buildings": [{"p":[xy(p) for p in item["polygon"]],"h":item["height"]} for item in buildings[:2500]], "teams":[xy([p[1],p[0]]) for p in teams], "radius":radius, "en":language}
     template = r'''<!doctype html><html><meta charset="utf-8"><style>body{margin:0;background:#0b1926;color:#e8f8f5;font:14px system-ui}#bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}button{background:#173b49;color:white;border:1px solid #477b81;border-radius:8px;padding:9px;cursor:pointer}canvas{width:100%;height:520px;display:block;touch-action:none}small{display:block;padding:8px;color:#b4cbd1}</style><div id="bar"></div><canvas id="c"></canvas><small id="note"></small><script>
-const D=__DATA__, c=document.getElementById('c'),ctx=c.getContext('2d'),bar=document.getElementById('bar');let angle=.6,pitch=.58,zoom=1,mode=0,panX=0,panY=0,drag=null;const labels=D.en?['Manual','Orbit','Risk pulse','Reset']:['Manuel','Kamera turu','Risk dalgası','Sıfırla'];labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(i===3){angle=.6;pitch=.58;zoom=1;panX=panY=0;mode=0}else mode=i};bar.append(b)});document.getElementById('note').textContent=D.en?'Drag to rotate • wheel to zoom • flat ground • OSM footprints, estimated heights':'Sürükle: döndür • tekerlek: yakınlaştır • düz arazi • OSM bina izleri, tahmini yükseklikler';
+const D=__DATA__, c=document.getElementById('c'),ctx=c.getContext('2d'),bar=document.getElementById('bar');let angle=.6,pitch=.58,zoom=1,mode=0,panX=0,panY=0,drag=null;const labels=D.en?['Manual','Orbit','Risk pulse','Reset']:['Manuel','Kamera turu','Risk dalgası','Sıfırla'];labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(i===3){angle=.6;pitch=.58;zoom=1;panX=panY=0;mode=0}else mode=i};bar.append(b)});document.getElementById('note').textContent=D.en?'Drag to rotate • wheel to zoom • flat ground • Building source shown above; estimated heights':'Sürükle: döndür • tekerlek: yakınlaştır • düz arazi • Bina kaynağı yukarıda belirtilmiştir; tahmini yükseklikler';
 let W,H,scale;function resize(){W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}new ResizeObserver(resize).observe(c);resize();function proj(p,z=0){let x=p[0]*Math.cos(angle)-p[1]*Math.sin(angle),y=p[0]*Math.sin(angle)+p[1]*Math.cos(angle);return [W/2+panX+x*scale,H/2+panY+y*scale*pitch-z*scale*.85,y]};function poly(p,fill,stroke){if(!p.length)return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}function ring(r,color,fill){let p=Array.from({length:90},(_,i)=>proj([r*Math.cos(i*Math.PI/45),r*Math.sin(i*Math.PI/45)]));poly(p,fill,color)}function frame(t){if(mode===1&&!drag)angle+=.004;scale=Math.min(W,H)/Math.max(1600,D.radius*2.2)*zoom;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1926';ctx.fillRect(0,0,W,H);for(let i=-3000;i<=3000;i+=200){for(let p of [[[-3000,i],[3000,i]],[[i,-3000],[i,3000]]]){ctx.beginPath();let a=proj(p[0]),b=proj(p[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle='#203744';ctx.stroke()}}ring(D.radius,'#ef6262','#df414122');if(mode===2)ring(D.radius*((t%2200)/2200),'#ffab70',null);let sorted=D.buildings.map(b=>({b,y:proj(b.p[0])[2]})).sort((a,b)=>a.y-b.y);for(let {b} of sorted){let base=b.p.map(p=>proj(p)),top=b.p.map(p=>proj(p,b.h));for(let i=0;i<base.length-1;i++)poly([base[i],base[i+1],top[i+1],top[i]],i%2?'#28616e':'#367b87','#102e3a');poly(top,'#79b4b8','#427a86')}for(let [i,p] of [[-1,[0,0]],...D.teams.entries()]){let q=proj(p,12);ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fillStyle=i<0?'#ff6b68':'#5eead4';ctx.fill();ctx.fillStyle='white';ctx.fillText(i<0?(D.en?'Incident':'Afet'):(D.en?'Team ':'Ekip ')+(i+1),q[0]+10,q[1]-8)}requestAnimationFrame(frame)}requestAnimationFrame(frame);c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);mode=0};c.onpointermove=e=>{if(!drag)return;angle+=(e.clientX-drag[0])*.009;pitch=Math.max(.15,Math.min(.95,pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>drag=null;c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});</script></html>'''
     return template.replace('__DATA__',json.dumps(data,allow_nan=False))
 
 if selected_analysis == "3d":
     import streamlit.components.v1 as components
     st.subheader(ui('3D Isparta haritası','3D Isparta map'))
-    st.caption(ui('Anahtar gerektirmeyen 3D görünüm. Bina izleri OpenStreetMap; eksik yükseklikler tahminidir. Arazi düzdür.','Token-free 3D view. OSM footprints; missing heights estimated. Flat ground.'))
-    if st.button(ui('3D bina verisini yükle / yenile','Load / refresh 3D buildings'),key='rescue_3d_load'):
-        try:
-            with st.spinner(ui('Bina verileri alınıyor…','Loading buildings…')):
-                buildings=rescue_buildings(*incident)
-            st.session_state['rescue_3d_data']=(tuple(incident),buildings)
-        except Exception as exc:
-            st.warning(ui('Bina verisi alınamadı. Temel 3D sahne kullanılabilir.','Building data unavailable. Basic 3D scene remains available.'))
-    saved=st.session_state.get('rescue_3d_data')
-    buildings=saved[1] if saved and saved[0]==tuple(incident) else []
-    if not buildings: st.info(ui('Şu anda yalnızca ekipler, koordinat ızgarası ve afet alanı gösteriliyor. Binalar için yükleme düğmesini kullan.','Showing teams, coordinate grid and incident area only. Use the load button for buildings.'))
+    st.caption(ui('API anahtarı gerektirmez. Gerçek bina izleri isteğe bağlıdır; yükseklikler tahmini olabilir, arazi düzdür.','No API key. Real footprints are optional; heights may be estimated, terrain is flat.'))
+    saved = st.session_state.get('rescue_3d_data')
+    actual = saved[1] if saved and saved[0] == tuple(incident) else []
+    demo = not actual
+    if demo:
+        st.info(ui('TEMSİLİ 3D MODEL — Binalar örnek geometrilerdir; gerçek Isparta binaları değildir.','DEMO MODEL — Buildings are illustrative, not actual Isparta buildings.'))
+    else:
+        st.success(ui('OpenStreetMap bina izleri yüklendi.','OpenStreetMap footprints loaded.'))
+    buildings = actual or rescue_demo_buildings(*incident)
     components.html(rescue_3d_html(buildings,incident,teams,scenario_profile['radius'],english),height=640,scrolling=False)
-    st.caption(f'OpenStreetMap · {len(buildings)} '+ui('bina geometrisi (en çok 2500 çizilir)','building geometries (up to 2500 drawn)'))
+    st.caption((ui('Temsili bina sayısı: ','Illustrative buildings: ') if demo else ui('OpenStreetMap bina sayısı: ','OpenStreetMap buildings: ')) + str(len(buildings)))
+    if st.button(ui('Gerçek bina verisini getir (350 m)','Fetch real buildings (350 m)'),key='rescue_3d_load'):
+        try:
+            with st.spinner(ui('OpenStreetMap sorgulanıyor…','Querying OpenStreetMap…')):
+                fetched = rescue_buildings(*incident)
+            if fetched:
+                st.session_state['rescue_3d_data'] = (tuple(incident), fetched)
+                st.rerun()
+            else:
+                st.warning(ui('Bu alanda bina verisi bulunamadı. Mevcut sahne kullanılabilir.','No buildings found. The existing scene remains available.'))
+        except Exception:
+            st.warning(ui('Bina sunucusu yanıt vermedi. Mevcut sahne kullanılabilir; daha sonra tekrar dene.','Building service unavailable. The existing scene remains available; retry later.'))
+
 
 if selected_analysis == "compare":
     st.subheader(ui('Üç farklı rota karşılaştırması','Three-way route comparison'))
