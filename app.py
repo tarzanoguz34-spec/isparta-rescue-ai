@@ -51,12 +51,13 @@ if "ui_language" not in st.session_state:
 def _save_language():
     st.query_params["lang"] = "en" if st.session_state["ui_language"] == "English" else "tr"
 
-st.sidebar.selectbox("🌐 Dil / Language", ["Türkçe", "English"], key="ui_language", on_change=_save_language)
+
 
 def tr(value):
     if st.session_state.get("ui_language") != "English":
         return value
     if isinstance(value, str):
+        value = value.replace("AFET YÖNETİM PANELİ", "DISASTER MANAGEMENT DASHBOARD")
         value = _I18N_PATTERN.sub(lambda m: _TRANSLATIONS[m.group()], value)
         return _i18n_re.sub(r"%(\d+(?:\.\d+)?)", r"\1%", value)
     if isinstance(value, list):
@@ -75,8 +76,16 @@ def ui(turkish, english_text):
 st.markdown("""
 <style>
 .stApp {background: radial-gradient(ellipse at 85% 0%, #123e47 0%, #101f30 38%, #09131f 78%); color:#e8f0f5;}
-[data-testid="stHeader"] {background:transparent;}
-.block-container {max-width:1400px; padding-top:2.5rem; padding-bottom:3rem;}
+[data-testid="stHeader"] {background:transparent; height:0; visibility:hidden;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stToolbar"] {display:none !important;}
+[data-testid="stMainBlockContainer"] {padding-top:1rem;}
+.st-key-rescue_nav {position:sticky;top:0;z-index:100;background:#102431;border:1px solid #294c58;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px #0004;}
+.st-key-rescue_nav button {white-space:normal;min-height:48px;background:transparent;border:0;font-weight:650;}
+.st-key-rescue_nav button[kind="primary"] {background:#087d70;border:1px solid #63dfc4;}
+.st-key-rescue_nav [data-testid="stHorizontalBlock"] {align-items:center;}
+.rescue-brand {line-height:1.2;}
+@media(max-width:700px){.st-key-rescue_nav {position:static;padding:8px;}.st-key-rescue_nav button {min-height:40px;}}
+.block-container {max-width:1400px; padding-top:1rem; padding-bottom:3rem;}
 [data-testid="stSidebar"] {background:#101e2b; border-right:1px solid #29434f;}
 .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#e8f0f5;}
 [data-testid="stMetric"] {background:#132735; border:1px solid #2a4654; border-radius:16px; padding:18px;}
@@ -94,19 +103,44 @@ st.markdown("""
 .rescue-feature {background:#142735;border:1px solid #2a4654;border-radius:16px;padding:22px;min-height:165px;margin:5px 0;}
 .rescue-feature h3 {font-size:20px;margin:8px 0;}
 .rescue-feature p {font-size:14px;color:#b8cbd4;}
+
+.stApp {background: radial-gradient(ellipse at 80% 0%, #123b45 0%, #101f30 35%, #09131f 75%);}
+.st-key-rescue_nav {border-radius:0 0 18px 18px; border-top:3px solid #63dfc4;}
+.st-key-rescue_nav button {font-size:0.9rem; border-radius:8px;}
+[data-testid="stTextInput"] input,[data-testid="stNumberInput"] input {background:#132735;color:#eef8fa;}
+[data-baseweb="select"] > div {background:#132735;color:#eef8fa;border-color:#37616a;}
+[data-testid="stMetricValue"] {color:#7ce8d3;}
+[data-baseweb="tab-list"] {overflow-x:auto; gap:8px;}
+[data-baseweb="tab"] {white-space:nowrap;}
+[data-testid="stExpander"] {border:1px solid #315461;border-radius:14px;background:#102431;}
+.rescue-feature {border-top:2px solid #3da996; transition:transform .15s ease;}
+.rescue-feature:hover {transform:translateY(-3px);}
+.rescue-status {color:#9bd9cf;font-size:12px;letter-spacing:1px;margin:12px 0;}
 </style>
 """, unsafe_allow_html=True)
-st.markdown('<div class="rescue-brand">ISPARTA <span>RESCUE AI</span></div>', unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about"]
 labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About")}
 if "rescue_page" not in st.session_state:
     st.session_state.rescue_page = "home"
-page = st.radio("Navigation", pages, format_func=lambda x:labels[x], horizontal=True, key="rescue_page", label_visibility="collapsed")
+for _key, _default in st.session_state.get("rescue_settings", {}).items():
+    if _key not in st.session_state:
+        st.session_state[_key] = _default
+def go_to_page(destination):
+    st.session_state["rescue_settings"] = {k: st.session_state[k] for k in ("i18n_widget_663", "i18n_widget_664", "i18n_widget_666", "eta_traffic") if k in st.session_state}
+    st.session_state.rescue_page = destination
+page = st.session_state.rescue_page
+with st.container(key="rescue_nav"):
+    nav = st.columns([2.0,1.2,1.8,1.4,1.5,1.0])
+    nav[0].markdown('<div class="rescue-brand">ISPARTA<br><span>RESCUE AI</span></div>', unsafe_allow_html=True)
+    for col, destination in zip(nav[1:5], pages):
+        col.button(labels[destination], key="nav_"+destination, type="primary" if page == destination else "secondary", use_container_width=True, on_click=go_to_page, args=(destination,))
+    nav[5].selectbox("Language", ["Türkçe", "English"], key="ui_language", on_change=_save_language, label_visibility="collapsed")
 def open_simulation():
     st.session_state.rescue_page = "simulation"
 
 if page == "home":
     st.markdown(f'<div class="rescue-hero"><div class="rescue-kicker">{ui("COĞRAFİ KARAR DESTEK SİSTEMİ", "GEOGRAPHIC DECISION SUPPORT")}</div><h1>{ui("Daha güvenli bir Isparta için.","For a safer Isparta.")}</h1><p>{ui("Afet senaryolarını harita üzerinde incele, ekip erişimini karşılaştır ve tahliye seçeneklerini analiz et.","Explore disaster scenarios on a map, compare team access and analyse evacuation options.")}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="rescue-status">● {ui("ARAŞTIRMA PROTOTİPİ · ISPARTA · EĞİTİM AMAÇLI", "RESEARCH PROTOTYPE · ISPARTA · EDUCATIONAL")}</div>', unsafe_allow_html=True)
     st.button(ui("Simülasyonu Başlat →","Launch simulation →"), type="primary", on_click=open_simulation)
     features = [(ui("Rota analizi","Route analysis"),ui("Yol ağı ve ekip erişimi karşılaştırması.","Road network and team access comparison.")),(ui("Risk ve yol kapanması","Risk and closures"),ui("Varsayımsal afet etkileri ve alternatif güzergâhlar.","Simulated disaster impacts and alternate routes.")),(ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteye bağlı tahliye, harita ve PDF çıktıları.","Capacity-based evacuation, maps and PDF outputs."))]
     for col, (title, desc) in zip(st.columns(3), features):
@@ -625,7 +659,7 @@ st.markdown(
       <div style="font-size:0.82rem;letter-spacing:0.18em;color:#60a5fa;font-weight:700">
         ISPARTA · AFET VE KURTARMA SİMÜLASYONU
       </div>
-      <h1 style="margin:0.15rem 0 0 0">🚑 ISPARTA RESCUE AI</h1>
+      <h1 style="margin:0.15rem 0 0 0">AFET YÖNETİM PANELİ</h1>
       <p style="color:#94a3b8;margin-top:0.3rem">
         Harita tabanlı ekip erişimi, rota optimizasyonu ve senaryo analizi
       </p>
@@ -638,8 +672,7 @@ st.warning(
     "Veriler, yol durumu ve sonuçlar gerçek zamanlı doğrulanmadığından gerçek acil müdahalede kullanılmamalıdır.")
 )
 
-with st.sidebar:
-    st.header(tr("⚙️ Simülasyon ayarları"))
+with st.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     radius = st.slider(tr("Ekiplerin merkezden varsayımsal uzaklığı (km)"), 0.5, 4.0, 1.8, 0.1, key="i18n_widget_663")
     network_dist = st.select_slider(tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
                                     format_func=lambda x: f"{x/1000:.0f} km", key="i18n_widget_664")
@@ -1005,14 +1038,17 @@ with right:
         st.write(tr(f"• **{name}:** {point[0]:.4f}, {point[1]:.4f}"))
 
 st.divider()
-tab_route, tab_closure, tab_risk, tab_coverage, tab_alternative, tab_v2 = st.tabs(
+tab_route, tab_closure, tab_risk, tab_coverage, tab_alternative, tab_v2, tab_3d, tab_compare, tab_animation = st.tabs(
     tr([
         "🧭 Ekip ve rota analizi",
         "🚧 Yol kapanması",
         "⚠️ Risk analizi",
         "🧩 Ekip bölgeleri",
         "🚑 Alternatif ulaşım",
-        "🧭 Topolojik tahliye ve rapor"
+        "🧭 Topolojik tahliye ve rapor",
+        ui("3D Isparta", "3D Isparta"),
+        ui("Rota karşılaştırması", "Route comparison"),
+        ui("Animasyon", "Animation")
     ])
 )
 
@@ -1122,7 +1158,8 @@ with tab_route:
             "risk_result",
             "active_graph",
             "simulated_closed_roads",
-            "active_mode"
+            "active_mode",
+            "rescue_animation_html",
         ]:
             st.session_state.pop(key, None)
 
@@ -3085,3 +3122,141 @@ with tab_v2:
     if 'v2_pdf' in st.session_state:
         st.download_button('Son hesaplanan senaryonun haritalı PDF raporu',st.session_state['v2_pdf'],'isparta_afet_raporu.pdf','application/pdf',key='v2_pdf_dl')
         st.download_button('Son hesaplanan interaktif harita',st.session_state['v2_html'],'isparta_harita.html','text/html',key='v2_html_dl')
+
+# V12 — additional visual and analytical tools (same scenario and road graph).
+@st.cache_data(ttl=86400, show_spinner=False)
+def rescue_buildings(lat, lon):
+    data = ox.features_from_point((lat, lon), tags={'building': True}, dist=700)
+    result = []
+    for _, row in data.iterrows():
+        geom = row.geometry
+        if geom is None or geom.geom_type not in ('Polygon','MultiPolygon'): continue
+        try:
+            h = float(str(row.get('height','')).replace(' m',''))
+            if not math.isfinite(h) or h <= 0: raise ValueError()
+        except (ValueError, TypeError):
+            try:
+                h = float(row.get('building:levels', 3))*3
+                if not math.isfinite(h) or h <= 0: raise ValueError()
+            except (ValueError, TypeError): h = 9
+        for poly in ([geom] if geom.geom_type == 'Polygon' else geom.geoms):
+            result.append({'polygon': [[float(x),float(y)] for x,y in poly.exterior.coords], 'height': min(h,150)})
+    return result
+
+
+def rescue_compare(G, start, end):
+    speeds = {'motorway':60,'trunk':60,'primary':50,'secondary':40,'tertiary':30,'residential':25,'living_street':15,'service':15}
+    def edge_cost(u,v,d):
+        length = float(d.get('length',0))
+        road = d.get('highway','residential')
+        speed = 4.5 if network_mode == 'Yaya' else min(speeds.get(str(h),25) for h in (road if isinstance(road,list) else [road]))
+        exposure = disaster_exposure(G,u,v,incident,scenario_profile)*scenario_profile['risk']
+        seconds = length/(speed/3.6)*(1 if network_mode=='Yaya' else traffic_factor)*(1+scenario_profile['delay']*disaster_exposure(G,u,v,incident,scenario_profile))
+        return length,seconds,length*exposure
+    output=[]
+    for idx, label, color in [(0,ui('En kısa','Shortest'),'#38bdf8'),(1,ui('En hızlı','Fastest'),'#fbbf24'),(2,ui('Düşük model riski','Lower model risk'),'#34d399')]:
+        def cost(u,v,edges):
+            return min((lambda x: x[idx] if idx != 2 else x[2]*10+x[0])(edge_cost(u,v,d)) for d in edges.values())
+        route=nx.shortest_path(G,start,end,weight=cost)
+        totals=[0.,0.,0.]; coords=[]; segments=[]
+        for u,v in zip(route[:-1],route[1:]):
+            edges=G.get_edge_data(u,v)
+            d=min(edges.values(),key=lambda d: (lambda x: x[idx] if idx!=2 else x[2]*10+x[0])(edge_cost(u,v,d)))
+            values=edge_cost(u,v,d)
+            totals=[a+b for a,b in zip(totals,values)]
+            geom=d.get('geometry')
+            pts=[(float(y),float(x)) for x,y in geom.coords] if geom is not None and geom.geom_type=='LineString' else route_coords(G,[u,v])
+            if haversine_m(pts[0],route_coords(G,[u])[0])>haversine_m(pts[-1],route_coords(G,[u])[0]): pts.reverse()
+            coords.extend(pts); segments.append((pts,values[1]))
+        if not coords: coords=route_coords(G,route)
+        output.append((label,color,totals,coords,segments))
+    return output
+
+with tab_3d:
+    st.subheader(ui('3D Isparta haritası','3D Isparta map'))
+    st.caption(ui('OpenStreetMap bina izleri; yükseklik etiketi yoksa kat sayısı × 3 m veya 9 m varsayılır. Arazi düz kabul edilir; gerçek yükselti modeli değildir.','OSM building footprints; missing heights are estimated from levels × 3 m or 9 m. Flat ground, not a real elevation model.'))
+    if st.button(ui('3D haritayı yükle','Load 3D map'),key='rescue_3d_load'):
+        st.session_state['rescue_3d_location']=tuple(incident)
+    if st.session_state.get('rescue_3d_location')==tuple(incident):
+        try:
+            import pydeck as pdk
+            buildings=rescue_buildings(*incident)
+            if not buildings: st.warning(ui('Bu alanda bina verisi bulunamadı.','No building data found in this area.'))
+            ring=[[incident[1]+scenario_profile['radius']/111000/math.cos(math.radians(incident[0]))*math.cos(a*math.pi/90),incident[0]+scenario_profile['radius']/111000*math.sin(a*math.pi/90)] for a in range(181)]
+            layers=[pdk.Layer('PolygonLayer',[{'polygon':ring}],get_polygon='polygon',get_fill_color=[230,70,70,65],get_line_color=[230,70,70,220],stroked=True),pdk.Layer('PolygonLayer',buildings,get_polygon='polygon',get_elevation='height',extruded=True,get_fill_color=[90,165,190,200],pickable=True),pdk.Layer('ScatterplotLayer',[{'position':[incident[1],incident[0]],'color':[255,75,75]}]+[{'position':[p[1],p[0]],'color':[50,220,170]} for p in teams],get_position='position',get_fill_color='color',get_radius=35)]
+            st.pydeck_chart(pdk.Deck(layers=layers,initial_view_state=pdk.ViewState(latitude=incident[0],longitude=incident[1],zoom=15,pitch=55,bearing=25),map_style='https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',tooltip={'text':'Height (m): {height}'}))
+            st.caption(f'OpenStreetMap · {len(buildings)} '+ui('bina geometrisi','building geometries'))
+        except Exception as exc: st.error(ui('3D harita yüklenemedi: ','3D map could not load: ')+str(exc))
+
+with tab_compare:
+    st.subheader(ui('Üç farklı rota karşılaştırması','Three-way route comparison'))
+    st.caption(ui('Aynı ekip, hedef ve açık yol ağı kullanılır. Risk maliyeti = mesafe + 10 × risk ağırlıklı mesafe. Gerçek güvenlik garantisi değildir.','Same team, destination and open road network. Risk cost = distance + 10 × risk-weighted distance. Not a safety guarantee.'))
+    G=st.session_state.get('active_graph')
+    if G is None: st.info(ui('Önce Ekip ve rota analizi sekmesinde rota analizini çalıştır.','Run team route analysis first.'))
+    else:
+        team_index=st.selectbox(ui('Karşılaştırılacak ekip','Team to compare'),range(len(teams)),format_func=lambda i:tr(TEAM_NAMES[i]),key='rescue_compare_team')
+        try:
+            comparison=rescue_compare(G,nearest_node(G,*teams[team_index]),nearest_node(G,*incident))
+            rows=[]; m=build_map(incident,teams,radius_m=scenario_profile['radius'])
+            for label,color,totals,coords,_ in comparison:
+                rows.append({ui('Rota','Route'):label,ui('Mesafe (m)','Distance (m)'):round(totals[0]),ui('ETA (dk)','ETA (min)'):round(totals[1]/60,2),ui('Risk ağırlıklı mesafe (m)','Risk-weighted distance (m)'):round(totals[2],1)})
+                if len(coords)>1: folium.PolyLine(coords,color=color,weight=5,opacity=.75,tooltip=label).add_to(m)
+            st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
+            st_folium(m,height=480,use_container_width=True,returned_objects=[],key='rescue_compare_map')
+            st.caption(ui('Farklı hedef fonksiyonları aynı rotayı üretebilir.','Different objectives may produce identical routes.'))
+        except (nx.NetworkXNoPath,nx.NodeNotFound): st.warning(ui('Bu ekip için bağlantı yok.','No connection for this team.'))
+        except Exception as exc: st.error(str(exc))
+
+with tab_animation:
+    st.subheader(ui('Animasyonlu ekip simülasyonu','Animated team simulation'))
+    st.caption(ui('Ekip hareketleri hesaplanan rota ve model hızlarına göre gösterilir. Canlı GPS değildir; afet alanı ve kapanmalar sabittir.','Teams move along calculated routes at modeled speeds. Not live GPS; hazard and closures remain static.'))
+    G=st.session_state.get('active_graph')
+    if G is None: st.info(ui('Önce rota analizini çalıştır.','Run route analysis first.'))
+    else:
+        from folium.plugins import TimestampedGeoJson
+        from datetime import timedelta, timezone
+        import bisect
+        speedup=st.select_slider(ui('Oynatma hızı','Playback speed'),options=[1,2,5,10,20],value=10,key='rescue_animation_speed')
+        if st.button(ui('Animasyonu oluştur','Generate animation'),key='rescue_animation_run'):
+            try:
+                base=datetime(2026,1,1,tzinfo=timezone.utc); features=[]; trajectories=[]
+                m=build_map(incident,teams,radius_m=scenario_profile['radius'])
+                for i,team in enumerate(teams):
+                    try: label,_,totals,coords,segments=rescue_compare(G,nearest_node(G,*team),nearest_node(G,*incident))[0]
+                    except (nx.NetworkXNoPath,nx.NodeNotFound): continue
+                    points=[]; elapsed=[]; t=0.
+                    for pts,seconds in segments:
+                        lengths=[0.]
+                        for a,b in zip(pts[:-1],pts[1:]): lengths.append(lengths[-1]+haversine_m(a,b))
+                        for p,d in zip(pts,lengths): points.append(p); elapsed.append(t+seconds*d/max(lengths[-1],.001))
+                        t+=seconds
+                    if not points:
+                        points=list(coords); elapsed=[0.0]*len(points)
+                    if not points: continue
+                    trajectories.append((i,points,elapsed,t,coords))
+                step=max(1,math.ceil(max((x[3] for x in trajectories),default=0)/500))
+                end_time=max((x[3] for x in trajectories),default=0)
+                for i,points,elapsed,t,coords in trajectories:
+                    samples=list(range(0,math.ceil(end_time/step)*step+1,step))
+                    positions=[]
+                    for sec in samples:
+                        j=min(len(points)-1,bisect.bisect_right(elapsed,sec)); k=max(0,j-1)
+                        f=max(0,min(1,(sec-elapsed[k])/max(.001,elapsed[j]-elapsed[k])))
+                        positions.append([points[k][1]+f*(points[j][1]-points[k][1]),points[k][0]+f*(points[j][0]-points[k][0])])
+                    if len(coords)>1: folium.PolyLine(coords,color=TEAM_COLORS[i],weight=3,opacity=.5).add_to(m)
+                    for sec,pos in zip(samples,positions):
+                        features.append({'type':'Feature','geometry':{'type':'Point','coordinates':pos},'properties':{'time':(base+timedelta(seconds=sec)).isoformat(),'popup':f'{TEAM_NAMES[i]} · {sec/60:.1f} min','icon':'circle','iconstyle':{'fillColor':TEAM_COLORS[i],'fillOpacity':1,'stroke':True,'radius':7}}})
+                if not features: st.warning(ui('Animasyon için rota yok.','No routes to animate.'))
+                else:
+                    TimestampedGeoJson({'type':'FeatureCollection','features':features},period=f'PT{step}S',duration=f'PT{step}S',transition_time=max(50,1000*step//speedup),auto_play=False,loop=False,add_last_point=False,time_slider_drag_update=True).add_to(m)
+                    st.session_state['rescue_animation_html']=(eta_signature,speedup,m.get_root().render(),english)
+            except Exception as exc: st.error(str(exc))
+        saved=st.session_state.get('rescue_animation_html')
+        if saved and saved[:2]==(eta_signature,speedup) and len(saved)==4 and saved[3]==english:
+            import streamlit.components.v1 as components
+            components.html(saved[2],height=550)
+            st.download_button(ui('Animasyonlu haritayı indir','Download animated map'),saved[2],'isparta_animation.html','text/html',key='rescue_anim_download')
+
+
+st.divider()
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V13 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V13 · OpenStreetMap contributors · Educational simulation"))
