@@ -191,7 +191,7 @@ def load_graph(network_type: str, dist_m: int) -> nx.MultiDiGraph:
         graph_path = data_dir / "isparta_drive.graphml"
 
     if not graph_path.exists():
-        raise FileNotFoundError(str(graph_path))
+        return ox.graph_from_point(CENTER, dist=dist_m, network_type=network_type)
 
     return ox.load_graphml(filepath=graph_path)
 
@@ -832,6 +832,83 @@ def simulate_road_closures(graph, incident, profile, severity):
     ])
 
     return G, closed
+
+
+def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers, closed, destinations=None, starts=None, evacuation=None):
+    from reportlab.platypus import Image, PageBreak
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Ellipse
+    destinations = destinations or {}
+    starts = starts or {}
+    evacuation = evacuation or []
+    def xy(p): return (p[1], p[0])
+    def edge_coords(u,v,d):
+        geom=d.get('geometry')
+        return list(geom.coords) if getattr(geom,'geom_type',None)=='LineString' else [xy(p) for p in route_coords(graph,[u,v])]
+    segments=[]; palette=[]
+    for u,v,k,d in graph.edges(keys=True,data=True):
+        segments.append(edge_coords(u,v,d))
+        risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile)
+        palette.append('#dc2626' if risk>=.75 else '#ea580c' if risk>=.25 else '#b8c2cc')
+    def draw(title, routes, points, zoom=False):
+        fig,ax=plt.subplots(figsize=(9,7))
+        try:
+            ax.add_collection(LineCollection(segments,colors=palette,linewidths=.65))
+            ax.autoscale()
+            for item in closed:
+                c=item['coords']; ax.plot([p[1] for p in c],[p[0] for p in c],color='#111827',lw=1.4,ls='--')
+            lat,lon=incident; r=profile['radius']; cosine=max(.01,math.cos(math.radians(lat)))
+            ax.add_patch(Ellipse((lon,lat),2*r/(111320*cosine),2*r/110574,facecolor='#ef4444',edgecolor='#dc2626',alpha=.10))
+            bounds=[]
+            for coords,color,label in routes:
+                if not coords: continue
+                xs,ys=zip(*(xy(p) for p in coords)); bounds.extend(coords)
+                ax.plot(xs,ys,color=color,lw=2.6,zorder=4)
+                step=max(1,(len(coords)-1)//7)
+                for j in range(0,len(coords)-1,step):
+                    if coords[j]!=coords[j+1]: ax.annotate('',xy=xy(coords[j+1]),xytext=xy(coords[j]),arrowprops=dict(arrowstyle='-|>',color=color,lw=1.3),zorder=5)
+                ax.scatter([xs[0],xs[-1]],[ys[0],ys[-1]],c=[color,color],s=24,zorder=6)
+            for point,label,color,marker in points:
+                bounds.append(point); ax.scatter(*xy(point),c=color,marker=marker,s=65,zorder=7)
+                ax.annotate(label,xy(point),xytext=(5,6),textcoords='offset points',fontsize=8,zorder=8,bbox=dict(facecolor='white',alpha=.8,edgecolor='none',pad=1))
+            if zoom and bounds:
+                ys,xs=zip(*bounds); dx=max(.002,(max(xs)-min(xs))*.16); dy=max(.002,(max(ys)-min(ys))*.16)
+                ax.set_xlim(min(xs)-dx,max(xs)+dx); ax.set_ylim(min(ys)-dy,max(ys)+dy)
+            ax.set_aspect(1/cosine); ax.set_title(title,fontsize=13); ax.set_xlabel('Boylam'); ax.set_ylabel('Enlem'); ax.ticklabel_format(useOffset=False)
+            ax.legend(handles=[Line2D([0],[0],color='#b8c2cc',label='Yol ağı / düşük model riski'),Line2D([0],[0],color='#ea580c',label='Orta model riski'),Line2D([0],[0],color='#dc2626',label='Yüksek model riski'),Line2D([0],[0],color='#111827',ls='--',label='Simüle kapanma')],loc='upper left',fontsize=7)
+            ax.text(.98,.98,'↑ K',transform=ax.transAxes,ha='right',va='top',fontsize=11)
+            fig.tight_layout(); buf=BytesIO(); fig.savefig(buf,format='png',dpi=170); buf.seek(0)
+            story.append(Image(buf,width=450,height=350))
+        finally: plt.close(fig)
+    def link(p,label):
+        return Paragraph(f'<link href="https://www.openstreetmap.org/?mlat={p[0]}&amp;mlon={p[1]}#map=17/{p[0]}/{p[1]}" color="blue">{escape(label)}</link>',styles['Normal'])
+    points=[(incident,'Afet senaryosu','#dc2626','X')]+[(p,TEAM_NAMES[i],'#7c3aed','^') for i,p in enumerate(teams)]
+    points += [(p,f'A{j+1}: {name}','#15803d','s') for j,(_,p,name,cap) in destinations.items()]
+    points += [(p,f'N{i+1}','#0369a1','o') for i,p in starts.items()]
+    routes=[]
+    for layer in layers:
+        coords=route_coords(layer['graph'],layer['route']); routes.append((coords,layer['color'],layer['label']))
+    routes += [(coords,'#2563eb',label) for coords,label in evacuation]
+    story.extend([PageBreak(),Paragraph('Isparta operasyon ve risk haritası',styles['Heading2'])])
+    draw('Isparta | Genel operasyon haritası',routes,points,True)
+    story.append(Paragraph('Mor üçgen: ekip; kırmızı X: afet; yeşil kare: örnek toplanma alanı; mavi nokta: nüfus düğümü. Oklar rota yönünü gösterir. OpenStreetMap contributors. Eğitim simülasyonu; gerçek yönlendirme değildir.',styles['Normal']))
+    for i,p in enumerate(teams):
+        name=TEAM_NAMES[i]; selected=[r for r in routes[:len(layers)] if r[2].split(' — ')[0]==name]
+        story.extend([PageBreak(),Paragraph(escape(name+' | Müdahale güzergâhı'),styles['Heading2'])])
+        draw(name,selected,[(p,'Ekip başlangıcı','#7c3aed','^'),(incident,'Afet hedefi','#dc2626','X')],True)
+        story.extend([link(p,'Ekip konumunu haritada aç'),link(incident,'Afet noktasını haritada aç'),Paragraph('Rota: '+escape(selected[0][2]) if selected else 'Bu raporda hesaplanmış ekip rotası bulunmuyor.',styles['Normal'])])
+        if selected:
+            coords=selected[0][0]
+            story.append(Paragraph('Ağ başlangıç ve bitiş düğümleri (konum bağlantıları):',styles['Normal']))
+            story.extend([link(coords[0],'Başlangıç düğümü'),link(coords[-1],'Bitiş düğümü')])
+    for coords,label in evacuation:
+        if not coords: continue
+        story.extend([PageBreak(),Paragraph(escape(label),styles['Heading2'])])
+        draw(label,[(coords,'#2563eb',label)],[(coords[0],'Başlangıç düğümü','#0369a1','o'),(coords[-1],'Varış düğümü','#15803d','s')],True)
+        story.extend([link(coords[0],'Başlangıç düğümünü aç'),link(coords[-1],'Varış düğümünü aç')])
+    story.append(Paragraph('Tüm haritalar senaryo modelidir. Gerçek afet koşullarında resmi talimatlar esas alınmalıdır.',styles['Normal']))
 
 
 st.subheader(tr("Afet senaryosu"))
@@ -1859,6 +1936,8 @@ with tab_route:
             doc.subject = tr("Afet ve Kurtarma Operasyonları Simülasyonu")
             doc.creator = tr("ISPARTA RESCUE AI Raporlama Sistemi")
             doc.keywords = tr(["Isparta", "Rescue AI", "Afet", "ETA", "Simülasyon"])
+
+            append_pdf_route_maps(elements, styles, st.session_state["active_graph"], incident, scenario_profile, teams, st.session_state.get("route_layers", []), st.session_state.get("simulated_closed_roads", []))
 
             doc.build(
                 elements,
@@ -2975,12 +3054,14 @@ def make_v2_pdf(graph,closed,lines,rows,incident,profile,teams,destinations,star
     for r in rows: story.append(Paragraph(escape(f'Düğüm {r[0]} → {r[1]} | {r[2]} kişi | {r[3]} m | {r[4]} düğüm'),styles['Normal']))
     story.append(Paragraph('Ekip konumları (tıklanabilir)',styles['Heading2']))
     for i,p in enumerate(teams): story.append(Paragraph(f'<link href="https://www.openstreetmap.org/?mlat={p[0]}&amp;mlon={p[1]}#map=16/{p[0]}/{p[1]}" color="blue">Ekip {i+1} — haritada aç</link>',styles['Normal']))
+    append_pdf_route_maps(story, styles, graph, incident, profile, teams, [], closed, destinations, starts, [(coords, f"Tahliye güzergâhı {i+1}") for i,coords in enumerate(lines)])
     SimpleDocTemplate(buf,pagesize=A4).build(story); return buf.getvalue()
 
 
 # V2: Graf teorisi tabanlı tahliye ve raporlama
 with tab_v2:
     st.header('Kapasite Kısıtlı Mekânsal Tahsis ve Topolojik Ağ Analizi')
+    st.caption(f'Mekânsal afet senaryosu: {scenario_type} | Merkez: {incident[0]:.5f}, {incident[1]:.5f} | Etki yarıçapı: {scenario_profile["radius"]} m')
     st.warning('Isparta araştırma simülasyonu: alanlar, nüfus ve riskler varsayımsaldır; gerçek tahliye talimatı değildir.')
     areas = st.data_editor(pd.DataFrame([
         {'Alan':'Işıkkent örnek alanı','Enlem':37.755,'Boylam':30.535,'Kapasite':500},
@@ -2995,6 +3076,8 @@ with tab_v2:
     folium.Marker(team_point,tooltip=team_choice).add_to(tm)
     st_folium(tm,height=280,use_container_width=True,returned_objects=[],key='v2_team_map')
     if st.button('Düğüm tabanlı tahliye ve risk analizi',key='v2_run'):
+        st.session_state.pop('v2_pdf',None)
+        st.session_state.pop('v2_html',None)
         try:
             G0 = get_network('Yaya',network_dist)
             G, closed = simulate_road_closures(G0,incident,scenario_profile,scenario_severity) if auto_closures else (G0.copy(),[])
@@ -3003,6 +3086,8 @@ with tab_v2:
                 d['v2cost'] = max(0.01,float(d.get('length',1)))*(1+alpha*d['v2risk'])
             # Yüksek riskli bağlantılar araştırma senaryosunda dışlanır.
             excluded = [(u,v,k) for u,v,k,d in G.edges(keys=True,data=True) if d['v2risk']>=0.75]
+            for u,v,k in excluded:
+                closed.append({'u':u,'v':v,'key':k,'coords':route_coords(G,[u,v])})
             G.remove_edges_from(excluded)
             F=nx.DiGraph(); F.add_node('source',demand=0); F.add_node('sink',demand=0)
             paths={}; total=0; destinations={}; starts={}
@@ -3035,7 +3120,7 @@ with tab_v2:
                     if count:
                         route=paths[i,j]; coords=route_coords(G,route); lines.append(coords)
                         folium.PolyLine(coords,color='blue',weight=4,tooltip=f'{count} kişi → {name}').add_to(m)
-                        rows.append([str(i+1),name,count,round(route_length(G,route)),len(route)])
+                        rows.append([str(i+1),name,count,round(sum(float(min(G[u][v].values(),key=lambda d:d['v2cost']).get('length',0)) for u,v in zip(route[:-1],route[1:]))),len(route)])
                 if flow[('o',i)].get('sink',0): rows.append([str(i+1),'Atanamadı',flow[('o',i)]['sink'],None,None])
             st.dataframe(pd.DataFrame(rows,columns=['Nüfus düğümü','Alan','Kişi','Mesafe (m)','Düğüm']),use_container_width=True)
             st.caption(f'Graf: {G.number_of_nodes()} düğüm, {G.number_of_edges()} bağlantı. Minimum Cost Flow; Dijkstra. Atanamayan: {sum(r[2] for r in rows if r[1]=="Atanamadı")} kişi.')
