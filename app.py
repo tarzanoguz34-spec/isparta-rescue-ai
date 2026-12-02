@@ -123,11 +123,22 @@ st.markdown("""
 [data-testid="stMainBlockContainer"] {max-width:1500px;}
 [data-testid="stIFrame"] iframe {border-radius:14px;}
 [data-testid="stAlert"] {border-radius:12px;}
-@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}}
+.verse-card {background:linear-gradient(135deg, rgba(179,143,73,.18), rgba(16,36,49,.94)); border:1px solid rgba(224,190,109,.35); border-radius:22px; padding:28px; margin:18px 0; box-shadow:0 12px 28px rgba(0,0,0,.16);}
+.verse-bismillah {font-size:32px; color:#f3d58b; text-align:center; margin-bottom:12px;}
+.verse-arabic {font-size:clamp(22px,3.2vw,34px); line-height:1.9; color:#f7e7bb; text-align:center; font-weight:700; letter-spacing:.4px; margin:8px 0 12px;}
+.verse-translation {text-align:center; color:#dbe8ec; font-size:16px; max-width:760px; margin:0 auto;}
+.verse-source {text-align:center; color:#9fcfc8; font-size:13px; letter-spacing:1px; margin-top:10px;}
+.credits-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:18px;}
+.credits-card {background:#132735; border:1px solid #33505f; border-radius:18px; padding:20px;}
+.credits-role {color:#79dfcc; font-size:12px; letter-spacing:1.8px; font-weight:700; margin-bottom:6px;}
+.credits-name {font-size:24px; font-weight:800; color:#f4fafb;}
+.credits-note {color:#b8cbd4; font-size:14px; margin-top:6px;}
+.section-note {color:#9ab9c5; font-size:14px;}
+@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}.verse-card{padding:20px;}}
 </style>
 """, unsafe_allow_html=True)
-pages = ["home", "simulation", "method", "about"]
-labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About")}
+pages = ["home", "simulation", "method", "about", "credits"]
+labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About"), "credits":ui("Emeği Geçenler","Credits")}
 if "rescue_page" not in st.session_state:
     st.session_state.rescue_page = "home"
 for _key, _default in st.session_state.get("rescue_settings", {}).items():
@@ -137,12 +148,21 @@ def go_to_page(destination):
     st.session_state["rescue_settings"] = {k: st.session_state[k] for k in ("i18n_widget_663", "i18n_widget_664", "i18n_widget_666", "eta_traffic", "rescue_analysis") if k in st.session_state}
     st.session_state.rescue_page = destination
 page = st.session_state.rescue_page
+def render_verse_card():
+    verse_translation = ui("‘Allah’ın izni olmadan hiçbir musibet başa gelmez.’", "‘No calamity befalls except by the permission of Allah.’")
+    verse_source = ui("TEĞÂBÜN SURESİ · 11. AYETTEN", "SURAH AT-TAGHABUN · FROM VERSE 11")
+    st.markdown(f'<div class="verse-card"><div class="verse-bismillah">﷽</div><div class="verse-arabic">مَا أَصَابَ مِنْ مُصِيبَةٍ إِلَّا بِإِذْنِ اللَّهِ</div><div class="verse-translation">{verse_translation}</div><div class="verse-source">{verse_source}</div></div>', unsafe_allow_html=True)
+
+def render_credits_panel():
+    st.markdown(f'<div class="credits-grid"><div class="credits-card"><div class="credits-role">{ui("PROJE GELİŞTİRİCİSİ", "PROJECT DEVELOPER")}</div><div class="credits-name">Oğuz Kağan Başaran</div><div class="credits-note">{ui("Proje fikri, tasarım ve uygulama geliştirme.", "Project idea, design and application development.")}</div></div><div class="credits-card"><div class="credits-role">{ui("PROJE EKİBİ", "PROJECT TEAM")}</div><div class="credits-name">Mehmet Ali Çakmak</div><div class="credits-note">{ui("İçerik, destek ve proje katkısı.", "Content, support and project contribution.")}</div></div></div>', unsafe_allow_html=True)
+    st.caption(ui("IŞIKKENT ANADOLU İMAM HATİP LİSESİ · ISPARTA RESCUE AI · 2026", "IŞIKKENT ANATOLIAN IMAM HATIP HIGH SCHOOL · ISPARTA RESCUE AI · 2026"))
+
 with st.container(key="rescue_nav"):
-    nav = st.columns([2.0,1.2,1.8,1.4,1.5,1.0])
+    nav = st.columns([1.9,1.2,1.7,1.4,1.4,1.3,1.0])
     nav[0].markdown('<div class="rescue-brand">ISPARTA<br><span>RESCUE AI</span></div>', unsafe_allow_html=True)
-    for col, destination in zip(nav[1:5], pages):
+    for col, destination in zip(nav[1:6], pages):
         col.button(labels[destination], key="nav_"+destination, type="primary" if page == destination else "secondary", use_container_width=True, on_click=go_to_page, args=(destination,))
-    nav[5].selectbox("Language", ["Türkçe", "English"], key="ui_language", on_change=_save_language, label_visibility="collapsed")
+    nav[6].selectbox("Language", ["Türkçe", "English"], key="ui_language", on_change=_save_language, label_visibility="collapsed")
 def open_simulation():
     st.session_state.rescue_page = "simulation"
 
@@ -153,13 +173,28 @@ if page == "home":
     features = [(ui("Rota analizi","Route analysis"),ui("Yol ağı ve ekip erişimi karşılaştırması.","Road network and team access comparison.")),(ui("Risk ve yol kapanması","Risk and closures"),ui("Varsayımsal afet etkileri ve alternatif güzergâhlar.","Simulated disaster impacts and alternate routes.")),(ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteye bağlı tahliye, harita ve PDF çıktıları.","Capacity-based evacuation, maps and PDF outputs."))]
     for col, (title, desc) in zip(st.columns(3), features):
         col.markdown(f'<div class="rescue-feature"><div class="rescue-kicker">RESCUE / ANALYTICS</div><h3>{title}</h3><p>{desc}</p></div>',unsafe_allow_html=True)
+    st.markdown(f"<div class='rescue-section'>{ui('İLHAM VEREN MESAJ', 'INSPIRING MESSAGE')}</div>", unsafe_allow_html=True)
+    render_verse_card()
+    c1, c2 = st.columns([2,1])
+    c1.markdown(f"<p class='section-note'>{ui('Bu proje; afetlere hazırlık, tedbir ve toplumsal dayanışma bilincini teknoloji ile birleştirmeyi amaçlar.', 'This project aims to unite disaster preparedness, precaution and social solidarity with technology.')}</p>", unsafe_allow_html=True)
+    c2.button(ui("Emeği Geçenleri Gör", "View credits"), use_container_width=True, on_click=go_to_page, args=("credits",))
 elif page == "method":
     st.title(ui("Sistem nasıl çalışır?","How does it work?"))
     st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
 elif page == "about":
     st.title(ui("Proje hakkında","About the project"))
     st.write(ui("Isparta Rescue AI, afet coğrafyası, ulaşım ağları ve mekânsal karar desteğini birleştiren eğitim amaçlı bir araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational research prototype combining disaster geography, transport networks and spatial decision support. Işıkkent AİHL."))
+    render_verse_card()
+    st.markdown(f"<div class='rescue-section'>{ui('PROJE VİZYONU', 'PROJECT VISION')}</div>", unsafe_allow_html=True)
+    st.write(ui("Amaç; afet senaryolarında ekip erişimini görünür kılmak, rota seçeneklerini karşılaştırmak ve öğrenciler için güçlü bir coğrafi karar destek demosu oluşturmaktır.","The goal is to make team accessibility visible in disaster scenarios, compare route options and build a strong geographic decision-support demo for students."))
     st.caption("OpenStreetMap • OSMnx • NetworkX • Folium • Streamlit")
+    st.button(ui("Emeği Geçenler Sayfası", "Credits page"), on_click=go_to_page, args=("credits",))
+elif page == "credits":
+    st.title(ui("Emeği Geçenler","Credits"))
+    st.write(ui("Bu proje, afet bilinci ve teknoloji temelli çözüm üretme hedefiyle hazırlanmıştır.","This project was prepared with the aim of producing technology-based solutions and strengthening disaster awareness."))
+    render_verse_card()
+    st.markdown(f"<div class='rescue-section'>{ui('PROJE KATKILARI', 'PROJECT CONTRIBUTORS')}</div>", unsafe_allow_html=True)
+    render_credits_panel()
 if page != "simulation":
     st.warning(ui("Eğitim amaçlı simülasyondur. Gerçek acil müdahalede kullanılmamalıdır; acil durumda 112 ve resmî yönlendirmeleri takip edin.","Educational simulation only. Do not use for real emergency response; follow official instructions and call 112 in an emergency."))
     st.stop()
