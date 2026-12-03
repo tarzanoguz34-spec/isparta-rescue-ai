@@ -205,6 +205,52 @@ if page != "simulation":
     st.warning(ui("Eğitim amaçlı simülasyondur. Gerçek acil müdahalede kullanılmamalıdır; acil durumda 112 ve resmî yönlendirmeleri takip edin.","Educational simulation only. Do not use for real emergency response; follow official instructions and call 112 in an emergency."))
     st.stop()
 
+# V26: independent observation mode; never dispatch from live data.
+mode26 = st.sidebar.radio(ui("Çalışma modu", "Mode"), ["simulation", "live"], format_func=lambda x: ui("Tatbikat", "Drill") if x == "simulation" else ui("Deprem kayıtları", "Earthquake records"), key="v26_mode")
+if mode26 == "live":
+    import streamlit.components.v1 as live_components
+    import urllib.request, urllib.parse, json, math
+    from datetime import datetime as live_datetime, timedelta as live_delta, timezone as live_tz
+    st.subheader(ui("Konum ve deprem kayıtları", "Location and earthquake records"))
+    st.caption(ui("Erken uyarı veya gerçek sevk sistemi değildir. Acil durumda 112 ve resmî talimatlar.", "Not an early warning or dispatch system. In emergencies follow official instructions and call 112."))
+    @st.cache_data(ttl=120, show_spinner=False)
+    def v26_events():
+        end = live_datetime.now(live_tz.utc)
+        params = urllib.parse.urlencode({"format":"geojson", "starttime":(end-live_delta(days=7)).isoformat(), "endtime":end.isoformat(), "minlatitude":35, "maxlatitude":40, "minlongitude":27, "maxlongitude":34, "limit":200, "orderby":"time"})
+        with urllib.request.urlopen("https://earthquake.usgs.gov/fdsnws/event/1/query?"+params, timeout=10) as response:
+            payload=json.loads(response.read(3000000))
+        out=[]
+        for f in payload.get("features", []):
+            try:
+                lon,lat,depth=f["geometry"]["coordinates"][:3]; pr=f["properties"]
+                mag=float(pr["mag"]); t=float(pr["time"])
+                if all(math.isfinite(float(v)) for v in (lat,lon,depth,mag,t)):
+                    out.append(dict(lat=lat,lon=lon,depth=depth,mag=mag,time=t,place=str(pr.get("place") or "")))
+            except (KeyError,TypeError,ValueError): continue
+        return out, end.isoformat()
+    if st.button(ui("Kayıtları yenile", "Refresh records"), key="v26_refresh"):
+        v26_events.clear()
+    try:
+        events, fetched=v26_events()
+        st.caption("USGS · "+ui("Son 7 gün, bölgesel katalog · Sorgu (UTC): ", "Last 7 days, regional catalogue · Query (UTC): ")+fetched)
+    except Exception:
+        events=[]
+        st.warning(ui("Deprem verisine erişilemedi. Bu, deprem olmadığı anlamına gelmez.", "Earthquake data unavailable. This does not mean no earthquakes occurred."))
+    st.link_button("AFAD", "https://deprem.afad.gov.tr/last-earthquakes.html")
+    st.link_button("Kandilli", "http://www.koeri.boun.edu.tr/sismo/2/son-depremler/")
+    data=json.dumps(events, ensure_ascii=True).replace("<", "\\u003c")
+    live_html = r'''<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px system-ui;color:#12333a;background:#f4f8f7;margin:4px}button{background:#0f766e;color:white;border:0;border-radius:8px;padding:12px;margin:4px;min-height:44px}input{width:110px;padding:8px}article{background:white;padding:10px;border-bottom:1px solid #ccd8d7}small{color:#425b61}</style>
+    <button id="gps">GPS / Konum</button><button id="motion">Sensör / Motion (10 s)</button><p id="status">Konum yalnızca bu panelde işlenir / Location stays in this panel.</p><label>Lat <input id="lat" type="number" step="any"></label> <label>Lon <input id="lon" type="number" step="any"></label><button id="manual">OK</button><p id="sensor"></p><div id="results"></div>
+    <script>const events=__EVENTS__; const el=id=>document.getElementById(id); let pos=null;
+    function distance(a,b,c,d){const r=Math.PI/180;const h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));}
+    function render(){const root=el('results');root.replaceChildren();let rows=events.map(e=>({...e,dist:pos?distance(pos[0],pos[1],e.lat,e.lon):null}));if(pos)rows.sort((a,b)=>a.dist-b.dist);if(!rows.length)root.textContent='Kayıt yok veya veri alınamadı / No records or data unavailable';for(const e of rows.slice(0,12)){const a=document.createElement('article');a.textContent='M '+e.mag.toFixed(1)+' · '+e.place+' · '+new Date(e.time).toLocaleString()+' · '+e.lat.toFixed(3)+', '+e.lon.toFixed(3)+' · '+e.depth.toFixed(1)+' km depth'+(pos?' · '+e.dist.toFixed(1)+' km uzaklık / distance':'');root.append(a);}}
+    el('gps').onclick=()=>{if(!navigator.geolocation){el('status').textContent='GPS unavailable';return;}navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];el('lat').value=pos[0];el('lon').value=pos[1];el('status').textContent='GPS ± '+Math.round(p.coords.accuracy)+' m';render();},()=>{el('status').textContent='Konum izni yok veya erişim engelli. Elle girin / Enter manually.'},{enableHighAccuracy:true,timeout:12000,maximumAge:0});};
+    el('manual').onclick=()=>{let a=Number(el('lat').value),b=Number(el('lon').value);if(el('lat').value&&el('lon').value&&Math.abs(a)<=90&&Math.abs(b)<=180){pos=[a,b];render();}};
+    el('motion').onclick=async()=>{const b=el('motion');b.disabled=true;try{if(!window.DeviceMotionEvent)throw Error();if(typeof DeviceMotionEvent.requestPermission==='function'&&await DeviceMotionEvent.requestPermission()!=='granted')throw Error();let n=0,sum=0;const handler=e=>{const a=e.acceleration;if(a&&[a.x,a.y,a.z].every(Number.isFinite)){sum+=a.x*a.x+a.y*a.y+a.z*a.z;n++;el('sensor').textContent='RMS '+Math.sqrt(sum/n).toFixed(3)+' m/s² · '+n+' samples';}};window.addEventListener('devicemotion',handler);setTimeout(()=>{window.removeEventListener('devicemotion',handler);el('sensor').textContent+=(n?' · Deneysel / Experimental; not earthquake magnitude':'Sensör verisi yok / No sensor data');b.disabled=false;},10000);}catch(e){el('sensor').textContent='Sensör izni veya erişimi yok / Sensor unavailable';b.disabled=false;}};render();</script>'''
+    live_components.html(live_html.replace("__EVENTS__",data), height=660, scrolling=True)
+    st.caption(ui("Sensör ölçümü deprem büyüklüğü veya şiddeti değildir. GPS ve sensör izinleri tarayıcıya bağlıdır. Katalog kayıtları gecikebilir.", "Sensor readings are not earthquake magnitude or intensity. Permissions depend on browser. Catalogue records may be delayed."))
+    st.stop()
+
 # Approximate district town centres, not administrative boundaries.
 DISTRICTS = {
     "Merkez": ("merkez", 37.7648, 30.5566),
@@ -3109,4 +3155,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V25.1 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V25.1 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V26 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V26 · OpenStreetMap contributors · Educational simulation"))
