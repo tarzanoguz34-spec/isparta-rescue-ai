@@ -110,6 +110,30 @@ st.markdown("""
 .mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dce8e5;border-radius:10px;padding:10px;color:#172d35;}
 .mobile-summary small {display:block;color:#475569;font-size:11px;}.mobile-summary strong {font-size:19px;color:#0f766e;}
 @media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:3.5rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
+
+/* High contrast native Streamlit sidebar controls, including older versions. */
+[data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"], [data-testid="stExpandSidebarButton"] {
+ visibility:visible!important; opacity:1!important; color:#ffffff!important;
+ background:#0f766e!important; border-radius:10px!important; min-width:44px; min-height:44px;
+}
+[data-testid="stSidebarCollapsedControl"] button, [data-testid="collapsedControl"] button, [data-testid="stExpandSidebarButton"] button,
+[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapseButton"] {
+ color:#ffffff!important; background:#0f766e!important; border-radius:10px!important; min-width:44px; min-height:44px; opacity:1!important;
+}
+[data-testid="stSidebarCollapsedControl"] svg, [data-testid="collapsedControl"] svg, [data-testid="stExpandSidebarButton"] svg, [data-testid="stSidebarCollapseButton"] svg {color:#fff!important; fill:currentColor!important; opacity:1!important;}
+[data-testid="stSidebarCollapsedControl"] span, [data-testid="collapsedControl"] span, [data-testid="stExpandSidebarButton"] span, [data-testid="stSidebarCollapseButton"] span {color:#fff!important;}
+[data-testid="stSidebar"] {color:#172d35!important; border-right:1px solid #cbded9;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] label, [data-testid="stWidgetLabel"] p {color:#172d35!important;}
+[data-baseweb="select"] [role="combobox"], [data-baseweb="select"] span, [data-baseweb="select"] svg, [data-baseweb="input"] input {color:#172d35!important;}
+[data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"] {background:#fff!important;color:#172d35!important;}
+[role="option"] {background:#fff!important;color:#172d35!important;}
+[role="option"]:hover,[role="option"][aria-selected="true"] {background:#d5efea!important;color:#134e4a!important;}
+[data-testid="stExpander"] summary svg,[data-testid="stExpander"] summary span {color:#134e4a!important;}
+.stButton button[kind="primary"] p,.stButton button[kind="primary"] span {color:#fff!important;}
+[data-testid="stCaptionContainer"] p {color:#475569!important;}
+[data-testid="stToolbar"] button {color:#334155!important;}
+button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;outline-offset:2px;}
+@media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -139,6 +163,7 @@ def render_school_logo_small():
 
 with st.container(key="rescue_nav"):
     st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
+    st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
             st.button(labels[destination],key="nav_"+destination,on_click=go_to_page,args=(destination,),use_container_width=True)
@@ -1044,12 +1069,12 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_
       function tick(now){ const elapsed=Math.min(duration,(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
         const j=Math.min(index+1,p.length-1), f=j===index?0:Math.max(0,Math.min(1,(elapsed-t[index])/Math.max(.001,t[j]-t[index])));
         marker.setLatLng([p[index][0]+(p[j][0]-p[index][0])*f,p[index][1]+(p[j][1]-p[index][1])*f]);
-        panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+' min';
+        panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+{{this.unit}};
         if(elapsed<duration) requestAnimationFrame(tick);
       } requestAnimationFrame(tick);
     })(); {% endmacro %}""")
     macro.coords=json.dumps(coords); macro.times=json.dumps(times); macro.marker=marker.get_name(); macro.map=m.get_name()
-    macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
+    macro.unit=json.dumps(ui(" dk", " min")); macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
     m.add_child(macro)
     return m if map_obj is not None else m.get_root().render()
 
@@ -3084,4 +3109,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V25 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V25 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V25.1 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V25.1 · OpenStreetMap contributors · Educational simulation"))
