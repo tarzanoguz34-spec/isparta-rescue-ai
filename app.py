@@ -283,7 +283,17 @@ TEAM_OFFSETS = [
     (-0.012,  0.014),
     ( 0.012,  0.014),
 ]
-TEAM_NAMES = ["Ekip 1", "Ekip 2", "Ekip 3", "Ekip 4"]
+# Independent hypothetical district rosters; not actual emergency units.
+DISTRICT_TEAM_ROSTERS = {
+    name: tuple(f"{name} Ekip {i}" for i in range(1, 5))
+    for name in DISTRICTS
+}
+TEAM_NAMES = list(DISTRICT_TEAM_ROSTERS[district])
+with st.sidebar.expander(ui("İlçe ekipleri", "District teams")):
+    st.caption(ui("52 varsayımsal ekip · 13 ilçe · Gerçek birim değildir.", "52 hypothetical teams · 13 districts · Not actual units."))
+    for team_name in TEAM_NAMES:
+        st.write(tr(team_name))
+    st.caption(ui("Diğer ilçelerin ekipleri kendi ilçe senaryolarında değerlendirilir.", "Other district teams are evaluated in their own district scenarios."))
 TEAM_COLORS = ["blue", "green", "purple", "darkred"]
 
 
@@ -344,7 +354,7 @@ def haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 def team_points(radius_km: float) -> list[tuple[float, float]]:
-    # Dört ekip, Isparta merkezinin çevresinde varsayımsal konumlandırılır.
+    # Four hypothetical teams around the selected district centre.
     lat_scale = radius_km / 111.0
     lon_scale = radius_km / (111.0 * math.cos(math.radians(CENTER[0])))
     return [
@@ -1214,6 +1224,10 @@ if selected_analysis == "route":
                     original_graph, *incident
                 )
 
+                target_data = original_graph.nodes[target_node]
+                if haversine_m(incident, (float(target_data["y"]), float(target_data["x"]))) > 300:
+                    raise ValueError(ui("Afet noktası yol ağından 300 metreden uzak.", "Incident is more than 300 metres from the road network."))
+
                 if auto_closures:
                     G, closed_roads = simulate_road_closures(
                         original_graph,
@@ -1236,6 +1250,9 @@ if selected_analysis == "route":
                     start_node = nearest_node(original_graph, *team)
 
                     try:
+                        start_data = original_graph.nodes[start_node]
+                        if haversine_m(team, (float(start_data["y"]), float(start_data["x"]))) > 300:
+                            raise nx.NetworkXNoPath("Team outside modeled road access")
                         baseline = nx.shortest_path(G, start_node, target_node, weight="length")
                         baseline_eta = estimate_eta(G, baseline, network_mode, traffic_factor, incident, scenario_profile)
                         route = response_route(G, start_node, target_node, network_mode, traffic_factor, incident, scenario_profile)
@@ -1297,7 +1314,10 @@ if selected_analysis == "route":
         eta_text=f"{valid.iloc[0]['ETA (dk)']:.1f} {ui('dk','min')}" if name else "—"
         st.markdown(f'<div class="mobile-summary"><div><small>{ui("Seçilen ekip","Selected team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
         if not name:
-            st.error(ui("Modelde ulaşabilen ekip yok.","No reachable team in model."))
+            st.error(ui("Modelde ulaşabilen yerel ekip yok.","No reachable local team in model."))
+            metres, other = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
+            st.info(ui(f"Takviye planı: {other} ilçesinden destek öneriliyor.", f"Reinforcement plan: support from {other} district is recommended."))
+            st.caption(ui(f"Afet noktasına en yakın diğer ilçe merkezi: {metres/1000:.1f} km (kuş uçuşu). Tatbikat önerisi; gerçek sevk ve yol erişimi doğrulanmadı.", f"Nearest other district centre: {metres/1000:.1f} km straight-line. Exercise recommendation; actual dispatch and road access not verified."))
             st.button(ui("Alternatif erişimi incele", "Check alternative access"), on_click=choose_analysis, args=("alternative",), key="v23_no_access")
         elif len(valid) < len(teams):
             st.warning(ui(f"{len(teams)-len(valid)} ekip için bağlantı yok.", f"{len(teams)-len(valid)} teams have no connection."))
@@ -2887,7 +2907,7 @@ def make_v2_pdf(graph,closed,lines,rows,incident,profile,teams,destinations,star
     story=[Paragraph('ISPARTA RESCUE AI 2.0',styles['Title']),Paragraph('Mekânsal Afet Değerlendirme Raporu',styles['Heading2']),Paragraph('Araştırma simülasyonu — gerçek afet tahmini veya tahliye talimatı değildir.',styles['Normal']),Spacer(1,10),Image(img,width=460,height=400),Paragraph('Kırmızı/turuncu: model riski; siyah: kapanma; mavi: tahliye; yeşil: örnek alan; mor: ekip. Yol verisi: OpenStreetMap contributors.',styles['Normal']),PageBreak(),Paragraph('Kapasite kısıtlı tahsis sonuçları',styles['Heading2'])]
     for r in rows: story.append(Paragraph(escape(f'Düğüm {r[0]} → {r[1]} | {r[2]} kişi | {r[3]} m | {r[4]} düğüm'),styles['Normal']))
     story.append(Paragraph('Ekip konumları (tıklanabilir)',styles['Heading2']))
-    for i,p in enumerate(teams): story.append(Paragraph(f'<link href="https://www.openstreetmap.org/?mlat={p[0]}&amp;mlon={p[1]}#map=16/{p[0]}/{p[1]}" color="blue">Ekip {i+1} — haritada aç</link>',styles['Normal']))
+    for i,p in enumerate(teams): story.append(Paragraph(f'<link href="https://www.openstreetmap.org/?mlat={p[0]}&amp;mlon={p[1]}#map=16/{p[0]}/{p[1]}" color="blue">{TEAM_NAMES[i]} — haritada aç</link>',styles['Normal']))
     append_pdf_route_maps(story, styles, graph, incident, profile, teams, [], closed, destinations, starts, [(coords, f"Tahliye güzergâhı {i+1}") for i,coords in enumerate(lines)])
     SimpleDocTemplate(buf,pagesize=A4).build(story); return buf.getvalue()
 
@@ -3155,4 +3175,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V26 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V26 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V27.1 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V27.1 · OpenStreetMap contributors · Educational simulation"))
