@@ -44,7 +44,7 @@ SCHOOL_LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAb8AAAG/CAIAAABHcU4lAAAQAElEQVR4Aey8B
 
 # V10.1 — display-only localization; internal scenario keys remain Turkish.
 import re as _i18n_re
-_TRANSLATIONS = {'IŞIKKENT AİHL SPONSORLUĞUNDA': 'SPONSORED BY IŞIKKENT AİHL', 'Daha Güvenli Bir Isparta İçin...': 'For a Safer Isparta...', 'Eğitim amaçlı afet müdahale simülasyonu': 'Educational disaster response simulation', 'ISPARTA · AFET VE KURTARMA SİMÜLASYONU': 'ISPARTA · DISASTER AND RESCUE SIMULATION', 'Harita tabanlı ekip erişimi, rota optimizasyonu ve senaryo analizi': 'Map-based team access, route optimization and scenario analysis', 'Bu uygulama eğitim ve proje gösterimi için hazırlanmış bir simülasyondur. Veriler, yol durumu ve sonuçlar gerçek zamanlı doğrulanmadığından gerçek acil müdahalede kullanılmamalıdır.': 'This simulation is for education and project demonstration. Data, road conditions and results are not verified in real time and must not be used for actual emergency response.', 'Simülasyon ayarları': 'Simulation settings', 'Ekiplerin merkezden varsayımsal uzaklığı (km)': 'Assumed team distance from center (km)', 'Yol ağı indirme alanı': 'Road network area', 'Ulaşım ağı': 'Transport network', 'Haritaya tıklayarak afet noktasını değiştirebilirsin.': 'Click the map to change the incident location.', 'Varsayılan afet noktasına dön': 'Reset incident location', 'Afet senaryosu': 'Disaster scenario', 'Senaryo adı': 'Scenario name', 'Isparta afet senaryosu': 'Isparta disaster scenario', 'Afet türü': 'Disaster type', 'Deprem': 'Earthquake', 'Yangın': 'Fire', 'Sel': 'Flood', 'Heyelan': 'Landslide', 'Diğer': 'Other', 'Simülasyon afet şiddeti': 'Simulated disaster severity', 'Şiddet seviyesi:': 'Severity level:', 'Düşük': 'Low', 'Hafif': 'Mild', 'Orta': 'Moderate', 'Yüksek': 'High', 'Çok yüksek': 'Very high', 'Otomatik yol kapanma simülasyonu': 'Automatic road closure simulation', 'Eğitim amaçlı afet simülasyonu. Gerçek zamanlı tehlike verisi değildir.': 'Educational disaster simulation. Not real-time hazard data.', 'Simülasyon etki alanı': 'Simulated impact radius', 'Azami risk puanı': 'Maximum risk score', 'Azami ek gecikme': 'Maximum additional delay', 'Isparta operasyon haritası': 'Isparta operations map', 'Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç.': 'Click the map to select a hypothetical incident location.', 'Senaryo özeti': 'Scenario summary', 'Kurtarma ekibi': 'Rescue teams', 'Dört ekip konumu simülasyon için varsayılmıştır.': 'Four hypothetical team locations are used in the simulation.', 'Afet noktası': 'Incident location', 'En yakın mahalle': 'Nearest neighborhood', 'Mahalle merkezine kuş uçuşu uzaklık:': 'Straight-line distance to neighborhood center:', 'Yaklaşık konum bilgisi; resmi mahalle sınırı değildir.': 'Approximate location; not an official neighborhood boundary.', 'Ekiplerin merkezden uzaklığı': 'Team distance from center', 'Ekip konumları': 'Team locations', 'Ekip ve rota analizi': 'Team and route analysis', 'Yol kapanması': 'Road closure', 'Risk analizi': 'Risk analysis', 'Ekip bölgeleri': 'Team zones', 'Alternatif ulaşım': 'Alternative transport', 'Araç': 'Vehicle', 'Yaya': 'Walking', 'Akıcı': 'Light', 'Normal': 'Normal', 'Yoğun': 'Heavy', 'Çok yoğun': 'Very heavy', 'En yakın ekibin yol ağına göre belirlenmesi': 'Nearest team by road network', 'Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır.': 'Calculations use OpenStreetMap data for the selected transport network.', 'Simülasyon trafik yoğunluğu': 'Simulated traffic intensity', 'Trafik katsayısı yaya ulaşımına uygulanmaz.': 'Traffic multiplier does not apply to walking.', 'Rota analizini çalıştır': 'Run route analysis', 'Isparta yol ağı indiriliyor... Lütfen bekleyin. İlk indirme internet bağlantısına göre zaman alabilir.': 'Loading the Isparta road network. Please wait.', 'Yol ağı alınamadı veya rota hesaplanamadı:': 'Unable to load network or calculate route:', 'İnternet bağlantısını kontrol edip yeniden deneyebilirsin. OpenStreetMap hizmeti geçici olarak yanıt vermiyor olabilir.': 'Check the connection and local road data, then try again.', 'Simülasyonda kapatılan yol bağlantısı (yönlü)': 'Simulated closed road links (directed)', 'Rotalar simüle edilen yol kapanmaları dikkate alınarak hesaplandı.': 'Routes account for simulated road closures.', 'Kapalı yol bağlantıları': 'Closed road links', 'Simüle edilen kapalı yollar haritası': 'Simulated road closures map', 'Ekip': 'Team', 'Mesafe (m)': 'Distance (m)', 'ETA (dk)': 'ETA (min)', 'Düğüm sayısı': 'Node count', 'Durum': 'Status', 'Rota bulundu': 'Route found', 'Bağlantı bulunamadı': 'No connection', 'Ekip Ulaşılabilirlik Analizi': 'Team accessibility analysis', 'Toplam ekip': 'Total teams', 'Ulaşabilen': 'Reachable', 'Ulaşamayan': 'Unreachable', 'Ulaşılabilirlik': 'Accessibility', 'KRİTİK ULAŞIM KESİNTİSİ:': 'CRITICAL ACCESS DISRUPTION:', 'Hiçbir ekip mevcut simülasyon koşullarında afet noktasına ulaşamıyor.': 'No team can reach the incident under current simulated conditions.', 'KISMİ ULAŞIM KESİNTİSİ:': 'PARTIAL ACCESS DISRUPTION:', 'ekip için rota bulunamadı.': 'teams have no route.', 'Tüm ekipler simülasyon koşullarında afet noktasına ulaşabiliyor.': 'All teams can reach the incident under simulated conditions.', 'Önerilen ekip': 'Recommended team', 'Tahmini ulaşım süresi': 'Estimated travel time', 'Trafik durumu': 'Traffic conditions', 'Simülasyonda en hızlı tahmini ulaşım:': 'Fastest estimated travel in simulation:', 'dakika': 'min', 'dk': 'min', 'ETA, hesaplanan en kısa rotanın yol türleri ve varsayımsal hızları üzerinden tahmin edilir. Canlı trafik veya gerçek müdahale süresi değildir.': 'ETA is estimated from road types and assumed speeds along the shortest route. It is not live traffic or actual response time.', 'Bu simülasyonda en kısa yol ağı mesafesi:': 'Shortest network distance in this simulation:', 'Mesafeler yol ağı uzunluğudur; trafik, ekip kapasitesi ve gerçek saha koşulları hesaba katılmaz.': 'Distances are network lengths; traffic, team capacity and actual field conditions are not included in distance calculations.', 'Profesyonel Simülasyon Raporu': 'Professional simulation report', 'PDF Raporunu Hazırla': 'Generate PDF report', 'Önce rota analizini çalıştırmalısın.': 'Run route analysis first.', 'Belirtilmemiş': 'Not specified', 'Belirlenemedi': 'Undetermined', 'AFET SİMÜLASYONU RAPORU': 'DISASTER SIMULATION REPORT', 'AFET SENARYOSU BİLGİLERİ': 'DISASTER SCENARIO DETAILS', 'Enlem': 'Latitude', 'Boylam': 'Longitude', 'Merkeze uzaklık': 'Distance to center', 'Konum doğruluğu': 'Location accuracy', 'Yaklaşık - kuş uçuşu': 'Approximate - straight line', 'Rapor tarihi': 'Report date', 'EN YAKIN EKİP ANALİZİ': 'NEAREST TEAM ANALYSIS', 'En kısa yol ağı mesafesine sahip ekip:': 'Team with shortest network distance:', 'Yol ağı mesafesi:': 'Network distance:', 'metre': 'meters', 'Rota bulunamadığı için en yakın ekip belirlenemedi.': 'No nearest team could be identified because no route was found.', 'KURTARMA EKİPLERİ ULAŞIM TABLOSU': 'RESCUE TEAM TRAVEL TABLE', 'Kurtarma Ekibi': 'Rescue team', 'TAHMİNİ MÜDAHALE SÜRESİ ANALİZİ': 'ESTIMATED RESPONSE TIME ANALYSIS', 'En düşük tahmini süreye sahip ekip:': 'Team with lowest estimated time:', 'Tahmini ulaşım:': 'Estimated travel:', 'Ulaşım türü': 'Transport mode', 'Trafik:': 'Traffic:', 'Uygulanmaz': 'Not applicable', 'Süreler varsayımsal hızlara dayanır. Gerçek müdahale süreleri değildir.': 'Times use assumed speeds, not actual response times.', 'AFET ETKİSİ VE ULAŞILABİLİRLİK': 'DISASTER IMPACT AND ACCESSIBILITY', 'Afet şiddeti': 'Disaster severity', 'Etki yarıçapı': 'Impact radius', 'Azami model risk puanı': 'Maximum model risk score', 'Otomatik yol kapanması': 'Automatic road closures', 'Aktif': 'Enabled', 'Pasif': 'Disabled', 'Kapalı yol bağlantısı (yönlü)': 'Closed road links (directed)', 'Ulaşabilen ekip': 'Reachable teams', 'Ulaşamayan ekip': 'Unreachable teams', 'Mevcut simülasyonda hiçbir ekip için afet noktasına bağlantı bulunamadı.': 'No team has a connection to the incident in this simulation.', 'ekip için bağlantı bulunamadı.': 'teams have no connection.', 'Tüm ekipler için simüle edilmiş yol ağı bağlantısı mevcut.': 'All teams have simulated network access.', 'Durum değerlendirmesi:': 'Status assessment:', 'ALTERNATİF ULAŞIM ANALİZİ': 'ALTERNATIVE TRANSPORT ANALYSIS', 'Ulaşım': 'Transport', 'Erişim': 'Access', 'Kapalı kesim': 'Closed links', 'En düşük ETA': 'Lowest ETA', 'En düşük tahmini ulaşım süresi:': 'Lowest estimated travel time:', 'KRİTİK ERİŞİM KESİNTİSİ:': 'CRITICAL ACCESS DISRUPTION:', 'Araç ve yaya ağlarında bağlantı bulunamadı.': 'No connection in vehicle or walking networks.', 'Mevcut senaryo için alternatif ulaşım analizi henüz çalıştırılmamıştır.': 'Alternative transport analysis has not been run for this scenario.', 'Hesaplama yöntemi:': 'Methodology:', 'Yerel OpenStreetMap yol ağı, varsayımsal afet risk modeli, simüle edilen yol kapanmaları ve tahmini ulaşım hızları kullanılmıştır. Ağ dışındaki erişim mesafeleri hesaplamaya dahil değildir. Risk puanları gerçek tehlike olasılığı değildir.': 'Uses local OpenStreetMap roads, a hypothetical disaster risk model, simulated closures and assumed travel speeds. Off-network access distances are excluded. Risk scores are not actual hazard probabilities.', 'ÖNEMLİ UYARI': 'IMPORTANT WARNING', 'Bu rapor yalnızca eğitim ve araştırma amaçlı bir simülasyon çıktısıdır. Gerçek afet, acil durum ve kurtarma operasyonlarında kullanılamaz. Mesafeler gerçek zamanlı trafik ve saha koşullarını yansıtmaz.': 'This report is a simulation for education and research only. It must not be used in actual disasters, emergencies or rescue operations. Distances do not reflect real-time traffic or field conditions.', 'Eğitim Projesi': 'Educational project', 'Sayfa': 'Page', 'Afet Simülasyonu Raporu': 'Disaster simulation report', 'Afet ve Kurtarma Operasyonları Simülasyonu': 'Disaster and rescue operations simulation', 'Raporlama Sistemi': 'Reporting system', 'Afet': 'Disaster', 'Simülasyon': 'Simulation', 'Profesyonel PDF raporu hazırlandı!': 'Professional PDF report generated!', 'Profesyonel PDF Raporunu İndir': 'Download professional PDF report', 'Tek bir yol kesiminin kapanması senaryosu': 'Single road segment closure scenario', 'Önce rota analizini çalıştır. Ardından seçilen ekibin rotasındaki bir yol kesimi geçici olarak kapatılarak alternatif aranır.': "Run route analysis first. A segment of the selected team's route is then temporarily closed to find an alternative.", 'Önce “Ekip ve rota analizi” sekmesinde rota hesapla.': 'Calculate routes in the Team and route analysis tab first.', 'Kapatma senaryosu için ekip': 'Team for closure scenario', 'Kapatılacak yol kesimi (rota üzerindeki sıra)': 'Road segment to close (route index)', 'Yol kapanmasını simüle et': 'Simulate road closure', 'Bu yol kesimi kapatıldığında alternatif bağlantı bulunamadı.': 'No alternative connection after closing this segment.', 'Normal rota': 'Normal route', 'Alternatif rota': 'Alternative route', 'Mesafe farkı': 'Distance difference', 'Henüz kapanma sonucu yok.': 'No closure result yet.', 'Afet Risk ve Tehlike Analizi': 'Disaster risk and hazard analysis', 'Simülasyon risk haritası': 'Simulation risk map', 'Risk puanları afet merkezine olan uzaklık ve varsayımsal senaryo parametrelerinden hesaplanır. Gerçek afet tehlikesi veya güvenli yol garantisi değildir.': 'Risk scores use distance from the incident and hypothetical scenario parameters. They do not represent actual hazards or guarantee safe passage.', 'Önce rota analizini çalıştır.': 'Run route analysis first.', 'Düşük risk': 'Low risk', 'Orta risk': 'Moderate risk', 'Yüksek risk': 'High risk', 'Çok yüksek risk': 'Very high risk', 'Kapalı yol': 'Closed road', 'Simülasyon risk katmanı': 'Simulated risk layer', 'Renkli yollar simülasyon etki alanındadır. Gri yollar modelin etki alanı dışındadır.': 'Colored roads are inside the simulated impact area. Gray roads are outside the model impact area.', 'Risk ağırlıklı alternatif rota': 'Risk-weighted alternative route', 'Mevcut simülasyon koşullarında hiçbir ekip afet noktasına ulaşamıyor.': 'No team can reach the incident under current simulated conditions.', 'Risk analizi yapılacak ekip': 'Team for risk analysis', 'Risk ağırlıklı rotayı hesapla': 'Calculate risk-weighted route', 'Risk ağırlıklı rota bulunamadı.': 'No risk-weighted route found.', 'Normal rota uzunluğu': 'Normal route length', 'Risk ağırlıklı rota uzunluğu': 'Risk-weighted route length', 'Normal rota ortalama risk puanı': 'Normal route average risk score', 'Alternatif rota ortalama risk puanı': 'Alternative route average risk score', 'Rota Optimizasyon Performansı': 'Route optimization performance', 'Risk azalması': 'Risk reduction', 'Mesafe değişimi': 'Distance change', 'Risk ağırlıklı rota, simülasyon modelinde daha düşük ortalama risk puanı sağlamaktadır.': 'The risk-weighted route has a lower average risk score in the simulation model.', 'Bu senaryoda daha düşük ortalama risk puanına sahip rota bulunamadı.': 'No route with a lower average risk score was found in this scenario.', 'Risk ağırlıklı rota': 'Risk-weighted route', 'Risk puanları varsayımsal simülasyon değerleridir. Gerçek güvenli geçiş veya müdahale garantisi değildir.': 'Risk scores are hypothetical simulation values, not guarantees of safe passage or response.', 'Ekip Koordinasyon ve Kapsama Merkezi': 'Team coordination and coverage center', 'Mekânsal görev bölgesi analizi': 'Spatial assignment zone analysis', 'Yerel Isparta yol ağı': 'Local Isparta road network', 'Yerel yol ağı': 'Local road network', 'Mahalle isimleri': 'Neighborhood names', 'Varsayımsal afet konumu': 'Hypothetical incident location', 'Kurtarma birimi': 'Rescue unit', 'Geometrik kapsama:': 'Geometric coverage:', 'Varsayımsal ekip konumu': 'Hypothetical team location', 'Bölge alanı:': 'Zone area:', 'Toplam analiz alanı': 'Total analysis area', 'Görev bölgesi': 'Assignment zones', 'KURTARMA BİRİMİ': 'RESCUE UNIT', 'Geometrik kapsama alanı': 'Geometric coverage area', 'Görev bölgeleri Voronoi yöntemiyle hesaplanan varsayımsal geometrik alanlardır. Gerçek operasyon sınırlarını veya müdahale sürelerini göstermez.': 'Assignment zones are hypothetical geometric areas calculated using Voronoi partitioning. They do not represent actual operational boundaries or response times.', 'Bölgeleme çizilemedi:': 'Unable to draw zones:', 'İlk Streamlit prototipi': 'Initial Streamlit prototype', 'Açık harita verisi:': 'Open map data:', 'Simülasyon amaçlıdır.': 'For simulation only.', 'Alternatif Ulaşım ve Erişim Merkezi': 'Alternative transport and access center', 'Çok modlu ulaşım simülasyonu': 'Multimodal transport simulation', 'Araç ve yaya yol ağları aynı afet senaryosu altında ayrı ayrı değerlendirilir.': 'Vehicle and walking networks are evaluated separately under the same disaster scenario.', 'Alternatif ulaşımı analiz et': 'Analyze alternative transport', 'Araç ve yaya yol ağları analiz ediliyor...': 'Analyzing vehicle and walking networks...', 'Alternatif ulaşım analizi başarısız:': 'Alternative transport analysis failed:', 'Araç ulaşımı': 'Vehicle travel', 'Yaya ulaşımı': 'Walking travel', 'Araç bağlantısı bulunamadı.': 'No vehicle connection found.', 'Yaya bağlantısı bulunamadı.': 'No walking connection found.', 'Karşılaştırmalı ulaşım sonuçları': 'Comparative transport results', 'Simülasyonda araç veya yaya bağlantısı bulunamadı.': 'No vehicle or walking connection found in the simulation.', 'En hızlı ekip': 'Fastest team', 'Ulaşım yöntemi': 'Transport method', 'Tahmini süre': 'Estimated time', 'Araç bağlantısı bulunamadı. Yaya ağında simüle edilmiş alternatif bağlantılar mevcut.': 'No vehicle connection found. Simulated alternative connections exist in the walking network.', 'Alternatif güzergâh haritası': 'Alternative route map', 'Haritada gösterilecek ulaşım türü': 'Transport mode to display', 'ETA değerleri en kısa ağ rotaları üzerinden hesaplanan varsayımsal sürelerdir. Araç ve yaya ağlarının geometrileri farklı olabilir. Yaya bağlantısı gerçek güvenli geçiş garantisi değildir. Ağ dışındaki erişim mesafeleri ETA hesabına dahil değildir. Bu sistem gerçek acil müdahale yönlendirmesi için kullanılmaz.': 'ETAs are hypothetical times calculated along shortest network routes. Vehicle and walking network geometries may differ. Walking access does not guarantee safe passage. Off-network distances are excluded. This system must not be used for actual emergency routing.', 'Rota yol verisi eksik.': 'Route road data is missing.'}
+_TRANSLATIONS = {'IŞIKKENT AİHL SPONSORLUĞUNDA': 'SPONSORED BY IŞIKKENT AİHL', 'Daha Güvenli Bir Isparta İçin...': 'For a Safer Isparta...', 'Eğitim amaçlı afet müdahale simülasyonu': 'Educational disaster response simulation', 'ISPARTA · AFET VE KURTARMA SİMÜLASYONU': 'ISPARTA · DISASTER AND RESCUE SIMULATION', 'Harita tabanlı ekip erişimi, rota optimizasyonu ve senaryo analizi': 'Map-based team access, route optimization and scenario analysis', 'Bu uygulama eğitim ve proje gösterimi için hazırlanmış bir simülasyondur. Veriler, yol durumu ve sonuçlar gerçek zamanlı doğrulanmadığından gerçek acil müdahalede kullanılmamalıdır.': 'This simulation is for education and project demonstration. Data, road conditions and results are not verified in real time and must not be used for actual emergency response.', 'Simülasyon ayarları': 'Simulation settings', 'Ekiplerin merkezden varsayımsal uzaklığı (km)': 'Assumed team distance from center (km)', 'Yol ağı indirme alanı': 'Road network area', 'Ulaşım ağı': 'Transport network', 'Haritaya tıklayarak afet noktasını değiştirebilirsin.': 'Click the map to change the incident location.', 'Varsayılan afet noktasına dön': 'Reset incident location', 'Afet senaryosu': 'Disaster scenario', 'Senaryo adı': 'Scenario name', 'Isparta afet senaryosu': 'Isparta disaster scenario', 'Afet türü': 'Disaster type', 'Deprem': 'Earthquake', 'Yangın': 'Fire', 'Sel': 'Flood', 'Heyelan': 'Landslide', 'Diğer': 'Other', 'Simülasyon afet şiddeti': 'Simulated disaster severity', 'Şiddet seviyesi:': 'Severity level:', 'Düşük': 'Low', 'Hafif': 'Mild', 'Orta': 'Moderate', 'Yüksek': 'High', 'Çok yüksek': 'Very high', 'Otomatik yol kapanma simülasyonu': 'Automatic road closure simulation', 'Eğitim amaçlı afet simülasyonu. Gerçek zamanlı tehlike verisi değildir.': 'Educational disaster simulation. Not real-time hazard data.', 'Simülasyon etki alanı': 'Simulated impact radius', 'Azami risk puanı': 'Maximum risk score', 'Azami ek gecikme': 'Maximum additional delay', 'Isparta operasyon haritası': 'Isparta operations map', 'Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç.': 'Click the map to select a hypothetical incident location.', 'Senaryo özeti': 'Scenario summary', 'Kurtarma ekibi': 'Rescue teams', 'Dört ekip konumu simülasyon için varsayılmıştır.': 'Four hypothetical team locations are used in the simulation.', 'Afet noktası': 'Incident location', 'En yakın mahalle': 'Nearest neighborhood', 'Mahalle merkezine kuş uçuşu uzaklık:': 'Straight-line distance to neighborhood center:', 'Yaklaşık konum bilgisi; resmi mahalle sınırı değildir.': 'Approximate location; not an official neighborhood boundary.', 'Ekiplerin merkezden uzaklığı': 'Team distance from center', 'Ekip konumları': 'Team locations', 'Ekip ve rota analizi': 'Team and route analysis', 'Yol kapanması': 'Road closure', 'Risk analizi': 'Risk analysis', 'Ekip bölgeleri': 'Team zones', 'Alternatif ulaşım': 'Alternative transport', 'Araç': 'Vehicle', 'Yaya': 'Walking', 'Akıcı': 'Light', 'Normal': 'Normal', 'Yoğun': 'Heavy', 'Çok yoğun': 'Very heavy', 'En yakın ekibin yol ağına göre belirlenmesi': 'Nearest team by road network', 'Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır.': 'Calculations use OpenStreetMap data for the selected transport network.', 'Simülasyon trafik yoğunluğu': 'Simulated traffic intensity', 'Trafik katsayısı yaya ulaşımına uygulanmaz.': 'Traffic multiplier does not apply to walking.', 'Rota analizini çalıştır': 'Run route analysis', 'Yerel yol ağı analiz ediliyor...': 'Loading the Isparta road network. Please wait.', 'Yol ağı alınamadı veya rota hesaplanamadı:': 'Unable to load network or calculate route:', 'İnternet bağlantısını kontrol edip yeniden deneyebilirsin. OpenStreetMap hizmeti geçici olarak yanıt vermiyor olabilir.': 'Check the connection and local road data, then try again.', 'Simülasyonda kapatılan yol bağlantısı (yönlü)': 'Simulated closed road links (directed)', 'Rotalar simüle edilen yol kapanmaları dikkate alınarak hesaplandı.': 'Routes account for simulated road closures.', 'Kapalı yol bağlantıları': 'Closed road links', 'Simüle edilen kapalı yollar haritası': 'Simulated road closures map', 'Ekip': 'Team', 'Mesafe (m)': 'Distance (m)', 'ETA (dk)': 'ETA (min)', 'Düğüm sayısı': 'Node count', 'Durum': 'Status', 'Rota bulundu': 'Route found', 'Bağlantı bulunamadı': 'No connection', 'Ekip Ulaşılabilirlik Analizi': 'Team accessibility analysis', 'Toplam ekip': 'Total teams', 'Ulaşabilen': 'Reachable', 'Ulaşamayan': 'Unreachable', 'Ulaşılabilirlik': 'Accessibility', 'KRİTİK ULAŞIM KESİNTİSİ:': 'CRITICAL ACCESS DISRUPTION:', 'Hiçbir ekip mevcut simülasyon koşullarında afet noktasına ulaşamıyor.': 'No team can reach the incident under current simulated conditions.', 'KISMİ ULAŞIM KESİNTİSİ:': 'PARTIAL ACCESS DISRUPTION:', 'ekip için rota bulunamadı.': 'teams have no route.', 'Tüm ekipler simülasyon koşullarında afet noktasına ulaşabiliyor.': 'All teams can reach the incident under simulated conditions.', 'Önerilen ekip': 'Recommended team', 'Tahmini ulaşım süresi': 'Estimated travel time', 'Trafik durumu': 'Traffic conditions', 'Simülasyonda en hızlı tahmini ulaşım:': 'Fastest estimated travel in simulation:', 'dakika': 'min', 'dk': 'min', 'ETA, hesaplanan en kısa rotanın yol türleri ve varsayımsal hızları üzerinden tahmin edilir. Canlı trafik veya gerçek müdahale süresi değildir.': 'ETA is estimated from road types and assumed speeds along the shortest route. It is not live traffic or actual response time.', 'Bu simülasyonda en kısa yol ağı mesafesi:': 'Shortest network distance in this simulation:', 'Mesafeler yol ağı uzunluğudur; trafik, ekip kapasitesi ve gerçek saha koşulları hesaba katılmaz.': 'Distances are network lengths; traffic, team capacity and actual field conditions are not included in distance calculations.', 'Profesyonel Simülasyon Raporu': 'Professional simulation report', 'PDF Raporunu Hazırla': 'Generate PDF report', 'Önce rota analizini çalıştırmalısın.': 'Run route analysis first.', 'Belirtilmemiş': 'Not specified', 'Belirlenemedi': 'Undetermined', 'AFET SİMÜLASYONU RAPORU': 'DISASTER SIMULATION REPORT', 'AFET SENARYOSU BİLGİLERİ': 'DISASTER SCENARIO DETAILS', 'Enlem': 'Latitude', 'Boylam': 'Longitude', 'Merkeze uzaklık': 'Distance to center', 'Konum doğruluğu': 'Location accuracy', 'Yaklaşık - kuş uçuşu': 'Approximate - straight line', 'Rapor tarihi': 'Report date', 'EN YAKIN EKİP ANALİZİ': 'NEAREST TEAM ANALYSIS', 'En kısa yol ağı mesafesine sahip ekip:': 'Team with shortest network distance:', 'Yol ağı mesafesi:': 'Network distance:', 'metre': 'meters', 'Rota bulunamadığı için en yakın ekip belirlenemedi.': 'No nearest team could be identified because no route was found.', 'KURTARMA EKİPLERİ ULAŞIM TABLOSU': 'RESCUE TEAM TRAVEL TABLE', 'Kurtarma Ekibi': 'Rescue team', 'TAHMİNİ MÜDAHALE SÜRESİ ANALİZİ': 'ESTIMATED RESPONSE TIME ANALYSIS', 'En düşük tahmini süreye sahip ekip:': 'Team with lowest estimated time:', 'Tahmini ulaşım:': 'Estimated travel:', 'Ulaşım türü': 'Transport mode', 'Trafik:': 'Traffic:', 'Uygulanmaz': 'Not applicable', 'Süreler varsayımsal hızlara dayanır. Gerçek müdahale süreleri değildir.': 'Times use assumed speeds, not actual response times.', 'AFET ETKİSİ VE ULAŞILABİLİRLİK': 'DISASTER IMPACT AND ACCESSIBILITY', 'Afet şiddeti': 'Disaster severity', 'Etki yarıçapı': 'Impact radius', 'Azami model risk puanı': 'Maximum model risk score', 'Otomatik yol kapanması': 'Automatic road closures', 'Aktif': 'Enabled', 'Pasif': 'Disabled', 'Kapalı yol bağlantısı (yönlü)': 'Closed road links (directed)', 'Ulaşabilen ekip': 'Reachable teams', 'Ulaşamayan ekip': 'Unreachable teams', 'Mevcut simülasyonda hiçbir ekip için afet noktasına bağlantı bulunamadı.': 'No team has a connection to the incident in this simulation.', 'ekip için bağlantı bulunamadı.': 'teams have no connection.', 'Tüm ekipler için simüle edilmiş yol ağı bağlantısı mevcut.': 'All teams have simulated network access.', 'Durum değerlendirmesi:': 'Status assessment:', 'ALTERNATİF ULAŞIM ANALİZİ': 'ALTERNATIVE TRANSPORT ANALYSIS', 'Ulaşım': 'Transport', 'Erişim': 'Access', 'Kapalı kesim': 'Closed links', 'En düşük ETA': 'Lowest ETA', 'En düşük tahmini ulaşım süresi:': 'Lowest estimated travel time:', 'KRİTİK ERİŞİM KESİNTİSİ:': 'CRITICAL ACCESS DISRUPTION:', 'Araç ve yaya ağlarında bağlantı bulunamadı.': 'No connection in vehicle or walking networks.', 'Mevcut senaryo için alternatif ulaşım analizi henüz çalıştırılmamıştır.': 'Alternative transport analysis has not been run for this scenario.', 'Hesaplama yöntemi:': 'Methodology:', 'Yerel OpenStreetMap yol ağı, varsayımsal afet risk modeli, simüle edilen yol kapanmaları ve tahmini ulaşım hızları kullanılmıştır. Ağ dışındaki erişim mesafeleri hesaplamaya dahil değildir. Risk puanları gerçek tehlike olasılığı değildir.': 'Uses local OpenStreetMap roads, a hypothetical disaster risk model, simulated closures and assumed travel speeds. Off-network access distances are excluded. Risk scores are not actual hazard probabilities.', 'ÖNEMLİ UYARI': 'IMPORTANT WARNING', 'Bu rapor yalnızca eğitim ve araştırma amaçlı bir simülasyon çıktısıdır. Gerçek afet, acil durum ve kurtarma operasyonlarında kullanılamaz. Mesafeler gerçek zamanlı trafik ve saha koşullarını yansıtmaz.': 'This report is a simulation for education and research only. It must not be used in actual disasters, emergencies or rescue operations. Distances do not reflect real-time traffic or field conditions.', 'Eğitim Projesi': 'Educational project', 'Sayfa': 'Page', 'Afet Simülasyonu Raporu': 'Disaster simulation report', 'Afet ve Kurtarma Operasyonları Simülasyonu': 'Disaster and rescue operations simulation', 'Raporlama Sistemi': 'Reporting system', 'Afet': 'Disaster', 'Simülasyon': 'Simulation', 'Profesyonel PDF raporu hazırlandı!': 'Professional PDF report generated!', 'Profesyonel PDF Raporunu İndir': 'Download professional PDF report', 'Tek bir yol kesiminin kapanması senaryosu': 'Single road segment closure scenario', 'Önce rota analizini çalıştır. Ardından seçilen ekibin rotasındaki bir yol kesimi geçici olarak kapatılarak alternatif aranır.': "Run route analysis first. A segment of the selected team's route is then temporarily closed to find an alternative.", 'Önce “Ekip ve rota analizi” sekmesinde rota hesapla.': 'Calculate routes in the Team and route analysis tab first.', 'Kapatma senaryosu için ekip': 'Team for closure scenario', 'Kapatılacak yol kesimi (rota üzerindeki sıra)': 'Road segment to close (route index)', 'Yol kapanmasını simüle et': 'Simulate road closure', 'Bu yol kesimi kapatıldığında alternatif bağlantı bulunamadı.': 'No alternative connection after closing this segment.', 'Normal rota': 'Normal route', 'Alternatif rota': 'Alternative route', 'Mesafe farkı': 'Distance difference', 'Henüz kapanma sonucu yok.': 'No closure result yet.', 'Afet Risk ve Tehlike Analizi': 'Disaster risk and hazard analysis', 'Simülasyon risk haritası': 'Simulation risk map', 'Risk puanları afet merkezine olan uzaklık ve varsayımsal senaryo parametrelerinden hesaplanır. Gerçek afet tehlikesi veya güvenli yol garantisi değildir.': 'Risk scores use distance from the incident and hypothetical scenario parameters. They do not represent actual hazards or guarantee safe passage.', 'Önce rota analizini çalıştır.': 'Run route analysis first.', 'Düşük risk': 'Low risk', 'Orta risk': 'Moderate risk', 'Yüksek risk': 'High risk', 'Çok yüksek risk': 'Very high risk', 'Kapalı yol': 'Closed road', 'Simülasyon risk katmanı': 'Simulated risk layer', 'Renkli yollar simülasyon etki alanındadır. Gri yollar modelin etki alanı dışındadır.': 'Colored roads are inside the simulated impact area. Gray roads are outside the model impact area.', 'Risk ağırlıklı alternatif rota': 'Risk-weighted alternative route', 'Mevcut simülasyon koşullarında hiçbir ekip afet noktasına ulaşamıyor.': 'No team can reach the incident under current simulated conditions.', 'Risk analizi yapılacak ekip': 'Team for risk analysis', 'Risk ağırlıklı rotayı hesapla': 'Calculate risk-weighted route', 'Risk ağırlıklı rota bulunamadı.': 'No risk-weighted route found.', 'Normal rota uzunluğu': 'Normal route length', 'Risk ağırlıklı rota uzunluğu': 'Risk-weighted route length', 'Normal rota ortalama risk puanı': 'Normal route average risk score', 'Alternatif rota ortalama risk puanı': 'Alternative route average risk score', 'Rota Optimizasyon Performansı': 'Route optimization performance', 'Risk azalması': 'Risk reduction', 'Mesafe değişimi': 'Distance change', 'Risk ağırlıklı rota, simülasyon modelinde daha düşük ortalama risk puanı sağlamaktadır.': 'The risk-weighted route has a lower average risk score in the simulation model.', 'Bu senaryoda daha düşük ortalama risk puanına sahip rota bulunamadı.': 'No route with a lower average risk score was found in this scenario.', 'Risk ağırlıklı rota': 'Risk-weighted route', 'Risk puanları varsayımsal simülasyon değerleridir. Gerçek güvenli geçiş veya müdahale garantisi değildir.': 'Risk scores are hypothetical simulation values, not guarantees of safe passage or response.', 'Ekip Koordinasyon ve Kapsama Merkezi': 'Team coordination and coverage center', 'Mekânsal görev bölgesi analizi': 'Spatial assignment zone analysis', 'Yerel Isparta yol ağı': 'Local Isparta road network', 'Yerel yol ağı': 'Local road network', 'Mahalle isimleri': 'Neighborhood names', 'Varsayımsal afet konumu': 'Hypothetical incident location', 'Kurtarma birimi': 'Rescue unit', 'Geometrik kapsama:': 'Geometric coverage:', 'Varsayımsal ekip konumu': 'Hypothetical team location', 'Bölge alanı:': 'Zone area:', 'Toplam analiz alanı': 'Total analysis area', 'Görev bölgesi': 'Assignment zones', 'KURTARMA BİRİMİ': 'RESCUE UNIT', 'Geometrik kapsama alanı': 'Geometric coverage area', 'Görev bölgeleri Voronoi yöntemiyle hesaplanan varsayımsal geometrik alanlardır. Gerçek operasyon sınırlarını veya müdahale sürelerini göstermez.': 'Assignment zones are hypothetical geometric areas calculated using Voronoi partitioning. They do not represent actual operational boundaries or response times.', 'Bölgeleme çizilemedi:': 'Unable to draw zones:', 'İlk Streamlit prototipi': 'Initial Streamlit prototype', 'Açık harita verisi:': 'Open map data:', 'Simülasyon amaçlıdır.': 'For simulation only.', 'Alternatif Ulaşım ve Erişim Merkezi': 'Alternative transport and access center', 'Çok modlu ulaşım simülasyonu': 'Multimodal transport simulation', 'Araç ve yaya yol ağları aynı afet senaryosu altında ayrı ayrı değerlendirilir.': 'Vehicle and walking networks are evaluated separately under the same disaster scenario.', 'Alternatif ulaşımı analiz et': 'Analyze alternative transport', 'Araç ve yaya yol ağları analiz ediliyor...': 'Analyzing vehicle and walking networks...', 'Alternatif ulaşım analizi başarısız:': 'Alternative transport analysis failed:', 'Araç ulaşımı': 'Vehicle travel', 'Yaya ulaşımı': 'Walking travel', 'Araç bağlantısı bulunamadı.': 'No vehicle connection found.', 'Yaya bağlantısı bulunamadı.': 'No walking connection found.', 'Karşılaştırmalı ulaşım sonuçları': 'Comparative transport results', 'Simülasyonda araç veya yaya bağlantısı bulunamadı.': 'No vehicle or walking connection found in the simulation.', 'En hızlı ekip': 'Fastest team', 'Ulaşım yöntemi': 'Transport method', 'Tahmini süre': 'Estimated time', 'Araç bağlantısı bulunamadı. Yaya ağında simüle edilmiş alternatif bağlantılar mevcut.': 'No vehicle connection found. Simulated alternative connections exist in the walking network.', 'Alternatif güzergâh haritası': 'Alternative route map', 'Haritada gösterilecek ulaşım türü': 'Transport mode to display', 'ETA değerleri en kısa ağ rotaları üzerinden hesaplanan varsayımsal sürelerdir. Araç ve yaya ağlarının geometrileri farklı olabilir. Yaya bağlantısı gerçek güvenli geçiş garantisi değildir. Ağ dışındaki erişim mesafeleri ETA hesabına dahil değildir. Bu sistem gerçek acil müdahale yönlendirmesi için kullanılmaz.': 'ETAs are hypothetical times calculated along shortest network routes. Vehicle and walking network geometries may differ. Walking access does not guarantee safe passage. Off-network distances are excluded. This system must not be used for actual emergency routing.', 'Rota yol verisi eksik.': 'Route road data is missing.'}
 _I18N_PATTERN = _i18n_re.compile(r"(?<!\w)(?:" + "|".join(_i18n_re.escape(k) for k in sorted(_TRANSLATIONS, key=len, reverse=True)) + r")(?!\w)")
 
 if "ui_language" not in st.session_state:
@@ -980,7 +980,7 @@ st.caption(
 
 auto_closures = st.checkbox(
     tr("Otomatik yol kapanma simülasyonu"),
-    value=False, key="i18n_widget_836"
+    value=True, key="i18n_widget_836"
 )
 
 severity_factor = 0.4 + scenario_severity * 0.2
@@ -999,32 +999,8 @@ scenario_profile["risk"] = min(
 scenario_profile["delay"] *= severity_factor
 
 
-st.caption(
-    tr("Eğitim amaçlı afet simülasyonu. "
-    "Gerçek zamanlı tehlike verisi değildir.")
-)
-
-sc1, sc2, sc3 = st.columns(3)
-
-sc1.metric(
-    tr("Simülasyon etki alanı"),
-    tr(f"{scenario_profile['radius']} m")
-)
-
-sc2.metric(
-    tr("Azami risk puanı"),
-    tr(f"{scenario_profile['risk']:.2f}")
-)
-
-sc3.metric(
-    tr("Azami ek gecikme"),
-    tr(f"%{scenario_profile['delay'] * 100:.0f}")
-)
-
-
-# First map is interactive and does not require downloading road data.
-left, right = st.columns([1.55, 1])
-with left:
+st.caption(ui("Etki alanı / model: ", "Model impact radius: ")+str(scenario_profile["radius"])+" m")
+with st.expander(ui("Afet konumunu seç / harita", "Choose incident location / map"), expanded=not bool(st.session_state.get("route_rows"))):
     st.subheader(tr("🗺️ Isparta operasyon haritası"))
     st.caption(tr("Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç."))
     edit_incident = st.toggle(ui("Afet konumunu değiştir", "Edit incident location"), key="rescue_edit_incident")
@@ -1059,7 +1035,7 @@ with left:
 
     map_state = st_folium(
         base_map,
-        height=560,
+        height=390,
         use_container_width=True,
         returned_objects=["last_clicked"] if edit_incident else [],
         key=f"operation_map_{st.session_state['map_focus_version']}_{edit_incident}"
@@ -1074,41 +1050,19 @@ with left:
             incident = new_point
             st.rerun()
 
-with right:
-    st.subheader(tr("📍 Senaryo özeti"))
-    st.metric(tr("Kurtarma ekibi"), tr("4"), help=tr("Dört ekip konumu simülasyon için varsayılmıştır."))
-    st.metric(tr("Afet noktası"), tr(f"{incident[0]:.5f}, {incident[1]:.5f}"))
-    neighborhood_name, neighborhood_distance = nearest_neighborhood(incident)
 
-    st.metric(tr("En yakın mahalle"), tr(neighborhood_name))
-
-    st.caption(
-        tr("Mahalle merkezine kuş uçuşu uzaklık: "
-        + neighborhood_distance_text(incident))
-    )
-
-    st.caption(
-        tr("Yaklaşık konum bilgisi; resmi mahalle sınırı değildir.")
-    )
-
-    st.metric(tr("Ekiplerin merkezden uzaklığı"), tr(f"{radius:.1f} km"))
-    st.markdown(tr("**Ekip konumları**"))
-    for name, point in zip(TEAM_NAMES, teams):
-        st.write(tr(f"• **{name}:** {point[0]:.4f}, {point[1]:.4f}"))
-
-st.divider()
-analysis_labels = dict(zip(
-    ("route", "closure", "risk", "coverage", "alternative", "v2", "3d", "compare", "animation"),
-    [ui("Ekip ve rota", "Team routes"), ui("Yol kapanması", "Road closures"), ui("Risk analizi", "Risk analysis"), ui("Ekip bölgeleri", "Coverage"), ui("Alternatif ulaşım", "Transport"), ui("Tahliye ve rapor", "Evacuation & report"), ui("3D Isparta", "3D Isparta"), ui("Rota karşılaştırması", "Route comparison"), ui("Animasyon", "Animation")]))
-st.markdown(f'<div class="rescue-section">{ui("ANALİZ MERKEZİ", "ANALYSIS CENTER")}</div>', unsafe_allow_html=True)
-st.info(ui("Başlangıç: Senaryonu seç → Ekip ve rota analizini çalıştır → Ekip sevkini, rota karşılaştırmasını ve animasyonu incele. 3D görünüm bağımsız açılabilir.", "Start: choose a scenario → run team route analysis → explore dispatch, route comparison and animation. The 3D view can open independently."))
+analysis_labels = {"route":ui("Operasyon merkezi","Operations"),"closure":ui("Yol kapanması","Road closures"),"risk":ui("Risk analizi","Risk analysis"),"coverage":ui("Ekip bölgeleri","Coverage"),"alternative":ui("Alternatif ulaşım","Transport"),"v2":ui("Tahliye merkezi","Evacuation"),"3d":ui("3D görünüm","3D view"),"compare":ui("Rota karşılaştırması","Route comparison"),"animation":ui("Animasyon","Animation"),"report":ui("Rapor merkezi","Reports")}
 if "rescue_analysis" not in st.session_state:
     st.session_state.rescue_analysis = "route"
 def choose_analysis(key):
     st.session_state.rescue_analysis = key
-for group in (list(analysis_labels)[:5], list(analysis_labels)[5:]):
-    for col, key in zip(st.columns(len(group)), group):
-        col.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
+for col,key in zip(st.columns(3), ("route","v2","report")):
+    col.button(analysis_labels[key],key="analysis_"+key,type="primary" if st.session_state.rescue_analysis==key else "secondary",use_container_width=True,on_click=choose_analysis,args=(key,))
+with st.expander(ui("Gelişmiş analizler ve görselleştirme","Advanced analysis and visualization")):
+    for col,key in zip(st.columns(4), ("closure","risk","coverage","alternative")):
+        col.button(analysis_labels[key],key="analysis_"+key,on_click=choose_analysis,args=(key,),use_container_width=True)
+    for col,key in zip(st.columns(3), ("3d","compare","animation")):
+        col.button(analysis_labels[key],key="analysis_"+key,on_click=choose_analysis,args=(key,),use_container_width=True)
 selected_analysis = st.session_state.rescue_analysis
 
 @st.cache_resource(show_spinner=False)
@@ -1224,12 +1178,13 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color):
     return m.get_root().render()
 
 
-traffic = st.selectbox(
-    tr("Simülasyon trafik yoğunluğu"),
-    ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
-    index=1,
-    key="eta_traffic", format_func=tr
-)
+with st.expander(ui("Trafik ayarı", "Traffic setting")):
+    traffic = st.selectbox(
+        tr("Simülasyon trafik yoğunluğu"),
+        ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
+        index=1,
+        key="eta_traffic", format_func=tr
+    )
 
 traffic_factor = {
     "Akıcı": 1.0,
@@ -1276,11 +1231,11 @@ if selected_analysis == "route":
     st.subheader(tr("En yakın ekibin yol ağına göre belirlenmesi"))
     st.write(tr("Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır."))
 
-    if st.button(tr("Rota analizini çalıştır"), type="primary", key="route_run"):
+    if st.button(ui("Senaryoyu yeniden hesapla", "Recalculate scenario"), type="primary", key="route_run") or "route_rows" not in st.session_state:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
             st.session_state.pop(stale, None)
         try:
-            with st.spinner(tr("Isparta yol ağı indiriliyor... Lütfen bekleyin. İlk indirme internet bağlantısına göre zaman alabilir.")):
+            with st.spinner(tr("Yerel yol ağı analiz ediliyor...")):
                 original_graph = get_network(
                     network_mode, network_dist
                 )
@@ -1353,234 +1308,51 @@ if selected_analysis == "route":
             st.error(tr(f"Yol ağı alınamadı veya rota hesaplanamadı: {exc}"))
             st.info(tr("İnternet bağlantısını kontrol edip yeniden deneyebilirsin. OpenStreetMap hizmeti geçici olarak yanıt vermiyor olabilir."))
 
-    # ROTA SONUÇLARI
-    if "route_rows" in st.session_state and st.session_state.get("active_mode") == network_mode:
-        closed_roads = st.session_state.get(
-            "simulated_closed_roads", []
-        )
-
-        st.metric(
-            tr("Simülasyonda kapatılan yol bağlantısı (yönlü)"),
-            tr(len(closed_roads))
-        )
-
-        if closed_roads:
-            st.warning(
-                tr("Rotalar simüle edilen yol kapanmaları "
-                "dikkate alınarak hesaplandı.")
-            )
-
-            closure_preview = build_map(
-                incident, teams
-            )
-
-            closure_features = []
-            seen_closures = set()
-
-            for item in closed_roads:
-                coords = tuple(
-                    (float(lon), float(lat))
-                    for lat, lon in item["coords"]
-                )
-
-                if len(coords) < 2:
-                    continue
-
-                geometry_key = min(coords, coords[::-1])
-
-                if geometry_key in seen_closures:
-                    continue
-
-                seen_closures.add(geometry_key)
-
-                closure_features.append({
-                    "type": "Feature",
-                    "geometry": {
-                        "type": "LineString",
-                        "coordinates": coords
-                    },
-                    "properties": {}
-                })
-
-            if closure_features:
-                folium.GeoJson(
-                    {
-                        "type": "FeatureCollection",
-                        "features": closure_features
-                    },
-                    name=tr("Kapalı yol bağlantıları"),
-                    style_function=lambda f: {
-                        "color": "#FB7185",
-                        "weight": 2.2,
-                        "opacity": 0.85,
-                        "dashArray": "5 4"
-                    },
-                    interactive=False
-                ).add_to(closure_preview)
-
-            with st.expander(
-                tr("Simüle edilen kapalı yollar haritası")
-            ):
-                st_folium(
-                    closure_preview,
-                    height=440,
-                    use_container_width=True,
-                    returned_objects=[],
-                    key="auto_closure_preview"
-                )
-
-        df = pd.DataFrame(st.session_state["route_rows"])
-        df = df.sort_values("ETA (dk)", na_position="last")
-        display_df = df.copy()
-
-        for column in ["Mesafe (m)", "ETA (dk)", "Düğüm sayısı"]:
-            if column in display_df.columns:
-                display_df[column] = display_df[column].map(
-                    lambda value: "—" if pd.isna(value) else f"{value:g}"
-                )
-
-        st.dataframe(
-            tr(display_df),
-            use_container_width=True,
-            hide_index=True
-        )
-
-        eta_valid = df.dropna(subset=["ETA (dk)"])
-
-        st.subheader(ui("Ekip sevk simülasyonu", "Team dispatch simulation"))
-        st.caption(ui("Ekipler tahmini varış süresine göre sıralanır. Bu düğmeler gerçek ekipleri sevk etmez.", "Teams are ranked by estimated arrival time. These buttons do not dispatch real teams."))
-        for rank, (_, team_row) in enumerate(eta_valid.iterrows(), 1):
-            name = team_row["Ekip"]
-            index = TEAM_NAMES.index(name)
-            with st.container(border=True):
-                a, b, c, d = st.columns([2, 2, 2, 3])
-                a.markdown(f"**{rank}. {tr(name)}**")
-                b.metric(ui("Mesafe", "Distance"), f"{team_row['Mesafe (m)']/1000:.2f} km")
-                c.metric("ETA", f"{team_row['ETA (dk)']:.2f} {ui('dk','min')}")
-                if d.button(ui("Ekibi yola çıkar", "Start team simulation"), key=f"dispatch_{index}", type="primary" if rank == 1 else "secondary", use_container_width=True):
-                    try:
-                        layer = next(x for x in st.session_state["route_layers"] if x["label"].startswith(name + " —"))
-                        html = dispatch_animation(layer, incident, scenario_profile, network_mode, traffic_factor, name, TEAM_COLORS[index])
-                        st.session_state["dispatch_map"] = (eta_signature, name, html)
-                    except Exception as exc:
-                        st.error(str(exc))
-        if eta_valid.empty:
-            st.warning(ui("Sevk edilebilecek ekip yok.", "No reachable team available."))
-        saved_dispatch = st.session_state.get("dispatch_map")
-        if saved_dispatch and saved_dispatch[0] == eta_signature:
-            st.markdown(f"**{tr(saved_dispatch[1])} · {ui('Sevk animasyonu','Dispatch animation')}**")
-            st.caption(ui("Oynatma 20 kat hızlandırılmıştır. Haritadaki hareket temsili olup canlı GPS değildir.", "Playback is accelerated 20×. Movement is simulated, not live GPS."))
-            import streamlit.components.v1 as dispatch_components
-            dispatch_components.html(saved_dispatch[2], height=520)
-            if st.button(ui("Sevk görünümünü kapat", "Close dispatch view"), key="dispatch_clear"):
-                st.session_state.pop("dispatch_map", None)
-                st.rerun()
-        if len(df) > len(eta_valid):
-            st.caption(ui("Ulaşamayan ekipler: ", "Unreachable teams: ") + ", ".join(tr(x) for x in df.loc[df["ETA (dk)"].isna(), "Ekip"]))
-
-        reachable = len(eta_valid)
-        total_teams = len(teams)
-        unreachable = total_teams - reachable
-
-        accessibility = (
-            reachable / total_teams
-            if total_teams else 0.0
-        )
-
-        st.subheader(tr("Ekip Ulaşılabilirlik Analizi"))
-
-        u1, u2, u3, u4 = st.columns(4)
-
-        u1.metric(tr("Toplam ekip"), tr(total_teams))
-        u2.metric(tr("Ulaşabilen"), tr(reachable))
-        u3.metric(tr("Ulaşamayan"), tr(unreachable))
-        u4.metric(
-            tr("Ulaşılabilirlik"),
-            tr(f"%{accessibility * 100:.0f}")
-        )
-
-        st.progress(accessibility)
-
-        if reachable == 0:
-            st.error(
-                tr("KRİTİK ULAŞIM KESİNTİSİ: "
-                "Hiçbir ekip mevcut simülasyon "
-                "koşullarında afet noktasına ulaşamıyor.")
-            )
-
-        elif unreachable > 0:
-            st.warning(
-                tr("KISMİ ULAŞIM KESİNTİSİ: "
-                f"{unreachable} ekip için rota bulunamadı.")
-            )
-
+    if "route_rows" in st.session_state:
+        df = pd.DataFrame(st.session_state["route_rows"]).sort_values("ETA (dk)",na_position="last")
+        valid = df.dropna(subset=["ETA (dk)"])
+        closed = st.session_state.get("simulated_closed_roads",[])
+        c1,c2,c3 = st.columns(3)
+        c1.metric(ui("Önerilen ekip","Suggested team"),tr(valid.iloc[0]["Ekip"]) if len(valid) else "—")
+        c2.metric(ui("Tahmini varış","Estimated arrival"),f"{valid.iloc[0]['ETA (dk)']:.2f} {ui('dk','min')}" if len(valid) else "—")
+        c3.metric(ui("Erişebilen ekip","Reachable teams"),f"{len(valid)}/{len(teams)}")
+        if valid.empty:
+            st.error(ui("KRİTİK: Modelde hiçbir ekip ulaşamıyor. Alternatif ulaşımı incele.","CRITICAL: No team can reach the incident in this model. Review alternative transport."))
         else:
-            st.success(
-                tr("Tüm ekipler simülasyon koşullarında "
-                "afet noktasına ulaşabiliyor.")
-            )
-
-
-        if not eta_valid.empty:
-            fastest = eta_valid.iloc[0]
-
-            c1, c2, c3 = st.columns(3)
-
-            c1.metric(
-                tr("Önerilen ekip"),
-                tr(fastest["Ekip"])
-            )
-
-            c2.metric(
-                tr("Tahmini ulaşım süresi"),
-                tr(f"{fastest['ETA (dk)']:.2f} dk")
-            )
-
-            c3.metric(
-                tr("Trafik durumu"),
-                tr(traffic if network_mode == "Araç" else "Yaya")
-            )
-
-            st.success(
-                tr(f"Simülasyonda en hızlı tahmini ulaşım: "
-                f"{fastest['Ekip']} | "
-                f"{fastest['ETA (dk)']:.2f} dakika")
-            )
-
-        st.info(
-            tr("ETA, hesaplanan en kısa rotanın yol türleri ve "
-            "varsayımsal hızları üzerinden tahmin edilir. "
-            "Canlı trafik veya gerçek müdahale süresi değildir.")
-        )
-
-        valid = df.dropna(subset=["Mesafe (m)"])
-
+            st.info(ui("Karar desteği: ","Decision support: ")+tr(valid.iloc[0]["Ekip"])+ui(" hesaplanan rotalar arasında en düşük ETA değerine sahip."," has the lowest ETA among calculated routes."))
+            if len(valid)<len(teams):
+                st.warning(ui("Bağlantısı bulunamayan ekip: ","Unreachable teams: ")+", ".join(tr(x) for x in df.loc[df["ETA (dk)"].isna(),"Ekip"]))
+        layers=st.session_state.get("route_layers",[])
+        m=build_map(incident,teams,radius_m=scenario_profile["radius"])
+        folium.Circle(incident,radius=scenario_profile["radius"],color=scenario_profile["color"],fill=True,fill_opacity=.08).add_to(m)
+        for layer in layers:
+            best=not valid.empty and layer["label"].startswith(valid.iloc[0]["Ekip"]+" —")
+            folium.PolyLine(route_coords(layer["graph"],layer["route"]),color="#22C55E" if best else "#94A3B8",weight=6 if best else 3,opacity=.9 if best else .55,tooltip=tr(layer["label"])).add_to(m)
+        if closed:
+            features=[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[lon,lat] for lat,lon in item["coords"]]},"properties":{}} for item in closed if len(item["coords"])>=2]
+            if features:
+                folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
+        st_folium(m,height=500,use_container_width=True,returned_objects=[],key="v21_operation_map")
+        st.caption(ui("Yeşil: önerilen rota · Gri: diğer rotalar · Pembe kesikli: simüle kapanma · Yönlü kapanma sayısı: ","Green: suggested route · Gray: other routes · Pink dashed: modeled closure · Directed closures: ")+str(len(closed)))
+        st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
         if not valid.empty:
-            best = valid.sort_values("Mesafe (m)").iloc[0]
+            name=st.selectbox(ui("Simüle edilecek ekip","Team to simulate"),valid["Ekip"].tolist(),format_func=tr,key="v21_dispatch_team")
+            if st.button(ui("Müdahaleyi simüle et","Simulate dispatch"),key="v21_dispatch"):
+                layer=next(x for x in layers if x["label"].startswith(name+" —"))
+                st.session_state["dispatch_map"]=(eta_signature,name,dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,TEAM_COLORS[TEAM_NAMES.index(name)]))
+            saved=st.session_state.get("dispatch_map")
+            if saved and saved[:2]==(eta_signature,name):
+                import streamlit.components.v1 as components
+                components.html(saved[2],height=520)
+        st.button(ui("Alternatif ulaşımı incele","Review alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
+        st.caption(ui("ETA en kısa mesafe rotası üzerinden modellenir; canlı trafik veya güvenli geçiş garantisi değildir.","ETA is modeled on shortest-distance routes; not live traffic or a safety guarantee."))
 
-            st.success(
-                tr(f"Bu simülasyonda en kısa yol ağı mesafesi: "
-                f"**{best['Ekip']} — {best['Mesafe (m)']:.1f} m**")
-            )
-
-            route_map = build_map(
-                incident, teams, st.session_state.get("route_layers", [])
-            )
-
-            st_folium(
-                route_map,
-                height=480,
-                use_container_width=True,
-                returned_objects=[],
-                key="route_map"
-            )
-
-        st.caption(
-            tr("Mesafeler yol ağı uzunluğudur; trafik, ekip kapasitesi "
-            "ve gerçek saha koşulları hesaba katılmaz.")
-        )
-
-       # PROFESYONEL PDF RAPORU
+if selected_analysis == "report":
+    df = pd.DataFrame(st.session_state.get("route_rows", []))
+    if not df.empty:
+        df = df.sort_values("ETA (dk)", na_position="last")
+    closed_roads = st.session_state.get("simulated_closed_roads", [])
+    # PROFESYONEL PDF RAPORU
     st.subheader(tr("📄 Profesyonel Simülasyon Raporu"))
 
     if st.button(tr("PDF Raporunu Hazırla"), key="create_pdf"):
@@ -2813,7 +2585,7 @@ if selected_analysis == "alternative":
         tr("Alternatif ulaşımı analiz et"),
         type="primary",
         key="alternative_run"
-    ):
+    ) or "alternative_result" not in st.session_state:
         st.session_state.pop(
             "alternative_result", None
         )
@@ -3287,10 +3059,10 @@ def rescue_3d_html(buildings, incident, teams, radius, language):
     lat, lon = incident
     def xy(p):
         return [(p[0]-lon)*111000*math.cos(math.radians(lat)), (p[1]-lat)*111000]
-    data = {"buildings": [{"p":[xy(p) for p in item["polygon"]],"h":item["height"]} for item in buildings[:350]], "teams":[xy([p[1],p[0]]) for p in teams], "radius":radius, "en":language}
+    data = {"buildings": [{"p":[xy(p) for p in item["polygon"]],"h":item["height"]} for item in buildings[:350]], "teams":[xy([p[1],p[0]]) for p in teams], "radius":radius, "en":language, "hazard":scenario_type, "color":scenario_profile["color"]}
     template = r'''<!doctype html><html><meta charset="utf-8"><style>body{margin:0;background:#0b1926;color:#e8f8f5;font:14px system-ui}#bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}button{background:#173b49;color:white;border:1px solid #477b81;border-radius:8px;padding:9px;cursor:pointer}canvas{width:100%;height:520px;display:block;touch-action:none}small{display:block;padding:8px;color:#b4cbd1}</style><div id="bar"></div><canvas id="c"></canvas><small id="note"></small><script>
 const D=__DATA__, c=document.getElementById('c'),ctx=c.getContext('2d'),bar=document.getElementById('bar');let angle=.6,pitch=.58,zoom=1,mode=0,panX=0,panY=0,drag=null,dirty=true;const labels=D.en?['Manual','Orbit','Risk pulse','Reset','Zoom +','Zoom −','Building detail']:['Manuel','Kamera turu','Risk dalgası','Sıfırla','Yakınlaştır +','Uzaklaştır −','Bina detayı'];labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(i===3){angle=.6;pitch=.58;zoom=1;panX=panY=0;mode=0}else if(i===4)zoom=Math.min(8,zoom*1.3);else if(i===5)zoom=Math.max(.35,zoom/1.3);else if(i===6){zoom=4;mode=0}else mode=i;dirty=true};bar.append(b)});document.getElementById('note').textContent=D.en?'Drag to rotate • wheel to zoom • flat ground • Building source shown above; estimated heights':'Sürükle: döndür • tekerlek: yakınlaştır • düz arazi • Bina kaynağı yukarıda belirtilmiştir; tahmini yükseklikler';
-let W,H,scale;function resize(){dirty=true;W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}new ResizeObserver(resize).observe(c);resize();function proj(p,z=0){let x=p[0]*Math.cos(angle)-p[1]*Math.sin(angle),y=p[0]*Math.sin(angle)+p[1]*Math.cos(angle);return [W/2+panX+x*scale,H/2+panY+y*scale*pitch-z*scale*.85,y]};function poly(p,fill,stroke){if(!p.length)return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}function ring(r,color,fill){let p=Array.from({length:90},(_,i)=>proj([r*Math.cos(i*Math.PI/45),r*Math.sin(i*Math.PI/45)]));poly(p,fill,color)}function frame(t){requestAnimationFrame(frame);if(!dirty&&mode===0)return;dirty=false;if(mode===1&&!drag)angle+=.004;scale=Math.min(W,H)/Math.max(1600,D.radius*2.2)*zoom;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1926';ctx.fillRect(0,0,W,H);for(let i=-3000;i<=3000;i+=200){for(let p of [[[-3000,i],[3000,i]],[[i,-3000],[i,3000]]]){ctx.beginPath();let a=proj(p[0]),b=proj(p[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle='#203744';ctx.stroke()}}ring(D.radius,'#ef6262','#df414122');if(mode===2)ring(D.radius*((t%2200)/2200),'#ffab70',null);let sorted=D.buildings.map(b=>({b,y:proj(b.p[0])[2]})).sort((a,b)=>a.y-b.y);for(let {b} of sorted){let base=b.p.map(p=>proj(p)),top=b.p.map(p=>proj(p,b.h));for(let i=0;i<base.length-1;i++)poly([base[i],base[i+1],top[i+1],top[i]],i%2?'#28616e':'#367b87','#102e3a');poly(top,'#79b4b8','#427a86')}for(let [i,p] of [[-1,[0,0]],...D.teams.entries()]){let q=proj(p,12);ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fillStyle=i<0?'#ff6b68':'#5eead4';ctx.fill();ctx.fillStyle='white';ctx.fillText(i<0?(D.en?'Incident':'Afet'):(D.en?'Team ':'Ekip ')+(i+1),q[0]+10,q[1]-8)}}requestAnimationFrame(frame);c.onpointerdown=e=>{dirty=true;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);mode=0};c.onpointermove=e=>{if(!drag)return;dirty=true;angle+=(e.clientX-drag[0])*.009;pitch=Math.max(.15,Math.min(.95,pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>drag=null;c.addEventListener('wheel',e=>{e.preventDefault();dirty=true;zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});</script></html>'''
+let W,H,scale;function resize(){dirty=true;W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}new ResizeObserver(resize).observe(c);resize();function proj(p,z=0){let x=p[0]*Math.cos(angle)-p[1]*Math.sin(angle),y=p[0]*Math.sin(angle)+p[1]*Math.cos(angle);return [W/2+panX+x*scale,H/2+panY+y*scale*pitch-z*scale*.85,y]};function poly(p,fill,stroke){if(!p.length)return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}function ring(r,color,fill){let p=Array.from({length:90},(_,i)=>proj([r*Math.cos(i*Math.PI/45),r*Math.sin(i*Math.PI/45)]));poly(p,fill,color)}function frame(t){requestAnimationFrame(frame);if(!dirty&&mode===0)return;dirty=false;if(mode===1&&!drag)angle+=.004;scale=Math.min(W,H)/Math.max(1600,D.radius*2.2)*zoom;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1926';ctx.fillRect(0,0,W,H);for(let i=-3000;i<=3000;i+=200){for(let p of [[[-3000,i],[3000,i]],[[i,-3000],[i,3000]]]){ctx.beginPath();let a=proj(p[0]),b=proj(p[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle='#203744';ctx.stroke()}}ring(D.radius,D.color,D.color+'22');if(mode===2){let f=(t%4000)/4000;if(D.hazard==='Deprem'){for(let j=0;j<3;j++)ring(D.radius*((f+j/3)%1),D.color,null)}else if(D.hazard==='Sel'){ring(D.radius*f,D.color,D.color+'55')}else if(D.hazard==='Yangın'){ring(D.radius*(.25+.75*f),D.color,D.color+'44')}else if(D.hazard==='Heyelan'){poly([[0,0],[D.radius*f,D.radius*.2],[D.radius*f,-D.radius*.2]].map(p=>proj(p)),D.color+'66',D.color)}else ring(D.radius*f,D.color,null);}let sorted=D.buildings.map(b=>({b,y:proj(b.p[0])[2]})).sort((a,b)=>a.y-b.y);for(let {b} of sorted){let base=b.p.map(p=>proj(p)),top=b.p.map(p=>proj(p,b.h));for(let i=0;i<base.length-1;i++)poly([base[i],base[i+1],top[i+1],top[i]],i%2?'#28616e':'#367b87','#102e3a');poly(top,'#79b4b8','#427a86')}for(let [i,p] of [[-1,[0,0]],...D.teams.entries()]){let q=proj(p,12);ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fillStyle=i<0?'#ff6b68':'#5eead4';ctx.fill();ctx.fillStyle='white';ctx.fillText(i<0?(D.en?'Incident':'Afet'):(D.en?'Team ':'Ekip ')+(i+1),q[0]+10,q[1]-8)}}requestAnimationFrame(frame);c.onpointerdown=e=>{dirty=true;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);mode=0};c.onpointermove=e=>{if(!drag)return;dirty=true;angle+=(e.clientX-drag[0])*.009;pitch=Math.max(.15,Math.min(.95,pitch+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>drag=null;c.addEventListener('wheel',e=>{e.preventDefault();dirty=true;zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});</script></html>'''
     return template.replace('__DATA__',json.dumps(data,allow_nan=False))
 
 if selected_analysis == "3d":
@@ -3391,4 +3163,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V17 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V17 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V21 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V21 · OpenStreetMap contributors · Educational simulation"))
