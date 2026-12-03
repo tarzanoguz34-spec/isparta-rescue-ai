@@ -77,79 +77,41 @@ def ui(turkish, english_text):
 
 st.markdown("""
 <style>
-.stApp {background: radial-gradient(ellipse at 85% 0%, #123e47 0%, #101f30 38%, #09131f 78%); color:#e8f0f5;}
-[data-testid="stHeader"] {background:transparent; height:0; visibility:hidden;}
-[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stToolbar"] {display:none !important;}
-[data-testid="stMainBlockContainer"] {padding-top:1rem;}
-.st-key-rescue_nav {position:sticky;top:0;z-index:100;background:#102431;border:1px solid #294c58;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px #0004;}
-.st-key-rescue_nav button {white-space:normal;min-height:48px;background:transparent;border:0;font-weight:650;}
-.st-key-rescue_nav button[kind="primary"] {background:#087d70;border:1px solid #63dfc4;}
-.st-key-rescue_nav [data-testid="stHorizontalBlock"] {align-items:center;}
-.rescue-brand {line-height:1.2;}
-@media(max-width:700px){.st-key-rescue_nav {position:static;padding:8px;}.st-key-rescue_nav button {min-height:40px;}}
-.block-container {max-width:1400px; padding-top:1rem; padding-bottom:3rem;}
-[data-testid="stSidebar"] {background:#101e2b; border-right:1px solid #29434f;}
-.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#e8f0f5;}
-[data-testid="stMetric"] {background:#132735; border:1px solid #2a4654; border-radius:16px; padding:18px;}
-[data-testid="stTabs"] {background:#10212e; border:1px solid #29434f; border-radius:16px; padding:16px;}
-.stButton button, .stDownloadButton button {background:#173746; color:#f0fafa; border:1px solid #37616a; border-radius:10px; min-height:42px;}
-.stButton button:hover,.stDownloadButton button:hover {border-color:#55d6bc;color:#76ead2;}
-.stButton button[kind="primary"] {background:#087d70; color:white;}
-[data-testid="stRadio"] div[role="radiogroup"] {gap:12px; flex-wrap:wrap;}
-.rescue-brand {font-size:21px;font-weight:800;letter-spacing:-.5px;color:#f4fafb;}
-.rescue-brand span {color:#63dfc4;}
-.rescue-hero {padding:clamp(24px,5vw,64px);border:1px solid #315461;border-radius:26px;background:linear-gradient(125deg,#142d3b,#123e46);margin:18px 0;}
-.rescue-hero h1 {font-size:clamp(30px,5vw,58px);line-height:1.12;margin:12px 0;}
-.rescue-kicker {color:#79dfcc;font-size:12px;letter-spacing:2px;font-weight:700;}
-.rescue-hero p {max-width:760px;font-size:18px;color:#c8dce3;}
-.rescue-feature {background:#142735;border:1px solid #2a4654;border-radius:16px;padding:22px;min-height:165px;margin:5px 0;}
-.rescue-feature h3 {font-size:20px;margin:8px 0;}
-.rescue-feature p {font-size:14px;color:#b8cbd4;}
-
-.stApp {background: radial-gradient(ellipse at 80% 0%, #123b45 0%, #101f30 35%, #09131f 75%);}
-.st-key-rescue_nav {border-radius:0 0 18px 18px; border-top:3px solid #63dfc4;}
-.st-key-rescue_nav button {font-size:0.9rem; border-radius:8px;}
-[data-testid="stTextInput"] input,[data-testid="stNumberInput"] input {background:#132735;color:#eef8fa;}
-[data-baseweb="select"] > div {background:#132735;color:#eef8fa;border-color:#37616a;}
-[data-testid="stMetricValue"] {color:#7ce8d3;}
-[data-baseweb="tab-list"] {overflow-x:auto; gap:8px;}
-[data-baseweb="tab"] {white-space:nowrap;}
-[data-testid="stExpander"] {border:1px solid #315461;border-radius:14px;background:#102431;}
-.rescue-feature {border-top:2px solid #3da996; transition:transform .15s ease;}
-.rescue-feature:hover {transform:translateY(-3px);}
-.rescue-status {color:#9bd9cf;font-size:12px;letter-spacing:1px;margin:12px 0;}
-.rescue-section {font-size:12px;letter-spacing:2.5px;font-weight:800;color:#79dfcc;margin:20px 0 10px;}
-.stApp {background:radial-gradient(ellipse at 90% 0%,#143a48 0%,#101c2c 38%,#09121e 85%);}
-[data-testid="stMetric"] {border-left:3px solid #39bba5;box-shadow:0 8px 22px #0002;}
-.stButton button {transition:background .15s,border-color .15s;}
-[data-testid="stMainBlockContainer"] {max-width:1500px;}
-[data-testid="stIFrame"] iframe {border-radius:14px;}
-[data-testid="stAlert"] {border-radius:12px;}
-.verse-card {background:linear-gradient(135deg, rgba(179,143,73,.18), rgba(16,36,49,.94)); border:1px solid rgba(224,190,109,.35); border-radius:22px; padding:28px; margin:18px 0; box-shadow:0 12px 28px rgba(0,0,0,.16);}
-.verse-bismillah {font-size:32px; color:#f3d58b; text-align:center; margin-bottom:12px;}
-.verse-arabic {font-size:clamp(22px,3.2vw,34px); line-height:1.9; color:#f7e7bb; text-align:center; font-weight:700; direction:rtl; letter-spacing:normal; margin:8px 0 12px;}
-.verse-translation {text-align:center; color:#dbe8ec; font-size:16px; max-width:760px; margin:0 auto;}
-.verse-source {text-align:center; color:#9fcfc8; font-size:13px; letter-spacing:1px; margin-top:10px;}
-.credits-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:18px;}
-.credits-card {background:#132735; border:1px solid #33505f; border-radius:18px; padding:20px;}
-.credits-role {color:#79dfcc; font-size:12px; letter-spacing:1.8px; font-weight:700; margin-bottom:6px;}
-.credits-name {font-size:24px; font-weight:800; color:#f4fafb;}
-.credits-note {color:#b8cbd4; font-size:14px; margin-top:6px;}
-.section-note {color:#9ab9c5; font-size:14px;}
-.nav-logo-card {display:flex; align-items:center; justify-content:center; gap:10px; background:#132735; border:1px solid #33505f; border-radius:12px; padding:8px 10px; min-height:66px;}
-.nav-logo-card img {width:42px; height:42px; object-fit:contain; border-radius:8px;}
-.nav-logo-meta {line-height:1.1;}
-.nav-logo-meta .school-name {font-size:11px; color:#d7eef2; font-weight:700;}
-.nav-logo-meta .year {font-size:10px; color:#79dfcc; letter-spacing:1px; margin-top:4px;}
-@media(max-width:700px){.rescue-hero {padding:24px;}.stButton button{min-height:44px;}.verse-card{padding:20px;}.nav-logo-card{padding:6px;}.nav-logo-meta{display:block;}}
-.stButton button:focus-visible,.stDownloadButton button:focus-visible {outline:2px solid #f1d39a;outline-offset:3px;}
-@media(prefers-reduced-motion:reduce){.rescue-feature,.stButton button{transition:none}.rescue-feature:hover{transform:none}}
+.stApp {background:#f7faf9;color:#172d35;color-scheme:light;}
+[data-testid="stHeader"] {background:transparent;height:0;visibility:hidden;}
+[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stToolbar"] {display:none!important;}
+.block-container,[data-testid="stMainBlockContainer"] {max-width:1100px;padding: .7rem 1rem 1.5rem;}
+.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#172d35;}
+.stApp h1 {font-size:1.65rem;} .stApp h2 {font-size:1.25rem;} .stApp h3 {font-size:1.05rem;}
+[data-testid="stVerticalBlock"] {gap:.55rem;}
+.st-key-rescue_nav {background:#fff;border:1px solid #dce8e5;border-radius:12px;padding:8px;}
+.rescue-brand {font-size:19px;font-weight:800;color:#134e4a;}
+.stButton button,.stDownloadButton button {background:white;color:#134e4a;border:1px solid #b8d5ce;border-radius:9px;min-height:44px;}
+.stButton button[kind="primary"] {background:#087d70;color:white;}
+[data-baseweb="select"] > div,[data-baseweb="input"],[data-testid="stTextInput"] input {background:white;color:#172d35;border-color:#cbded9;}
+[data-testid="stMetric"] {background:white;border:1px solid #dce8e5;border-radius:10px;padding:8px;}
+[data-testid="stMetricValue"] {color:#0f766e;font-size:1.35rem;}
+[data-testid="stExpander"] {background:white;border:1px solid #dce8e5;border-radius:9px;}
+[data-testid="stExpander"] summary {color:#172d35;min-height:40px;}
+[data-testid="stCaptionContainer"] {color:#475569;}
+.rescue-hero,.rescue-feature,.credits-card,.verse-card {background:white;border:1px solid #dce8e5;border-radius:12px;padding:16px;margin:8px 0;}
+.rescue-kicker,.credits-role,.rescue-status {color:#0f766e;font-size:12px;font-weight:700;}
+.credits-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
+.verse-arabic,.verse-bismillah {text-align:center;font-size:24px;color:#134e4a;}
+.verse-source,.verse-translation {text-align:center;color:#475569;}
+.nav-logo-card img {width:42px;}
+.st-key-mobile_tabs [data-testid="stHorizontalBlock"],.st-key-mobile_scenario [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:6px;}
+.st-key-mobile_tabs [data-testid="stColumn"],.st-key-mobile_scenario [data-testid="stColumn"] {min-width:0!important;flex:1 1 0!important;width:0!important;}
+.st-key-mobile_tabs button {padding:4px;font-size:13px;}
+.mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dce8e5;border-radius:10px;padding:10px;color:#172d35;}
+.mobile-summary small {display:block;color:#475569;font-size:11px;}.mobile-summary strong {font-size:19px;color:#0f766e;}
+@media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:.45rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
 </style>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
 labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About"), "credits":ui("Emeği Geçenler","Credits")}
 if "rescue_page" not in st.session_state:
-    st.session_state.rescue_page = "home"
+    st.session_state.rescue_page = "simulation"
 for _key, _default in st.session_state.get("rescue_settings", {}).items():
     if _key not in st.session_state:
         st.session_state[_key] = _default
@@ -172,13 +134,11 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    nav = st.columns([1.75,1.1,1.55,1.25,1.25,1.15,0.9,1.2])
-    nav[0].markdown('<div class="rescue-brand">ISPARTA<br><span>RESCUE AI</span></div>', unsafe_allow_html=True)
-    for col, destination in zip(nav[1:6], pages):
-        col.button(labels[destination], key="nav_"+destination, type="primary" if page == destination else "secondary", use_container_width=True, on_click=go_to_page, args=(destination,))
-    nav[6].selectbox("Language", ["Türkçe", "English"], key="ui_language", on_change=_save_language, label_visibility="collapsed")
-    with nav[7]:
-        render_school_logo_small()
+    st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
+    with st.expander(ui("Menü / Dil", "Menu / Language")):
+        for destination in pages:
+            st.button(labels[destination],key="nav_"+destination,on_click=go_to_page,args=(destination,),use_container_width=True)
+        st.selectbox("Language",["Türkçe","English"],key="ui_language",on_change=_save_language)
 def open_simulation():
     st.session_state.rescue_page = "simulation"
 
@@ -575,7 +535,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     m.get_root().header.add_child(Element(tr("""
     <style>
     .leaflet-container {
-        background: #0B1526 !important;
+        background: #e9efec !important;
     }
     .leaflet-control-scale-line {
         background: #152238 !important;
@@ -708,24 +668,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     return m
 
 
-st.markdown(
-    tr("""
-    <div style="padding: 0.4rem 0 0.8rem 0">
-      <div style="font-size:0.82rem;letter-spacing:0.18em;color:#60a5fa;font-weight:700">
-        ISPARTA · AFET VE KURTARMA SİMÜLASYONU
-      </div>
-      <h1 style="margin:0.15rem 0 0 0">AFET YÖNETİM PANELİ</h1>
-      <p style="color:#94a3b8;margin-top:0.3rem">
-        Harita tabanlı ekip erişimi, rota optimizasyonu ve senaryo analizi
-      </p>
-    </div>
-    """),
-    unsafe_allow_html=True,
-)
-st.warning(
-    tr("Bu uygulama eğitim ve proje gösterimi için hazırlanmış bir simülasyondur. "
-    "Veriler, yol durumu ve sonuçlar gerçek zamanlı doğrulanmadığından gerçek acil müdahalede kullanılmamalıdır.")
-)
+st.caption(ui("Tatbikat modu · Gerçek acil durumda 112 / resmî talimatlar.","Exercise mode · In a real emergency follow official instructions."))
 
 with st.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     radius = st.slider(tr("Ekiplerin merkezden varsayımsal uzaklığı (km)"), 0.5, 4.0, 1.8, 0.1, key="i18n_widget_663")
@@ -953,35 +896,15 @@ def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers
     story.append(Paragraph('Tüm haritalar senaryo modelidir. Gerçek afet koşullarında resmi talimatlar esas alınmalıdır.',styles['Normal']))
 
 
-st.subheader(tr("Afet senaryosu"))
-scenario_title = st.text_input(tr("Senaryo adı"), value="Isparta afet senaryosu", key="i18n_widget_812")
-scenario_type = st.selectbox(tr("Afet türü"), ["Deprem", "Yangın", "Sel", "Heyelan", "Diğer"], key="i18n_widget_813", format_func=tr)
-selected_incident = {"title": scenario_title, "incident_type": scenario_type}
-
-scenario_severity = st.slider(
-    tr("Simülasyon afet şiddeti"),
-    min_value=1,
-    max_value=5,
-    value=3, key="i18n_widget_816"
-)
-
-severity_names = {
-    1: "Düşük",
-    2: "Hafif",
-    3: "Orta",
-    4: "Yüksek",
-    5: "Çok yüksek"
-}
-
-st.caption(
-    tr("Şiddet seviyesi: "
-    + severity_names[scenario_severity])
-)
-
-auto_closures = st.checkbox(
-    tr("Otomatik yol kapanma simülasyonu"),
-    value=True, key="i18n_widget_836"
-)
+with st.container(key="mobile_scenario"):
+    sc1,sc2=st.columns(2)
+    scenario_type=sc1.selectbox(tr("Afet türü"),["Deprem","Yangın","Sel","Heyelan","Diğer"],key="i18n_widget_813",format_func=tr)
+    scenario_severity=sc2.selectbox(ui("Şiddet (model)","Severity (model)"),[1,2,3,4,5],index=2,key="i18n_widget_816")
+with st.expander(ui("Senaryo ayrıntıları","Scenario details")):
+    scenario_title=st.text_input(tr("Senaryo adı"),value="Isparta afet senaryosu",key="i18n_widget_812")
+    auto_closures=st.checkbox(tr("Otomatik yol kapanma simülasyonu"),value=True,key="i18n_widget_836")
+selected_incident={"title":scenario_title,"incident_type":scenario_type}
+severity_names={1:"Düşük",2:"Hafif",3:"Orta",4:"Yüksek",5:"Çok yüksek"}
 
 severity_factor = 0.4 + scenario_severity * 0.2
 
@@ -999,64 +922,14 @@ scenario_profile["risk"] = min(
 scenario_profile["delay"] *= severity_factor
 
 
-st.caption(ui("Etki alanı / model: ", "Model impact radius: ")+str(scenario_profile["radius"])+" m")
-with st.expander(ui("Afet konumunu seç / harita", "Choose incident location / map"), expanded=not bool(st.session_state.get("route_rows"))):
-    st.subheader(tr("🗺️ Isparta operasyon haritası"))
-    st.caption(tr("Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç."))
-    edit_incident = True
-    base_map = build_map(
-        incident,
-        teams,
-        radius_m=scenario_profile["radius"]
-    )
-
-    folium.Circle(
-        location=incident,
-        radius=scenario_profile["radius"],
-        color=scenario_profile["color"],
-        weight=2,
-        fill=True,
-        fill_opacity=0.12,
-        interactive=False
-    ).add_to(base_map)
-
-    map_signature = (
-        tuple(incident),
-        tuple(tuple(point) for point in teams),
-        scenario_profile["radius"]
-    )
-
-    if st.session_state.get("map_focus_signature") != map_signature:
-        st.session_state["map_focus_signature"] = map_signature
-        st.session_state["map_focus_version"] = (
-            st.session_state.get("map_focus_version", 0) + 1
-        )
-
-    map_state = st_folium(
-        base_map,
-        height=390,
-        use_container_width=True,
-        returned_objects=["last_clicked"] if edit_incident else [],
-        key=f"operation_map_{st.session_state['map_focus_version']}_{edit_incident}"
-    )
-    if edit_incident and map_state and map_state.get("last_clicked"):
-        clicked = map_state["last_clicked"]
-        new_point = (float(clicked["lat"]), float(clicked["lng"]))
-        if haversine_m(new_point, CENTER) > network_dist - 300:
-            st.warning(ui("Seçilen nokta yol ağı alanının dışında. Daha geniş alan seç veya merkeze yaklaş.", "Location is outside the road network area. Increase the area or choose a closer point."))
-        elif haversine_m(new_point, incident) > 15:
-            st.session_state["incident"] = new_point
-            incident = new_point
-            st.rerun()
-
-
 analysis_labels = {"route":ui("Operasyon merkezi","Operations"),"closure":ui("Yol kapanması","Road closures"),"risk":ui("Risk analizi","Risk analysis"),"coverage":ui("Ekip bölgeleri","Coverage"),"alternative":ui("Alternatif ulaşım","Transport"),"v2":ui("Tahliye merkezi","Evacuation"),"3d":ui("3D görünüm","3D view"),"compare":ui("Rota karşılaştırması","Route comparison"),"animation":ui("Animasyon","Animation"),"report":ui("Rapor merkezi","Reports")}
 if "rescue_analysis" not in st.session_state:
     st.session_state.rescue_analysis = "route"
 def choose_analysis(key):
     st.session_state.rescue_analysis = key
-for col,key in zip(st.columns(3), ("route","v2","report")):
-    col.button(analysis_labels[key],key="analysis_"+key,type="primary" if st.session_state.rescue_analysis==key else "secondary",use_container_width=True,on_click=choose_analysis,args=(key,))
+with st.container(key="mobile_tabs"):
+    for col,key in zip(st.columns(3), ("route","v2","report")):
+        col.button(analysis_labels[key],key="analysis_"+key,type="primary" if st.session_state.rescue_analysis==key else "secondary",use_container_width=True,on_click=choose_analysis,args=(key,))
 with st.expander(ui("Gelişmiş analizler ve görselleştirme","Advanced analysis and visualization")):
     for col,key in zip(st.columns(4), ("closure","risk","coverage","alternative")):
         col.button(analysis_labels[key],key="analysis_"+key,on_click=choose_analysis,args=(key,),use_container_width=True)
@@ -1130,7 +1003,7 @@ def estimate_eta(graph, route, mode, traffic_factor, incident=None, profile=None
     return round(total_seconds / 60, 2)
 
 
-def dispatch_animation(layer, incident, profile, mode, factor, name, color):
+def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None):
     from branca.element import MacroElement, Template
     import json
     G, route = layer["graph"], layer["route"]
@@ -1153,9 +1026,9 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color):
             coords.append(pt); times.append(base+seconds*dist/max(lengths[-1],0.001))
     total = estimate_eta(G,route,mode,factor,incident,profile)*60
     if times[-1]>0: times=[t*total/times[-1] for t in times]
-    m = build_map(incident, [], show_teams=False, radius_m=profile["radius"])
-    if len(coords)>1: folium.PolyLine(coords,color="#2563eb",weight=5,opacity=.85).add_to(m)
-    if len(coords)>1: m.fit_bounds(coords+[incident],padding=(25,25))
+    m = map_obj if map_obj is not None else build_map(incident, [], show_teams=False, radius_m=profile["radius"])
+    if len(coords)>1: folium.PolyLine(coords,color="#0d9488",weight=5,opacity=.85).add_to(m)
+    if len(coords)>1 and map_obj is None: m.fit_bounds(coords+[incident],padding=(25,25))
     marker=folium.CircleMarker(coords[0],radius=10,color="#ffffff",weight=3,fill=True,fill_color=color,fill_opacity=1,tooltip=tr(name)).add_to(m)
     macro=MacroElement()
     macro._template=Template("""{% macro script(this, kwargs) %}
@@ -1174,7 +1047,7 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color):
     macro.coords=json.dumps(coords); macro.times=json.dumps(times); macro.marker=marker.get_name(); macro.map=m.get_name()
     macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
     m.add_child(macro)
-    return m.get_root().render()
+    return m if map_obj is not None else m.get_root().render()
 
 
 with st.expander(ui("Trafik ayarı", "Traffic setting")):
@@ -1227,8 +1100,6 @@ if st.session_state.get("eta_signature") != eta_signature:
         st.session_state.pop(key, None)
 
 if selected_analysis == "route":
-    st.subheader(tr("En yakın ekibin yol ağına göre belirlenmesi"))
-    st.write(tr("Hesaplama, seçilen ulaşım ağı üzerinde OpenStreetMap yol verisiyle yapılır."))
 
     if st.button(ui("Senaryoyu yeniden hesapla", "Recalculate scenario"), type="primary", key="route_run") or "route_rows" not in st.session_state:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
@@ -1311,17 +1182,10 @@ if selected_analysis == "route":
         df = pd.DataFrame(st.session_state["route_rows"]).sort_values("ETA (dk)",na_position="last")
         valid = df.dropna(subset=["ETA (dk)"])
         closed = st.session_state.get("simulated_closed_roads",[])
-        c1,c2,c3 = st.columns(3)
-        name = valid.iloc[0]["Ekip"] if not valid.empty else None
-        c1.metric(ui("Otomatik sevk (simülasyon)","Automatic dispatch (simulation)"),tr(name) if name else "—")
-        c2.metric(ui("Tahmini varış","Estimated arrival"),f"{valid.iloc[0]['ETA (dk)']:.2f} {ui('dk','min')}" if len(valid) else "—")
-        c3.metric(ui("Erişebilen ekip","Reachable teams"),f"{len(valid)}/{len(teams)}")
-        if valid.empty:
-            st.error(ui("KRİTİK: Modelde hiçbir ekip ulaşamıyor. Alternatif ulaşımı incele.","CRITICAL: No team can reach the incident in this model. Review alternative transport."))
-        else:
-            st.info(ui("Karar desteği: ","Decision support: ")+tr(valid.iloc[0]["Ekip"])+ui(" hesaplanan rotalar arasında en düşük ETA değerine sahip."," has the lowest ETA among calculated routes."))
-            if len(valid)<len(teams):
-                st.warning(ui("Bağlantısı bulunamayan ekip: ","Unreachable teams: ")+", ".join(tr(x) for x in df.loc[df["ETA (dk)"].isna(),"Ekip"]))
+        name=valid.iloc[0]["Ekip"] if not valid.empty else None
+        eta_text=f"{valid.iloc[0]['ETA (dk)']:.1f} {ui('dk','min')}" if name else "—"
+        st.markdown(f'<div class="mobile-summary"><div><small>{ui("Seçilen ekip","Selected team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
+        if not name: st.error(ui("Modelde ulaşabilen ekip yok.","No reachable team in model."))
         layers=st.session_state.get("route_layers",[])
         m=build_map(incident,teams,radius_m=scenario_profile["radius"])
         folium.Circle(incident,radius=scenario_profile["radius"],color=scenario_profile["color"],fill=True,fill_opacity=.08).add_to(m)
@@ -1332,24 +1196,27 @@ if selected_analysis == "route":
             features=[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[lon,lat] for lat,lon in item["coords"]]},"properties":{}} for item in closed if len(item["coords"])>=2]
             if features:
                 folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
-        st_folium(m,height=500,use_container_width=True,returned_objects=[],key="v21_operation_map")
-        st.caption(ui("Yeşil: önerilen rota · Gri: diğer rotalar · Pembe kesikli: simüle kapanma · Yönlü kapanma sayısı: ","Green: suggested route · Gray: other routes · Pink dashed: modeled closure · Directed closures: ")+str(len(closed)))
-        st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
-        if not valid.empty:
-            saved=st.session_state.get("dispatch_map")
+        if name:
             try:
-                if not saved or saved[:2] != (eta_signature,name) or len(saved)!=4 or saved[3]!=english:
-                    layer=next(x for x in layers if x["label"].startswith(name+" —"))
-                    saved=(eta_signature,name,dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,TEAM_COLORS[TEAM_NAMES.index(name)]),english)
-                    st.session_state["dispatch_map"]=saved
-                st.subheader(ui("Otomatik müdahale simülasyonu","Automatic dispatch simulation"))
-                st.caption(ui("Ekip otomatik seçildi; animasyon 20 kat hızlandırılmıştır.","Team selected automatically; animation runs at 20× speed."))
-                import streamlit.components.v1 as components
-                components.html(saved[2],height=520)
+                layer=next(x for x in layers if x["label"].startswith(name+" —"))
+                dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,"#0d9488",map_obj=m)
             except Exception as exc:
-                st.warning(ui("Müdahale animasyonu gösterilemedi: ","Dispatch animation unavailable: ")+str(exc))
-        st.button(ui("Alternatif ulaşımı incele","Review alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
-        st.caption(ui("ETA en kısa mesafe rotası üzerinden modellenir; canlı trafik veya güvenli geçiş garantisi değildir.","ETA is modeled on shortest-distance routes; not live traffic or a safety guarantee."))
+                st.warning(ui("Animasyon kullanılamıyor: ","Animation unavailable: ")+str(exc))
+        st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
+        state=st_folium(m,height=340,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
+        if state and state.get("last_clicked"):
+            clicked=state["last_clicked"]
+            point=(float(clicked["lat"]),float(clicked["lng"]))
+            if haversine_m(point,CENTER)>network_dist-300:
+                st.warning(ui("Yol ağı dışında.","Outside road network."))
+            elif haversine_m(point,incident)>15:
+                st.session_state["incident"]=point
+                st.rerun()
+        with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details")):
+            st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
+            st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
+            st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
+            st.button(ui("Alternatif ulaşım","Alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
 
 if selected_analysis == "report":
     df = pd.DataFrame(st.session_state.get("route_rows", []))
@@ -2385,7 +2252,7 @@ if selected_analysis == "coverage":
         m.get_root().header.add_child(Element(tr("""
         <style>
         .leaflet-container {
-            background: #0B1526 !important;
+            background: #e9efec !important;
         }
         .leaflet-control-scale-line {
             background: #152238 !important;
@@ -3167,4 +3034,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V21.2 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V21.2 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V22 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V22 · OpenStreetMap contributors · Educational simulation"))
