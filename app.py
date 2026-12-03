@@ -309,7 +309,7 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
         graph_path = data_dir / ("isparta_drive.graphml" if slug == "merkez" else f"{slug}_drive.graphml")
 
     if not graph_path.exists():
-        return ox.graph_from_point(center, dist=dist_m, network_type=network_type)
+        raise RuntimeError(f"{slug}: {graph_path.name} — Yerel yol ağı henüz hazırlanmadı. GitHub Actions veri kurulumunu çalıştırın. / Local road data not installed; run the data workflow.")
 
     graph = ox.load_graphml(filepath=graph_path)
     # Match the requested network radius even when a larger local graph is available.
@@ -1210,8 +1210,12 @@ else:
     guided_navigation()
 
 if selected_analysis == "route":
+    # Show the standby district immediately, independently of road download.
+    support_metres, support_district = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
+    st.info(ui(f"Takviye adayı: {support_district} · {support_metres/1000:.1f} km (kuş uçuşu). Yerel ekipler yetersiz kalırsa değerlendirilir.", f"Standby district: {support_district} · {support_metres/1000:.1f} km straight-line. Consider if local teams cannot reach."))
+    st.caption(ui("Tatbikat bilgisi; ilçeler arası yol erişimi ve gerçek sevk doğrulanmadı.", "Exercise information; inter-district access and actual dispatch not verified."))
 
-    if "route_rows" not in st.session_state:
+    if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") != eta_signature:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
             st.session_state.pop(stale, None)
         try:
@@ -1297,13 +1301,20 @@ if selected_analysis == "route":
                 st.rerun()
 
         except Exception as exc:
-            st.error(tr(f"Yol ağı alınamadı veya rota hesaplanamadı: {exc}"))
-            st.info(tr("İnternet bağlantısını kontrol edip yeniden deneyebilirsin. OpenStreetMap hizmeti geçici olarak yanıt vermiyor olabilir."))
-            if st.button(ui("Tekrar dene", "Retry"), key="guided_retry"):
-                st.rerun()
-            if st.button(ui("Konum seçimine dön", "Back to location selection"), key="guided_back"):
-                st.session_state["guided_started"] = False
-                st.rerun()
+            st.session_state["route_failed_signature"] = eta_signature
+            st.session_state["route_failure_message"] = str(exc)
+
+    if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") == eta_signature:
+        st.warning(ui("Yol ağı analizi tamamlanamadı. Ekip erişimi bilinmiyor; takviye adayı yalnızca uzaklığa göre gösteriliyor.", "Road analysis incomplete. Team access is unknown; standby district is based on distance only."))
+        with st.expander(ui("Teknik ayrıntı", "Technical details")):
+            st.write(st.session_state.get("route_failure_message", ""))
+        if st.button(ui("Tekrar dene", "Retry"), key="guided_retry"):
+            st.session_state.pop("route_failed_signature", None)
+            st.rerun()
+        if st.button(ui("Konum seçimine dön", "Back to location selection"), key="guided_back"):
+            st.session_state.pop("route_failed_signature", None)
+            st.session_state["guided_started"] = False
+            st.rerun()
 
     if "route_rows" in st.session_state:
         st.markdown(ui("**2 · Müdahale simülasyonu**", "**2 · Response simulation**"))
@@ -3175,4 +3186,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V27.1 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V27.1 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V28 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V28 · OpenStreetMap contributors · Educational simulation"))
