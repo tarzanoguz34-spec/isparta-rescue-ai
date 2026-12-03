@@ -1003,8 +1003,7 @@ st.caption(ui("Etki alanı / model: ", "Model impact radius: ")+str(scenario_pro
 with st.expander(ui("Afet konumunu seç / harita", "Choose incident location / map"), expanded=not bool(st.session_state.get("route_rows"))):
     st.subheader(tr("🗺️ Isparta operasyon haritası"))
     st.caption(tr("Harita üzerinde bir noktaya tıklayarak varsayımsal afet konumunu seç."))
-    edit_incident = st.toggle(ui("Afet konumunu değiştir", "Edit incident location"), key="rescue_edit_incident")
-    st.caption(ui("Konum seçme kapalıyken haritada özgürce gezinebilirsin.", "Explore the map freely when location editing is off."))
+    edit_incident = True
     base_map = build_map(
         incident,
         teams,
@@ -1313,7 +1312,8 @@ if selected_analysis == "route":
         valid = df.dropna(subset=["ETA (dk)"])
         closed = st.session_state.get("simulated_closed_roads",[])
         c1,c2,c3 = st.columns(3)
-        c1.metric(ui("Önerilen ekip","Suggested team"),tr(valid.iloc[0]["Ekip"]) if len(valid) else "—")
+        name = valid.iloc[0]["Ekip"] if not valid.empty else None
+        c1.metric(ui("Otomatik sevk (simülasyon)","Automatic dispatch (simulation)"),tr(name) if name else "—")
         c2.metric(ui("Tahmini varış","Estimated arrival"),f"{valid.iloc[0]['ETA (dk)']:.2f} {ui('dk','min')}" if len(valid) else "—")
         c3.metric(ui("Erişebilen ekip","Reachable teams"),f"{len(valid)}/{len(teams)}")
         if valid.empty:
@@ -1336,14 +1336,18 @@ if selected_analysis == "route":
         st.caption(ui("Yeşil: önerilen rota · Gri: diğer rotalar · Pembe kesikli: simüle kapanma · Yönlü kapanma sayısı: ","Green: suggested route · Gray: other routes · Pink dashed: modeled closure · Directed closures: ")+str(len(closed)))
         st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
         if not valid.empty:
-            name=st.selectbox(ui("Simüle edilecek ekip","Team to simulate"),valid["Ekip"].tolist(),format_func=tr,key="v21_dispatch_team")
-            if st.button(ui("Müdahaleyi simüle et","Simulate dispatch"),key="v21_dispatch"):
-                layer=next(x for x in layers if x["label"].startswith(name+" —"))
-                st.session_state["dispatch_map"]=(eta_signature,name,dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,TEAM_COLORS[TEAM_NAMES.index(name)]))
             saved=st.session_state.get("dispatch_map")
-            if saved and saved[:2]==(eta_signature,name):
+            try:
+                if not saved or saved[:2] != (eta_signature,name) or len(saved)!=4 or saved[3]!=english:
+                    layer=next(x for x in layers if x["label"].startswith(name+" —"))
+                    saved=(eta_signature,name,dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,TEAM_COLORS[TEAM_NAMES.index(name)]),english)
+                    st.session_state["dispatch_map"]=saved
+                st.subheader(ui("Otomatik müdahale simülasyonu","Automatic dispatch simulation"))
+                st.caption(ui("Ekip otomatik seçildi; animasyon 20 kat hızlandırılmıştır.","Team selected automatically; animation runs at 20× speed."))
                 import streamlit.components.v1 as components
                 components.html(saved[2],height=520)
+            except Exception as exc:
+                st.warning(ui("Müdahale animasyonu gösterilemedi: ","Dispatch animation unavailable: ")+str(exc))
         st.button(ui("Alternatif ulaşımı incele","Review alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
         st.caption(ui("ETA en kısa mesafe rotası üzerinden modellenir; canlı trafik veya güvenli geçiş garantisi değildir.","ETA is modeled on shortest-distance routes; not live traffic or a safety guarantee."))
 
@@ -3163,4 +3167,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V21 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V21 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V21.2 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V21.2 · OpenStreetMap contributors · Educational simulation"))
