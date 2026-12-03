@@ -81,9 +81,10 @@ def ui(turkish, english_text):
 st.markdown("""
 <style>
 .stApp {background:#f7faf9;color:#172d35;color-scheme:light;}
-[data-testid="stHeader"] {background:transparent;height:0;visibility:hidden;}
-[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stToolbar"] {display:none!important;}
-.block-container,[data-testid="stMainBlockContainer"] {max-width:1100px;padding: .7rem 1rem 1.5rem;}
+[data-testid="stHeader"] {background:#f7faf9;}
+[data-testid="stSidebar"] {background:#ffffff;}
+[data-testid="stSidebarCollapsedControl"] {visibility:visible!important;}
+.block-container,[data-testid="stMainBlockContainer"] {max-width:1100px;padding: 3.5rem 1rem 1.5rem;}
 .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#172d35;}
 .stApp h1 {font-size:1.65rem;} .stApp h2 {font-size:1.25rem;} .stApp h3 {font-size:1.05rem;}
 [data-testid="stVerticalBlock"] {gap:.55rem;}
@@ -108,7 +109,7 @@ st.markdown("""
 .st-key-mobile_tabs button {padding:4px;font-size:13px;}
 .mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dce8e5;border-radius:10px;padding:10px;color:#172d35;}
 .mobile-summary small {display:block;color:#475569;font-size:11px;}.mobile-summary strong {font-size:19px;color:#0f766e;}
-@media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:.45rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
+@media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:3.5rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -138,7 +139,7 @@ def render_school_logo_small():
 
 with st.container(key="rescue_nav"):
     st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
-    with st.expander(ui("Menü / Dil", "Menu / Language")):
+    with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
             st.button(labels[destination],key="nav_"+destination,on_click=go_to_page,args=(destination,),use_container_width=True)
         st.selectbox("Language",["Türkçe","English"],key="ui_language",on_change=_save_language)
@@ -179,7 +180,32 @@ if page != "simulation":
     st.warning(ui("Eğitim amaçlı simülasyondur. Gerçek acil müdahalede kullanılmamalıdır; acil durumda 112 ve resmî yönlendirmeleri takip edin.","Educational simulation only. Do not use for real emergency response; follow official instructions and call 112 in an emergency."))
     st.stop()
 
-CENTER = (37.7648, 30.5566)
+# Approximate district town centres, not administrative boundaries.
+DISTRICTS = {
+    "Merkez": ("merkez", 37.7648, 30.5566),
+    "Aksu": ("aksu", 37.798, 31.071),
+    "Atabey": ("atabey", 37.950, 30.638),
+    "Eğirdir": ("egirdir", 37.874, 30.850),
+    "Gelendost": ("gelendost", 38.120, 31.016),
+    "Gönen": ("gonen", 37.956, 30.511),
+    "Keçiborlu": ("keciborlu", 37.942, 30.302),
+    "Senirkent": ("senirkent", 38.104, 30.548),
+    "Sütçüler": ("sutculer", 37.496, 30.984),
+    "Şarkikaraağaç": ("sarkikaraagac", 38.079, 31.366),
+    "Uluborlu": ("uluborlu", 38.086, 30.450),
+    "Yalvaç": ("yalvac", 38.295, 31.177),
+    "Yenişarbademli": ("yenisarbademli", 37.707, 31.386),
+}
+district = st.sidebar.selectbox(ui("İlçe", "District"), list(DISTRICTS), key="province_district")
+district_slug, lat0, lon0 = DISTRICTS[district]
+CENTER = (lat0, lon0)
+if st.session_state.get("province_active") != district:
+    for k in ("incident", "eta_signature", "rescue_current_signature", "route_rows", "route_layers", "active_graph", "rescue_original_graph", "alternative_result", "alternative_signature", "closure_result", "risk_result", "v2_pdf", "v2_html", "v2_areas", "v2_origins", "evac_signature", "rescue_animation_html", "dispatch_map", "simulated_closed_roads"):
+        st.session_state.pop(k, None)
+    st.session_state["guided_started"] = False
+    st.session_state["province_active"] = district
+    st.session_state["rescue_analysis"] = "route"
+st.sidebar.caption(ui("İlçe merkezi çevresinde yerel senaryo; ilçe sınırlarının tamamı veya ilçeler arası sevk değildir.", "Local scenario around district centre; not full district boundaries or inter-district dispatch."))
 TEAM_OFFSETS = [
     (-0.012, -0.014),
     ( 0.012, -0.014),
@@ -190,30 +216,34 @@ TEAM_NAMES = ["Ekip 1", "Ekip 2", "Ekip 3", "Ekip 4"]
 TEAM_COLORS = ["blue", "green", "purple", "darkred"]
 
 
-@st.cache_resource(show_spinner=False)
-def load_graph(network_type: str, dist_m: int) -> nx.MultiDiGraph:
+@st.cache_resource(show_spinner=False, max_entries=2)
+def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.MultiDiGraph:
     from pathlib import Path
 
     data_dir = Path(__file__).resolve().parent / "data"
 
     if network_type == "walk":
-        graph_path = data_dir / "isparta_walk.graphml"
+        graph_path = data_dir / ("isparta_walk.graphml" if slug == "merkez" else f"{slug}_walk.graphml")
     else:
-        graph_path = data_dir / "isparta_drive.graphml"
+        graph_path = data_dir / ("isparta_drive.graphml" if slug == "merkez" else f"{slug}_drive.graphml")
 
     if not graph_path.exists():
-        return ox.graph_from_point(CENTER, dist=dist_m, network_type=network_type)
+        return ox.graph_from_point(center, dist=dist_m, network_type=network_type)
 
     graph = ox.load_graphml(filepath=graph_path)
     # Match the requested network radius even when a larger local graph is available.
-    nodes = [n for n, d in graph.nodes(data=True) if haversine_m(CENTER, (float(d['y']), float(d['x']))) <= dist_m]
+    nodes = [n for n, d in graph.nodes(data=True) if haversine_m(center, (float(d['y']), float(d['x']))) <= dist_m]
     if not nodes:
         raise ValueError("Selected network area contains no nodes.")
     return graph.subgraph(nodes).copy()
 
 
+def load_graph(network_type, dist_m):
+    return _load_graph(network_type, dist_m, district_slug, CENTER)
+
 def nearest_node(graph: nx.MultiDiGraph, lat: float, lon: float) -> Any:
-    return ox.distance.nearest_nodes(graph, X=lon, Y=lat)
+    node = ox.distance.nearest_nodes(graph, X=lon, Y=lat)
+    return node
 
 
 def route_length(graph: nx.MultiDiGraph, route: list) -> float:
@@ -263,7 +293,6 @@ def add_route_layer(m: folium.Map, graph: nx.MultiDiGraph, route: list,
     ).add_to(m)
 
 
-@st.cache_data(show_spinner=False)
 def local_operation_roads():
     from shapely.geometry import LineString
 
@@ -311,11 +340,11 @@ def local_operation_roads():
 
 
 @st.cache_data(show_spinner=False)
-def load_neighborhood_places():
+def _load_neighborhood_places(slug):
     import json
     from pathlib import Path
 
-    path = Path(__file__).resolve().parent / "data" / "isparta_places.json"
+    path = Path(__file__).resolve().parent / "data" / ("isparta_places.json" if slug == "merkez" else f"{slug}_places.json")
 
     if not path.exists():
         return []
@@ -324,6 +353,9 @@ def load_neighborhood_places():
 
 
 
+
+def load_neighborhood_places():
+    return _load_neighborhood_places(district_slug)
 
 def nearest_neighborhood(incident):
     import math
@@ -673,7 +705,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
 
 st.caption(ui("Tatbikat modu · Gerçek acil durumda 112 / resmî talimatlar.","Exercise mode · In a real emergency follow official instructions."))
 
-with st.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
+with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     radius = st.slider(tr("Ekiplerin merkezden varsayımsal uzaklığı (km)"), 0.5, 4.0, 1.8, 0.1, key="i18n_widget_663")
     network_dist = st.select_slider(tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
                                     format_func=lambda x: f"{x/1000:.0f} km", key="i18n_widget_664")
@@ -681,6 +713,8 @@ with st.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     st.caption(tr("Haritaya tıklayarak afet noktasını değiştirebilirsin."))
     if st.button(tr("Varsayılan afet noktasına dön"), use_container_width=True):
         st.session_state["incident"] = CENTER
+        st.session_state["guided_started"] = False
+        st.session_state["rescue_analysis"] = "route"
         st.rerun()
 
 teams = team_points(radius)
@@ -899,11 +933,11 @@ def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers
     story.append(Paragraph('Tüm haritalar senaryo modelidir. Gerçek afet koşullarında resmi talimatlar esas alınmalıdır.',styles['Normal']))
 
 
-with st.container(key="mobile_scenario"):
+with st.sidebar.container(key="mobile_scenario"):
     sc1,sc2=st.columns(2)
     scenario_type=sc1.selectbox(tr("Afet türü"),["Deprem","Yangın","Sel","Heyelan","Diğer"],key="i18n_widget_813",format_func=tr)
     scenario_severity=sc2.selectbox(ui("Şiddet (model)","Severity (model)"),[1,2,3,4,5],index=2,key="i18n_widget_816")
-with st.expander(ui("Senaryo ayrıntıları","Scenario details")):
+with st.sidebar.expander(ui("Senaryo ayrıntıları","Scenario details")):
     scenario_title=st.text_input(tr("Senaryo adı"),value="Isparta afet senaryosu",key="i18n_widget_812")
     auto_closures=st.checkbox(tr("Otomatik yol kapanma simülasyonu"),value=True,key="i18n_widget_836")
 selected_incident={"title":scenario_title,"incident_type":scenario_type}
@@ -930,17 +964,22 @@ if "rescue_analysis" not in st.session_state:
     st.session_state.rescue_analysis = "route"
 def choose_analysis(key):
     st.session_state.rescue_analysis = key
-with st.container(key="mobile_tabs"):
-    for col,key in zip(st.columns(3), ("route","v2","report")):
-        col.button(analysis_labels[key],key="analysis_"+key,type="primary" if st.session_state.rescue_analysis==key else "secondary",use_container_width=True,on_click=choose_analysis,args=(key,))
-with st.expander(ui("Gelişmiş analizler ve görselleştirme","Advanced analysis and visualization")):
-    for col,key in zip(st.columns(4), ("closure","risk","coverage","alternative")):
-        col.button(analysis_labels[key],key="analysis_"+key,on_click=choose_analysis,args=(key,),use_container_width=True)
-    for col,key in zip(st.columns(3), ("3d","compare","animation")):
-        col.button(analysis_labels[key],key="analysis_"+key,on_click=choose_analysis,args=(key,),use_container_width=True)
+# Navigation is revealed only after a current analysis has completed.
+def guided_navigation():
+    with st.sidebar:
+        st.markdown(ui("### Sonraki adım", "### Next step"))
+        for key in ("route", "alternative", "v2", "report"):
+            st.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
+        with st.expander(ui("Gelişmiş analizler", "Advanced analysis")):
+            for key in ("closure", "risk", "coverage", "3d", "compare", "animation"):
+                st.button(analysis_labels[key], key="analysis_"+key, on_click=choose_analysis, args=(key,), use_container_width=True)
+        if st.button(ui("Yeni senaryo", "New scenario"), key="guided_reset", use_container_width=True):
+            st.session_state["guided_started"] = False
+            st.session_state["rescue_analysis"] = "route"
+            st.session_state.pop("eta_signature", None)
+            st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
-@st.cache_resource(show_spinner=False)
 def get_network(mode: str, dist: int):
     network_type = "drive" if mode == "Araç" else "walk"
     return load_graph(network_type, dist)
@@ -1015,7 +1054,7 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_
     return m if map_obj is not None else m.get_root().render()
 
 
-with st.expander(ui("Trafik ayarı", "Traffic setting")):
+with st.sidebar.expander(ui("Trafik ayarı", "Traffic setting")):
     traffic = st.selectbox(
         tr("Simülasyon trafik yoğunluğu"),
         ["Akıcı", "Normal", "Yoğun", "Çok yoğun"],
@@ -1064,9 +1103,34 @@ if st.session_state.get("eta_signature") != eta_signature or st.session_state.ge
     ]:
         st.session_state.pop(key, None)
 
+# Stage 1: choose a point without loading a road graph.
+if not st.session_state.get("guided_started", False):
+    st.session_state["rescue_analysis"] = "route"
+    st.markdown(ui("**1 · Afet noktasını seç**", "**1 · Select incident location**"))
+    st.caption(ui(f"{district} · {scenario_type} · Ayarlar sol üstteki panelde.", f"{district} · {tr(scenario_type)} · Settings in the upper-left panel."))
+    preview = folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True)
+    state = st_folium(preview, height=380, use_container_width=True, returned_objects=["last_clicked"], key="guided_pick_"+district_slug)
+    if state and state.get("last_clicked"):
+        clicked = state["last_clicked"]
+        point = (float(clicked["lat"]), float(clicked["lng"]))
+        if haversine_m(point, CENTER) > network_dist-300:
+            st.warning(ui("Seçilen nokta model alanı dışında. Merkeze yakın bir nokta seç.", "Outside model area. Choose a point nearer the centre."))
+        else:
+            st.session_state["incident"] = point
+            st.session_state["guided_started"] = True
+            st.session_state.pop("eta_signature", None)
+            st.rerun()
+    st.stop()
+
+if "route_rows" not in st.session_state:
+    selected_analysis = "route"
+    st.session_state["rescue_analysis"] = "route"
+else:
+    guided_navigation()
+
 if selected_analysis == "route":
 
-    if st.button(ui("Senaryoyu yeniden hesapla", "Recalculate scenario"), type="primary", key="route_run") or "route_rows" not in st.session_state:
+    if "route_rows" not in st.session_state:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
             st.session_state.pop(stale, None)
         try:
@@ -1142,12 +1206,19 @@ if selected_analysis == "route":
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
                 st.session_state["route_model_version"] = 23
+                st.rerun()
 
         except Exception as exc:
             st.error(tr(f"Yol ağı alınamadı veya rota hesaplanamadı: {exc}"))
             st.info(tr("İnternet bağlantısını kontrol edip yeniden deneyebilirsin. OpenStreetMap hizmeti geçici olarak yanıt vermiyor olabilir."))
+            if st.button(ui("Tekrar dene", "Retry"), key="guided_retry"):
+                st.rerun()
+            if st.button(ui("Konum seçimine dön", "Back to location selection"), key="guided_back"):
+                st.session_state["guided_started"] = False
+                st.rerun()
 
     if "route_rows" in st.session_state:
+        st.markdown(ui("**2 · Müdahale simülasyonu**", "**2 · Response simulation**"))
         df = pd.DataFrame(st.session_state["route_rows"]).sort_values("ETA (dk)",na_position="last")
         valid = df.dropna(subset=["ETA (dk)"])
         closed = st.session_state.get("simulated_closed_roads",[])
@@ -1185,7 +1256,8 @@ if selected_analysis == "route":
             elif haversine_m(point,incident)>15:
                 st.session_state["incident"]=point
                 st.rerun()
-        with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details")):
+        st.caption(ui("3 · Tahliye ve rapor için sol paneli aç.", "3 · Open the left panel for evacuation and reports."))
+        with st.sidebar.expander(ui("Ekipler ve rota ayrıntıları","Team and route details")):
             if name and "Baseline ETA" in valid.columns:
                 best = valid.iloc[0]
                 gain = max(0.0, float(best["Baseline ETA"]) - float(best["ETA (dk)"]))
@@ -2755,11 +2827,11 @@ if selected_analysis == "v2":
     st.caption(f'Mekânsal afet senaryosu: {scenario_type} | Merkez: {incident[0]:.5f}, {incident[1]:.5f} | Etki yarıçapı: {scenario_profile["radius"]} m')
     st.warning('Isparta araştırma simülasyonu: alanlar, nüfus ve riskler varsayımsaldır; gerçek tahliye talimatı değildir.')
     areas = st.data_editor(pd.DataFrame([
-        {'Alan':'Işıkkent örnek alanı','Enlem':37.755,'Boylam':30.535,'Kapasite':500},
-        {'Alan':'Çünür örnek alanı','Enlem':37.800,'Boylam':30.535,'Kapasite':700},
-        {'Alan':'Merkez örnek alanı','Enlem':37.770,'Boylam':30.565,'Kapasite':400},
+        {'Alan':district+' örnek alan 1','Enlem':CENTER[0]-.0098,'Boylam':CENTER[1]-.0216,'Kapasite':500},
+        {'Alan':district+' örnek alan 2','Enlem':CENTER[0]+.025,'Boylam':CENTER[1]-.015,'Kapasite':700},
+        {'Alan':district+' örnek alan 3','Enlem':CENTER[0]+.0052,'Boylam':CENTER[1]+.0084,'Kapasite':400},
     ]), num_rows='dynamic', key='v2_areas')
-    origins = st.data_editor(pd.DataFrame([{'Enlem':incident[0]+0.008,'Boylam':incident[1]+0.008,'Kişi':250}, {'Enlem':37.780,'Boylam':30.550,'Kişi':350}]), num_rows='dynamic', key='v2_origins')
+    origins = st.data_editor(pd.DataFrame([{'Enlem':incident[0]+0.008,'Boylam':incident[1]+0.008,'Kişi':250}, {'Enlem':CENTER[0]+.0152,'Boylam':CENTER[1]-.0066,'Kişi':350}]), num_rows='dynamic', key='v2_origins')
     alpha = st.slider('Risk ağırlığı (α)',0.0,10.0,4.0,key='v2_alpha')
     team_choice = st.radio('Ekip konumu — haritada aç',TEAM_NAMES,horizontal=True,key='v2_team')
     team_point = teams[TEAM_NAMES.index(team_choice)]
@@ -3012,4 +3084,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V23 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V23 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V25 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V25 · OpenStreetMap contributors · Educational simulation"))
