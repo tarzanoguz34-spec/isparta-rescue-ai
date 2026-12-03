@@ -134,6 +134,18 @@ st.markdown("""
 [data-testid="stToolbar"] button {color:#334155!important;}
 button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;outline-offset:2px;}
 @media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
+
+/* V29: explicit foreground/background pairs for native widgets. */
+[data-testid="stAlert"] {background:#e8f3f8!important;color:#173b50!important;border:1px solid #9dbdce!important;}
+[data-testid="stAlert"] [data-baseweb="notification"] {background:#e8f3f8!important;color:#173b50!important;}
+[data-testid="stAlert"] p,[data-testid="stAlert"] span,[data-testid="stAlert"] svg,[data-testid="stAlert"] li {color:#173b50!important;}
+[data-testid="stAlert"] [kind="warning"] {background:#fff3d6!important;color:#573b08!important;}
+[data-testid="stAlert"] [kind="error"] {background:#ffe7e7!important;color:#781d1d!important;}
+[data-baseweb="select"] > div,[data-baseweb="select"] [role="combobox"], [data-baseweb="input"] > div {background:#fff!important;color:#172d35!important;}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-left:0!important;padding-right:0!important;}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-left:1rem!important;padding-right:1rem!important;box-sizing:border-box;}
+[data-testid="stSidebar"] label,[data-testid="stSidebar"] p {overflow-wrap:anywhere;}
+[data-testid="stCaptionContainer"] p {color:#475569!important;}
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -1214,6 +1226,17 @@ if selected_analysis == "route":
     support_metres, support_district = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
     st.info(ui(f"Takviye adayı: {support_district} · {support_metres/1000:.1f} km (kuş uçuşu). Yerel ekipler yetersiz kalırsa değerlendirilir.", f"Standby district: {support_district} · {support_metres/1000:.1f} km straight-line. Consider if local teams cannot reach."))
     st.caption(ui("Tatbikat bilgisi; ilçeler arası yol erişimi ve gerçek sevk doğrulanmadı.", "Exercise information; inter-district access and actual dispatch not verified."))
+
+    required_graph = Path(__file__).resolve().parent / "data" / f"{'isparta' if district_slug == 'merkez' else district_slug}_{'drive' if network_mode == 'Araç' else 'walk'}.graphml"
+    if not required_graph.is_file():
+        st.warning(ui(f"{district}: seçilen ulaşım türünün yol verisi henüz kurulmadı. Rota ve varış süresi hesaplanamaz.", f"{district}: road data for this mode is not installed. Route and ETA are unavailable."))
+        st.caption(ui("GitHub Actions veri kurulumu tamamlanınca sayfayı yenileyin.", "Refresh after the GitHub Actions data setup finishes."))
+        st.link_button("GitHub Actions", "https://github.com/tarzanoguz34-spec/isparta-rescue-ai/actions")
+        if st.button(ui("Konum seçimine dön", "Back to location selection"), key="missing_graph_back"):
+            st.session_state["guided_started"] = False
+            st.session_state.pop("route_failed_signature", None)
+            st.rerun()
+        st.stop()
 
     if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") != eta_signature:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
@@ -3186,4 +3209,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V28 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V28 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap contributors · Educational simulation"))
