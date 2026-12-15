@@ -135,6 +135,9 @@ st.markdown("""
 button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;outline-offset:2px;}
 @media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
 
+[data-testid="stRadio"] label div,[data-testid="stCheckbox"] label div,[data-testid="stMetricLabel"] p,[data-testid="stExpander"] summary p {color:#172d35!important;}
+.stButton button:not([kind="primary"]) p,.stDownloadButton button p {color:#134e4a!important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#475569!important;}
 /* V29: explicit foreground/background pairs for native widgets. */
 [data-testid="stAlert"] {background:#e8f3f8!important;color:#173b50!important;border:1px solid #9dbdce!important;}
 [data-testid="stAlert"] [data-baseweb="notification"] {background:#e8f3f8!important;color:#173b50!important;}
@@ -320,10 +323,17 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
     else:
         graph_path = data_dir / ("isparta_drive.graphml" if slug == "merkez" else f"{slug}_drive.graphml")
 
-    if not graph_path.exists():
-        raise RuntimeError(f"{slug}: {graph_path.name} — Yerel yol ağı henüz hazırlanmadı. GitHub Actions veri kurulumunu çalıştırın. / Local road data not installed; run the data workflow.")
-
-    graph = ox.load_graphml(filepath=graph_path)
+    if graph_path.is_file():
+        graph = ox.load_graphml(filepath=graph_path)
+        graph.graph["rescue_data_source"] = f"Local GraphML: {graph_path.name}"
+    else:
+        ox.settings.use_cache = True
+        graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
+                                    simplify=True, retain_all=True)
+        graph.graph["rescue_data_source"] = "OpenStreetMap / Overpass (on demand)"
+    graph.graph["rescue_loaded_at"] = datetime.now().isoformat(timespec="seconds")
+    if not graph.is_directed() or graph.number_of_edges() == 0:
+        raise ValueError("Yönlü yol ağı boş veya geçersiz.")
     # Match the requested network radius even when a larger local graph is available.
     nodes = [n for n, d in graph.nodes(data=True) if haversine_m(center, (float(d['y']), float(d['x']))) <= dist_m]
     if not nodes:
@@ -1059,7 +1069,7 @@ def choose_analysis(key):
     st.session_state.rescue_analysis = key
 # Navigation is revealed only after a current analysis has completed.
 def guided_navigation():
-    with st.sidebar:
+    with st.container():
         st.markdown(ui("### Sonraki adım", "### Next step"))
         for key in ("route", "alternative", "v2", "report"):
             st.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
@@ -1218,7 +1228,7 @@ if not st.session_state.get("guided_started", False):
 if "route_rows" not in st.session_state:
     selected_analysis = "route"
     st.session_state["rescue_analysis"] = "route"
-else:
+elif selected_analysis != "route":
     guided_navigation()
 
 if selected_analysis == "route":
@@ -1226,17 +1236,6 @@ if selected_analysis == "route":
     support_metres, support_district = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
     st.info(ui(f"Takviye adayı: {support_district} · {support_metres/1000:.1f} km (kuş uçuşu). Yerel ekipler yetersiz kalırsa değerlendirilir.", f"Standby district: {support_district} · {support_metres/1000:.1f} km straight-line. Consider if local teams cannot reach."))
     st.caption(ui("Tatbikat bilgisi; ilçeler arası yol erişimi ve gerçek sevk doğrulanmadı.", "Exercise information; inter-district access and actual dispatch not verified."))
-
-    required_graph = Path(__file__).resolve().parent / "data" / f"{'isparta' if district_slug == 'merkez' else district_slug}_{'drive' if network_mode == 'Araç' else 'walk'}.graphml"
-    if not required_graph.is_file():
-        st.warning(ui(f"{district}: seçilen ulaşım türünün yol verisi henüz kurulmadı. Rota ve varış süresi hesaplanamaz.", f"{district}: road data for this mode is not installed. Route and ETA are unavailable."))
-        st.caption(ui("GitHub Actions veri kurulumu tamamlanınca sayfayı yenileyin.", "Refresh after the GitHub Actions data setup finishes."))
-        st.link_button("GitHub Actions", "https://github.com/tarzanoguz34-spec/isparta-rescue-ai/actions")
-        if st.button(ui("Konum seçimine dön", "Back to location selection"), key="missing_graph_back"):
-            st.session_state["guided_started"] = False
-            st.session_state.pop("route_failed_signature", None)
-            st.rerun()
-        st.stop()
 
     if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") != eta_signature:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
@@ -1381,8 +1380,8 @@ if selected_analysis == "route":
             elif haversine_m(point,incident)>15:
                 st.session_state["incident"]=point
                 st.rerun()
-        st.caption(ui("3 · Tahliye ve rapor için sol paneli aç.", "3 · Open the left panel for evacuation and reports."))
-        with st.sidebar.expander(ui("Ekipler ve rota ayrıntıları","Team and route details")):
+        st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
+        with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
             if name and "Baseline ETA" in valid.columns:
                 best = valid.iloc[0]
                 gain = max(0.0, float(best["Baseline ETA"]) - float(best["ETA (dk)"]))
@@ -1391,7 +1390,8 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
-            st.button(ui("Alternatif ulaşım","Alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
+        guided_navigation()
+        st.caption(ui("Rota hesabı tamamlandı. Haritadaki hareket model varış animasyonudur.", "Route calculation complete. Map motion is simulated arrival."))
 
 if selected_analysis == "report":
     df = pd.DataFrame(st.session_state.get("route_rows", []))
@@ -1418,9 +1418,9 @@ if selected_analysis == "report":
             )
 
             # Türkçe karakter destekli, PDF içine gömülen yazı tipleri.
-            font_dir = Path("/usr/share/fonts/truetype/dejavu")
-            pdfmetrics.registerFont(TTFont("RescueSans", str(font_dir / "DejaVuSans.ttf")))
-            pdfmetrics.registerFont(TTFont("RescueSansBold", str(font_dir / "DejaVuSans-Bold.ttf")))
+            from matplotlib import font_manager
+            pdfmetrics.registerFont(TTFont("RescueSans", font_manager.findfont("DejaVu Sans")))
+            pdfmetrics.registerFont(TTFont("RescueSansBold", font_manager.findfont(font_manager.FontProperties(family="DejaVu Sans", weight="bold"))))
             pdfmetrics.registerFontFamily("RescueSans", normal="RescueSans", bold="RescueSansBold", italic="RescueSans", boldItalic="RescueSansBold")
             styles = getSampleStyleSheet()
             for style in styles.byName.values():
@@ -1484,8 +1484,8 @@ if selected_analysis == "report":
                 ["Afet türü", Paragraph(tr(incident_type), styles["Normal"])],
                 ["Enlem", f"{incident[0]:.6f}"],
                 ["Boylam", f"{incident[1]:.6f}"],
-                ["En yakın mahalle", nearest_neighborhood(incident)[0]],
-                ["Merkeze uzaklık", neighborhood_distance_text(incident)],
+                ["İlçe", district],
+                ["İlçe merkezine uzaklık", f"{haversine_m(CENTER, incident):.0f} m (kuş uçuşu)"],
                 ["Konum doğruluğu", "Yaklaşık - kuş uçuşu"],
 
                 ["Rapor tarihi", datetime.now().strftime("%d.%m.%Y %H:%M")]
@@ -1508,6 +1508,21 @@ if selected_analysis == "report":
             ]))
 
             elements.append(info_table)
+            elements.append(Spacer(1, 8))
+            elements.append(Paragraph("VERİ KAYNAĞI VE GRAF MODELİ", styles["Heading2"]))
+            original = st.session_state.get("rescue_original_graph")
+            active = st.session_state.get("active_graph")
+            if original is not None and active is not None:
+                elements.append(Paragraph(escape(
+                    f"Kaynak: {original.graph.get('rescue_data_source', 'OpenStreetMap / GraphML')}; "
+                    f"yükleme: {original.graph.get('rescue_loaded_at', 'bilinmiyor')}. "
+                    f"Analiz yarıçapı: {network_dist} m. "
+                    f"Başlangıç grafı: {original.number_of_nodes()} düğüm, {original.number_of_edges()} yönlü kenar. "
+                    f"Açık graf: {active.number_of_nodes()} düğüm, {active.number_of_edges()} kenar. "
+                    f"Zayıf bağlantılı bileşen: {nx.number_weakly_connected_components(active)}. "
+                    "Dijkstra ile süre maliyeti en aza indirilir. Yol verisi OpenStreetMap katkıcılarına aittir. "
+                    "Yükleme tarihi veri üretim tarihi değildir. Ekip, afet etkisi ve trafik değerleri model varsayımlarıdır."
+                ), styles["Normal"]))
             elements.append(Spacer(1, 8))
 
             # EN YAKIN EKİP ÖZETİ
