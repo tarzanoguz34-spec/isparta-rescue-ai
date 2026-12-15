@@ -11,3 +11,4 @@ shapely>=2.0
 supabase>=2.0
 scikit-learn>=1.4
 reportlab
+pypdf>=5.0
