@@ -326,9 +326,16 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
         graph_path = data_dir / ("isparta_drive.graphml" if slug == "merkez" else f"{slug}_drive.graphml")
 
     if graph_path.is_file():
-        graph = ox.load_graphml(filepath=graph_path)
-        graph.graph["rescue_data_source"] = f"Local GraphML: {graph_path.name}"
+        try:
+            graph = ox.load_graphml(filepath=graph_path)
+            if not graph.is_directed() or not graph.number_of_edges():
+                raise ValueError("Invalid local graph")
+            graph.graph["rescue_data_source"] = f"Local GraphML: {graph_path.name}"
+        except (OSError, ValueError, TypeError, nx.NetworkXException):
+            graph = None
     else:
+        graph = None
+    if graph is None:
         ox.settings.use_cache = True
         graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
                                     simplify=True, retain_all=True)
@@ -1990,7 +1997,6 @@ if selected_analysis == "report":
                 writer.write(combined)
                 writer.close()
                 report_bytes = combined.getvalue()
-            st.session_state["v30_report"] = report_bytes
             st.success(tr("Profesyonel PDF raporu hazırlandı!"))
 
             st.download_button(
