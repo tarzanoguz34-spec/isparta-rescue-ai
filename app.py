@@ -1398,7 +1398,7 @@ if selected_analysis == "route":
             else:
                 st.warning(ui("Ulaşabilen ekip yok; alternatif analizler açık.", "No reachable team; alternative analyses available."))
         st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
-        state=st_folium(m,height=360,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
+        state=st_folium(m,height=480,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
         if state and state.get("last_clicked"):
             clicked=state["last_clicked"]
             point=(float(clicked["lat"]),float(clicked["lng"]))
@@ -1431,6 +1431,7 @@ if selected_analysis == "report":
     # PROFESYONEL PDF RAPORU
     st.subheader(tr("📄 Profesyonel Simülasyon Raporu"))
 
+    st.caption("Rapor, mevcut senaryoda hesaplanan sonuçları içerir. Tahliye analizi yapılmışsa haritalı tahliye raporu da eklenir.")
     if st.button(tr("PDF Raporunu Hazırla"), key="create_pdf"):
 
         if "route_rows" not in st.session_state:
@@ -1943,17 +1944,58 @@ if selected_analysis == "report":
 
             append_pdf_route_maps(elements, styles, st.session_state["active_graph"], incident, scenario_profile, teams, st.session_state.get("route_layers", []), st.session_state.get("simulated_closed_roads", []))
 
+            elements.append(PageBreak())
+            elements.append(Paragraph("EK ANALİZLER VE BİLİMSEL KAYNAKLAR", styles["Heading2"]))
+            closure = st.session_state.get("closure_result")
+            risk = st.session_state.get("risk_result")
+            for heading, result, keys in (
+                ("Tek yol kapanması", closure, ("team","normal","alternative","error")),
+                ("Risk ağırlıklı rota", risk, ("team","normal_m","risk_m","normal_risk","route_risk")),
+            ):
+                elements.append(Paragraph(heading, styles["Heading3"]))
+                if result:
+                    for k in keys:
+                        if k in result:
+                            elements.append(Paragraph(escape(f"{k}: {result[k]}"), styles["Normal"]))
+                else:
+                    elements.append(Paragraph("Bu senaryoda analiz çalıştırılmadı.", styles["Normal"]))
+            elements.append(Paragraph("Ekiplerin başlangıç koordinatları ve rota düğümleri", styles["Heading3"]))
+            for i, point in enumerate(teams):
+                elements.append(Paragraph(escape(f"{TEAM_NAMES[i]}: {point[0]:.6f}, {point[1]:.6f}"), styles["Normal"]))
+            for item in st.session_state.get("route_layers", []):
+                route = item["route"]
+                elements.append(Paragraph(escape(f"{item['label']} | Düğüm sayısı: {len(route)} | Başlangıç: {route[0]} | Hedef: {route[-1]}"), styles["Normal"]))
+            elements.append(Paragraph("Kaynakça", styles["Heading3"]))
+            for source in (
+                "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. DOI: 10.1007/BF01386390.",
+                "Boeing, G. (2017). OSMnx. DOI: 10.1016/j.compenvurbsys.2017.05.004.",
+                "OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+                "NetworkX — https://networkx.org/",
+            ):
+                elements.append(Paragraph(escape(source), styles["Normal"]))
+            elements.append(Paragraph("Proje ekibi: Oğuz Kağan Başaran, Mehmet Ali Çakmak | Işıkkent Anadolu İmam Hatip Lisesi.", styles["Normal"]))
             doc.build(
                 elements,
                 onFirstPage=add_page_number,
                 onLaterPages=add_page_number
             )
 
+            report_bytes = buffer.getvalue()
+            if st.session_state.get("v2_pdf"):
+                from pypdf import PdfWriter
+                writer = PdfWriter()
+                writer.append(BytesIO(report_bytes))
+                writer.append(BytesIO(st.session_state["v2_pdf"]))
+                combined = BytesIO()
+                writer.write(combined)
+                writer.close()
+                report_bytes = combined.getvalue()
+            st.session_state["v30_report"] = report_bytes
             st.success(tr("Profesyonel PDF raporu hazırlandı!"))
 
             st.download_button(
                 tr("⬇️ Profesyonel PDF Raporunu İndir"),
-                data=buffer.getvalue(),
+                data=report_bytes,
                 file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
                 mime="application/pdf"
             )
