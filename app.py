@@ -1,6 +1,7 @@
 from __future__ import annotations
 from datetime import datetime
 import math
+import time
 import random
 from typing import Any
 from xml.sax.saxutils import escape
@@ -289,6 +290,7 @@ if st.session_state.get("province_active") != district:
     for k in ("incident", "eta_signature", "rescue_current_signature", "route_rows", "route_layers", "active_graph", "rescue_original_graph", "alternative_result", "alternative_signature", "closure_result", "risk_result", "v2_pdf", "v2_html", "v2_areas", "v2_origins", "evac_signature", "rescue_animation_html", "dispatch_map", "simulated_closed_roads"):
         st.session_state.pop(k, None)
     st.session_state["guided_started"] = False
+    st.session_state.pop("dispatch_clock", None)
     st.session_state["province_active"] = district
     st.session_state["rescue_analysis"] = "route"
 st.sidebar.caption(ui("İlçe merkezi çevresinde yerel senaryo; ilçe sınırlarının tamamı veya ilçeler arası sevk değildir.", "Local scenario around district centre; not full district boundaries or inter-district dispatch."))
@@ -338,7 +340,10 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
     nodes = [n for n, d in graph.nodes(data=True) if haversine_m(center, (float(d['y']), float(d['x']))) <= dist_m]
     if not nodes:
         raise ValueError("Selected network area contains no nodes.")
-    return graph.subgraph(nodes).copy()
+    result = graph.subgraph(nodes).copy()
+    if result.number_of_edges() == 0:
+        raise ValueError("Seçilen yarıçapta yol bağlantısı yok.")
+    return result
 
 
 def load_graph(network_type, dist_m):
@@ -1080,6 +1085,7 @@ def guided_navigation():
             st.session_state["guided_started"] = False
             st.session_state["rescue_analysis"] = "route"
             st.session_state.pop("eta_signature", None)
+            st.session_state.pop("dispatch_clock", None)
             st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
@@ -1110,7 +1116,7 @@ def response_route(graph, start, target, mode, factor, incident, profile):
     return nx.shortest_path(graph,start,target,weight=weight)
 
 
-def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None):
+def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None, elapsed_seconds=0, show_status=True):
     from branca.element import MacroElement, Template
     import json
     G, route = layer["graph"], layer["route"]
@@ -1143,14 +1149,15 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_
       const p={{this.coords}}, t={{this.times}}, marker={{this.marker}}, map={{this.map}};
       const duration=t[t.length-1], start=performance.now(); let index=0;
       const status=L.control({position:'topright'});
-      let panel; status.onAdd=function(){ panel=L.DomUtil.create('div'); panel.style.cssText='background:#102431;color:white;padding:12px;border-radius:8px;font: bold 14px sans-serif'; return panel; }; status.addTo(map);
-      function tick(now){ const elapsed=Math.min(duration,(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
+      let panel; status.onAdd=function(){ panel=L.DomUtil.create('div'); panel.style.cssText='background:#102431;color:white;padding:12px;border-radius:8px;font: bold 14px sans-serif'; return panel; }; if ({{this.show_status}}) status.addTo(map);
+      function tick(now){ const elapsed=Math.min(duration,{{this.elapsed}}+(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
         const j=Math.min(index+1,p.length-1), f=j===index?0:Math.max(0,Math.min(1,(elapsed-t[index])/Math.max(.001,t[j]-t[index])));
         marker.setLatLng([p[index][0]+(p[j][0]-p[index][0])*f,p[index][1]+(p[j][1]-p[index][1])*f]);
-        panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+{{this.unit}};
+        if(panel) panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+{{this.unit}};
         if(elapsed<duration) requestAnimationFrame(tick);
       } requestAnimationFrame(tick);
     })(); {% endmacro %}""")
+    macro.elapsed=json.dumps(float(elapsed_seconds)); macro.show_status=json.dumps(bool(show_status))
     macro.coords=json.dumps(coords); macro.times=json.dumps(times); macro.marker=marker.get_name(); macro.map=m.get_name()
     macro.unit=json.dumps(ui(" dk", " min")); macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
     m.add_child(macro)
@@ -1189,6 +1196,7 @@ eta_signature = (
 if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
+    st.session_state.pop("dispatch_clock", None)
     st.session_state["rescue_current_signature"] = eta_signature
 
 if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 23:
@@ -1319,6 +1327,7 @@ if selected_analysis == "route":
                 st.session_state["rescue_original_graph"] = original_graph
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
+                st.session_state.pop("dispatch_clock", None)
                 st.session_state["route_model_version"] = 23
                 st.rerun()
 
@@ -1364,12 +1373,30 @@ if selected_analysis == "route":
             features=[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[lon,lat] for lat,lon in item["coords"]]},"properties":{}} for item in closed if len(item["coords"])>=2]
             if features:
                 folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
-        if name:
+        # All reachable teams follow their calculated graph routes at the same 20x model clock.
+        duration = float(valid["ETA (dk)"].max()) * 60 / 20 if name else 0.0
+        clock = st.session_state.setdefault("dispatch_clock", time.monotonic())
+        elapsed = max(0.0, time.monotonic() - clock)
+        for item in layers:
+            team_name = item["label"].split(" — ")[0]
             try:
-                layer=next(x for x in layers if x["label"].startswith(name+" —"))
-                dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,"#0d9488",map_obj=m)
+                dispatch_animation(item,incident,scenario_profile,network_mode,traffic_factor,
+                                   team_name,item["color"],map_obj=m,
+                                   elapsed_seconds=elapsed*20,show_status=(team_name==name))
             except Exception as exc:
                 st.warning(ui("Animasyon kullanılamıyor: ","Animation unavailable: ")+str(exc))
+        @st.fragment(run_every=1 if elapsed < duration else None)
+        def arrival_panel():
+            remaining = max(0.0, duration - (time.monotonic() - clock))
+            if remaining > 0:
+                st.progress(min(1.0, max(0.0, 1-remaining/max(duration,.001))),
+                            text=ui(f"Model varışına {remaining:.0f} saniye (20×)", f"Model arrival in {remaining:.0f} seconds (20×)"))
+            elif elapsed < duration:
+                st.rerun()
+            elif name:
+                st.success(ui("Ulaşabilen ekiplerin model varış süresi tamamlandı.", "Reachable teams completed modeled arrival time."))
+            else:
+                st.warning(ui("Ulaşabilen ekip yok; alternatif analizler açık.", "No reachable team; alternative analyses available."))
         st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
         state=st_folium(m,height=360,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
         if state and state.get("last_clicked"):
@@ -1380,6 +1407,9 @@ if selected_analysis == "route":
             elif haversine_m(point,incident)>15:
                 st.session_state["incident"]=point
                 st.rerun()
+        arrival_panel()
+        if elapsed < duration:
+            st.stop()
         st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
         with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
             if name and "Baseline ETA" in valid.columns:
@@ -1391,7 +1421,7 @@ if selected_analysis == "route":
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
         guided_navigation()
-        st.caption(ui("Rota hesabı tamamlandı. Haritadaki hareket model varış animasyonudur.", "Route calculation complete. Map motion is simulated arrival."))
+        st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
 if selected_analysis == "report":
     df = pd.DataFrame(st.session_state.get("route_rows", []))
@@ -1876,7 +1906,8 @@ if selected_analysis == "report":
             elements.append(Spacer(1, 10))
 
             # EĞİTİM UYARISI
-            warning_style = styles["Normal"]
+            from copy import deepcopy
+            warning_style = deepcopy(styles["Normal"])
             warning_style.textColor = red
 
             elements.append(Paragraph(
