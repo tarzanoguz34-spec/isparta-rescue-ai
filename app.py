@@ -336,10 +336,25 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
     else:
         graph = None
     if graph is None:
+        # Educational simulations only; the public API is not emergency infrastructure.
+        # Prefer a documented OSM provider that permits application queries.
+        from time import sleep
+        from requests.exceptions import ConnectionError, Timeout
+        from osmnx._errors import ResponseStatusCodeError
+
         ox.settings.use_cache = True
-        graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
-                                    simplify=True, retain_all=True)
-        graph.graph["rescue_data_source"] = "OpenStreetMap / Overpass (on demand)"
+        ox.settings.overpass_url = "https://overpass.private.coffee/api"
+        ox.settings.http_user_agent = "Isparta Rescue AI educational research (https://isparta-rescue-ai.streamlit.app/)"
+        for attempt in range(3):
+            try:
+                graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
+                                            simplify=True, retain_all=True)
+                break
+            except (ConnectionError, Timeout, ResponseStatusCodeError):
+                if attempt == 2:
+                    raise
+                sleep(5 * 2 ** attempt)
+        graph.graph["rescue_data_source"] = "OpenStreetMap / Overpass (private.coffee, on demand)"
     graph.graph["rescue_loaded_at"] = datetime.now().isoformat(timespec="seconds")
     if not graph.is_directed() or graph.number_of_edges() == 0:
         raise ValueError("Yönlü yol ağı boş veya geçersiz.")
