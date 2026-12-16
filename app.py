@@ -150,6 +150,34 @@ button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-left:1rem!important;padding-right:1rem!important;box-sizing:border-box;}
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p {overflow-wrap:anywhere;}
 [data-testid="stCaptionContainer"] p {color:#475569!important;}
+
+/* V31: mission-control visual hierarchy, accessible light workspace. */
+.stApp {background:#f1f5f9;}
+[data-testid="stHeader"] {background:#f1f5f9;}
+.block-container,[data-testid="stMainBlockContainer"] {max-width:1440px;padding:3.75rem clamp(1rem,3vw,3rem) 2rem;}
+[data-testid="stVerticalBlock"] {gap:1rem;}
+.st-key-rescue_nav {padding:20px 24px;border:1px solid #243c58;background:linear-gradient(110deg,#081827,#142f49);border-radius:16px;box-shadow:0 8px 24px #0f172a16;}
+.rescue-brand {font-size:clamp(1.35rem,3vw,2rem);letter-spacing:.055em;color:#f1f5f9;font-weight:800;}
+.mission-meta {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#cbd5e1;font-size:.8rem;letter-spacing:.04em;}
+.mission-meta strong {color:#67e8f9;}
+.mission-notice {border-left:3px solid #eab308;padding:9px 14px;background:#fff8e1;color:#713f12;border-radius:5px;font-size:.84rem;}
+.rescue-hero {background:linear-gradient(120deg,#0b1e33,#163b54);padding:clamp(20px,4vw,48px);border:1px solid #294a62;box-shadow:0 8px 24px #0f172a12;}
+.rescue-hero h1,.rescue-hero p {color:#f1f5f9;}
+.rescue-hero .rescue-kicker {color:#67e8f9;letter-spacing:.12em;}
+.rescue-feature,.credits-card,.verse-card,[data-testid="stMetric"],[data-testid="stExpander"] {border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 3px 12px #0f172a08;}
+.rescue-feature {min-height:145px;padding:20px;border-top:3px solid #0f766e;}
+.stButton button,.stDownloadButton button {border-radius:9px;font-weight:650;transition:box-shadow .15s,border-color .15s;}
+.stButton button:hover,.stDownloadButton button:hover {border-color:#0f766e;box-shadow:0 2px 8px #0f766e22;}
+[data-testid="stMetric"] {padding:18px;}
+[data-testid="stMetricValue"] {font-size:1.7rem;font-variant-numeric:tabular-nums;}
+.mobile-summary {padding:18px;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 3px 12px #0f172a08;flex-wrap:wrap;}
+.mobile-summary strong {font-variant-numeric:tabular-nums;}
+[data-testid="stDataFrame"] {border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;}
+iframe {border-radius:12px;}
+.stApp h1 {font-size:clamp(1.65rem,2.6vw,2.3rem);letter-spacing:-.025em;}
+.stApp h2 {font-size:1.45rem;letter-spacing:-.02em;}
+@media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:3.5rem .8rem 1rem;}.st-key-rescue_nav {padding:14px;}.mission-meta {font-size:.73rem;}.mobile-summary {padding:12px;}.rescue-feature {min-height:0;}}
+@media(prefers-reduced-motion:reduce){.stButton button,.stDownloadButton button {transition:none;}}
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -179,6 +207,9 @@ def render_school_logo_small():
 
 with st.container(key="rescue_nav"):
     st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-meta"><span>{ui("COĞRAFİ KARAR DESTEK SİSTEMİ", "GEOGRAPHIC DECISION SUPPORT")}</span><strong>{ui("V31 / ARAŞTIRMA PROTOTİPİ", "V31 / RESEARCH PROTOTYPE")}</strong></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-notice">{ui("Eğitim ve araştırma amaçlıdır · Gerçek acil durumda 112", "Education and research only · For real emergencies call 112")}</div>', unsafe_allow_html=True)
+
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -203,6 +234,13 @@ if page == "home":
 elif page == "method":
     st.title(ui("Sistem nasıl çalışır?","How does it work?"))
     st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
+    st.subheader(ui("Bilimsel değerlendirme", "Scientific evaluation"))
+    for col, (label, value) in zip(st.columns(3), [(ui("İlçe kapsamı", "District scope"), "13"), (ui("Hedef ağ kombinasyonu", "Target network combinations"), "26"), (ui("Rota yöntemi", "Routing method"), "Dijkstra")]):
+        col.metric(label, value)
+    st.caption(ui("Kapsam hedefleri test başarısı veya gerçek afet performansı değildir.", "Scope targets are not test results or real disaster performance."))
+    with st.expander(ui("Varsayımlar, veri ve sınırlılıklar", "Assumptions, data and limitations"), expanded=True):
+        st.write(ui("Yol topolojisi OpenStreetMap verisine dayanır. Düğüm ve kenarların bağlantıları ile ağırlıkları rota maliyetini belirler. Afet etkileri ve süreler model varsayımlarıdır; yol erişimi, bina yüksekliği ve gerçek müdahale süreleri sahada doğrulanmış değildir.", "Road topology is based on OpenStreetMap. Node and edge connectivity and weights determine route cost. Hazard effects and travel times are model assumptions; road access, building heights and actual response times are not field-validated."))
+        st.write(ui("Değerlendirmede aynı başlangıç ve hedef için mesafe, süre ve risk ağırlıklı maliyet karşılaştırılmalıdır. Ulaşılamayan hedefler ayrıca raporlanmalıdır.", "Evaluation should compare distance, time and risk-weighted cost for identical origins and destinations. Unreachable destinations should be reported separately."))
 elif page == "about":
     st.title(ui("Proje hakkında","About the project"))
     st.write(ui("Isparta Rescue AI, afet coğrafyası, ulaşım ağları ve mekânsal karar desteğini birleştiren eğitim amaçlı bir araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational research prototype combining disaster geography, transport networks and spatial decision support. Işıkkent AİHL."))
@@ -3303,4 +3341,4 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap contributors · Educational simulation"))
