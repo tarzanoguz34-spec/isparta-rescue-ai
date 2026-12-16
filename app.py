@@ -336,25 +336,43 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
     else:
         graph = None
     if graph is None:
-        # Educational simulations only; the public API is not emergency infrastructure.
-        # Prefer a documented OSM provider that permits application queries.
+        # Local GraphML is preferred. Never fabricate roads when a provider fails.
+        import os
         from time import sleep
-        from requests.exceptions import ConnectionError, Timeout
-        from osmnx._errors import ResponseStatusCodeError
+        from threading import Lock
+        from requests.exceptions import RequestException
+        from osmnx._errors import ResponseStatusCodeError, InsufficientResponseError
 
-        ox.settings.use_cache = True
-        ox.settings.overpass_url = "https://overpass.private.coffee/api"
-        ox.settings.http_user_agent = "Isparta Rescue AI educational research (https://isparta-rescue-ai.streamlit.app/)"
-        for attempt in range(3):
+        # OSMnx settings are process-global: serialize temporary changes.
+        # A shared resource lock also protects different Streamlit sessions.
+        try:
+            lock = ox.settings._rescue_download_lock
+        except AttributeError:
+            lock = ox.settings.__dict__.setdefault("_rescue_download_lock", Lock())
+        endpoint = os.environ.get("RESCUE_OVERPASS_URL", "https://overpass.private.coffee/api").rstrip("/")
+        with lock:
+            previous_url = ox.settings.overpass_url
+            previous_timeout = ox.settings.requests_timeout
+            previous_agent = ox.settings.http_user_agent
             try:
-                graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
-                                            simplify=True, retain_all=True)
-                break
-            except (ConnectionError, Timeout, ResponseStatusCodeError):
-                if attempt == 2:
-                    raise
-                sleep(5 * 2 ** attempt)
-        graph.graph["rescue_data_source"] = "OpenStreetMap / Overpass (private.coffee, on demand)"
+                ox.settings.overpass_url = endpoint
+                ox.settings.requests_timeout = 120
+                ox.settings.http_user_agent = "Isparta Rescue AI educational research (https://isparta-rescue-ai.streamlit.app/)"
+                ox.settings.use_cache = True
+                for attempt in range(3):
+                    try:
+                        graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
+                                                    simplify=True, retain_all=True)
+                        break
+                    except (RequestException, ResponseStatusCodeError, InsufficientResponseError):
+                        if attempt == 2:
+                            raise
+                        sleep(15 * 2 ** attempt)
+            finally:
+                ox.settings.overpass_url = previous_url
+                ox.settings.requests_timeout = previous_timeout
+                ox.settings.http_user_agent = previous_agent
+        graph.graph["rescue_data_source"] = f"OpenStreetMap / Overpass ({endpoint})"
     graph.graph["rescue_loaded_at"] = datetime.now().isoformat(timespec="seconds")
     if not graph.is_directed() or graph.number_of_edges() == 0:
         raise ValueError("Yönlü yol ağı boş veya geçersiz.")
