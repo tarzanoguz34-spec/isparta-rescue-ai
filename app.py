@@ -1137,6 +1137,31 @@ def guided_navigation():
             st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
+def access_diagnostics(original, active, incident, teams):
+    """Compare directed reachability before and after modeled closures."""
+    target = nearest_node(original, *incident)
+    before = nx.ancestors(original, target) | {target}
+    after = (nx.ancestors(active, target) | {target}) if target in active else set()
+    results = []
+    for i, team in enumerate(teams):
+        start = nearest_node(original, *team)
+        node = original.nodes[start]
+        snap = haversine_m(team, (float(node["y"]), float(node["x"])))
+        reason = ("Yol ağına uzak" if snap > 300 else
+                  "Temel ağda yönlü bağlantı yok" if start not in before else
+                  "Senaryo kapanmaları erişimi kesiyor" if start not in after else
+                  "Erişilebilir")
+        results.append({"Ekip": TEAM_NAMES[i], "Ağa uzaklık (m)": round(snap, 1),
+                        "Temel erişim": snap <= 300 and start in before,
+                        "Senaryo erişimi": snap <= 300 and start in after,
+                        "Tanı": reason})
+    return results
+
+def graph_summary(graph):
+    return {"Düğüm": graph.number_of_nodes(), "Yönlü kenar": graph.number_of_edges(),
+            "Zayıf bağlı bileşen": nx.number_weakly_connected_components(graph),
+            "Güçlü bağlı bileşen": nx.number_strongly_connected_components(graph)}
+
 def get_network(mode: str, dist: int):
     network_type = "drive" if mode == "Araç" else "walk"
     return load_graph(network_type, dist)
@@ -1411,6 +1436,15 @@ if selected_analysis == "route":
             st.button(ui("Alternatif erişimi incele", "Check alternative access"), on_click=choose_analysis, args=("alternative",), key="v23_no_access")
         elif len(valid) < len(teams):
             st.warning(ui(f"{len(teams)-len(valid)} ekip için bağlantı yok.", f"{len(teams)-len(valid)} teams have no connection."))
+        with st.expander(ui("Graf ve erişim tanısı", "Graph and access diagnostics")):
+            original = st.session_state["rescue_original_graph"]
+            active = st.session_state["active_graph"]
+            st.dataframe(pd.DataFrame([graph_summary(original), graph_summary(active)],
+                                      index=[ui("Temel ağ", "Baseline"), ui("Senaryo ağı", "Scenario")]))
+            st.dataframe(pd.DataFrame(access_diagnostics(original, active, incident, teams)),
+                         hide_index=True, use_container_width=True)
+            st.caption(ui("Yönlü erişim aynı hedef ve başlangıç düğümleriyle karşılaştırılır; 300 m sınırı korunur.",
+                          "Directed reachability uses identical target and start nodes; the 300 m limit is preserved."))
         layers=st.session_state.get("route_layers",[])
         m=build_map(incident,teams,radius_m=scenario_profile["radius"])
         folium.Circle(incident,radius=scenario_profile["radius"],color=scenario_profile["color"],fill=True,fill_opacity=.08).add_to(m)
@@ -1785,6 +1819,14 @@ if selected_analysis == "report":
                     network_mode
                 ]
             ]
+
+            for label, graph in [("Temel ağ", st.session_state["rescue_original_graph"]),
+                                 ("Senaryo ağı", st.session_state["active_graph"])]:
+                for metric, value in graph_summary(graph).items():
+                    disaster_data.append([f"{label}: {metric}", str(value)])
+            for item in access_diagnostics(st.session_state["rescue_original_graph"],
+                                           st.session_state["active_graph"], incident, teams):
+                disaster_data.append([item["Ekip"], item["Tanı"]])
 
             disaster_table = Table(
                 tr(disaster_data),
