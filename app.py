@@ -1502,6 +1502,46 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
+        # Optional real OSM facilities: never substitute invented locations.
+        with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities")):
+            st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
+                          "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
+            @st.cache_data(ttl=3600, show_spinner=False)
+            def nearby_facilities(lat, lon):
+                import urllib.request
+                import urllib.parse
+                import json
+                query = f'[out:json][timeout:20];nwr(around:2000,{lat},{lon})["amenity"~"^(hospital|clinic|fire_station|police)$"];out center;'
+                request = urllib.request.Request(
+                    "https://overpass-api.de/api/interpreter",
+                    data=urllib.parse.urlencode({"data": query}).encode(),
+                    headers={"User-Agent": "Isparta Rescue AI educational research"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    payload = json.load(response)
+                if "remark" in payload:
+                    raise ValueError("Incomplete Overpass response")
+                rows = []
+                for item in payload.get("elements", []):
+                    point = item.get("center", item)
+                    if "lat" not in point or "lon" not in point:
+                        continue
+                    tags = item.get("tags", {})
+                    p = (float(point["lat"]), float(point["lon"]))
+                    distance = haversine_m((lat, lon), p)
+                    if distance <= 2000:
+                        rows.append((distance, tags.get("name") or "", tags.get("amenity", ""), p, item["type"], item["id"]))
+                return sorted(rows)[:20]
+            if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
+                try:
+                    facilities = nearby_facilities(*incident)
+                    if not facilities:
+                        st.info(ui("Sorguda kayıt bulunamadı; tesis bulunmadığı anlamına gelmez.", "No records returned; this does not establish absence of facilities."))
+                    else:
+                        for distance, facility, kind, point, osm_type, osm_id in facilities:
+                            st.text(f"{facility or kind} · {kind} · {distance:.0f} m")
+                            st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
+                except Exception:
+                    st.warning(ui("OSM tesis sorgusu tamamlanamadı.", "OSM facility query unavailable."))
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
