@@ -737,6 +737,15 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     .leaflet-container {
         background: #e9efec !important;
     }
+    .leaflet-control-attribution {
+        background: rgba(255,255,255,.94) !important;
+        color: #152238 !important;
+        font-size: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+    .leaflet-control-attribution a { color: #174c79 !important; }
     .leaflet-control-scale-line {
         background: #152238 !important;
         color: white !important;
@@ -844,25 +853,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
         max_zoom=14
     )
 
-    m.get_root().html.add_child(Element(tr("""
-    <div style="
-        position:absolute;
-        bottom:12px;
-        right:10px;
-        z-index:9999;
-        background:#0B1526;
-        color:#CBD5E1;
-        padding:6px 10px;
-        font-size:11px;
-        border-radius:5px;
-    ">
-        ISPARTA RESCUE AI | Harita / Map |
-        <a href="https://www.openstreetmap.org/copyright"
-           style="color:#93C5FD">
-           OpenStreetMap contributors
-        </a>
-    </div>
-    """)))
+    # OSM tile layer supplies the native Leaflet attribution; do not overlay it.
 
     add_neighborhood_labels(m)
     return m
@@ -2573,7 +2564,16 @@ if selected_analysis == "coverage":
         .leaflet-container {
             background: #e9efec !important;
         }
-        .leaflet-control-scale-line {
+        .leaflet-control-attribution {
+        background: rgba(255,255,255,.94) !important;
+        color: #152238 !important;
+        font-size: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+    .leaflet-control-attribution a { color: #174c79 !important; }
+    .leaflet-control-scale-line {
             background: #152238 !important;
             color: white !important;
             border-color: #94A3B8 !important;
@@ -2581,25 +2581,7 @@ if selected_analysis == "coverage":
         </style>
         """)))
 
-        m.get_root().html.add_child(Element(tr("""
-        <div style="
-            position:absolute;
-            bottom:10px;
-            right:10px;
-            z-index:9999;
-            background:#0B1526;
-            color:#CBD5E1;
-            padding:5px 10px;
-            font-size:11px;
-            border-radius:5px;
-        ">
-            Harita / Map |
-            <a href="https://www.openstreetmap.org/copyright"
-               style="color:#93C5FD">
-               OpenStreetMap contributors
-            </a>
-        </div>
-        """)))
+        # OSM tile layer supplies the native Leaflet attribution; do not overlay it.
 
         areas = []
 
