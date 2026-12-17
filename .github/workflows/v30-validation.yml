@@ -1,0 +1,36 @@
+name: V30 graph and syntax validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [rescue-v30-interface-graph-report]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile app.py scripts/validate_v30.py
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        district: [merkez, aksu, atabey, egirdir, gelendost, gonen, keciborlu, senirkent, sutculer, sarkikaraagac, uluborlu, yalvac, yenisarbademli]
+        mode: [drive, walk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'osmnx>=2,<3' 'scikit-learn>=1.4'
+      - run: python scripts/validate_v30.py
+        env:
+          DISTRICT: ${{ matrix.district }}
+          MODE: ${{ matrix.mode }}

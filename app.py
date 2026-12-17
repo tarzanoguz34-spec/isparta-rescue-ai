@@ -1,6 +1,7 @@
 from __future__ import annotations
 from datetime import datetime
 import math
+import time
 import random
 from typing import Any
 from xml.sax.saxutils import escape
@@ -135,6 +136,9 @@ st.markdown("""
 button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;outline-offset:2px;}
 @media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
 
+[data-testid="stRadio"] label div,[data-testid="stCheckbox"] label div,[data-testid="stMetricLabel"] p,[data-testid="stExpander"] summary p {color:#172d35!important;}
+.stButton button:not([kind="primary"]) p,.stDownloadButton button p {color:#134e4a!important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#475569!important;}
 /* V29: explicit foreground/background pairs for native widgets. */
 [data-testid="stAlert"] {background:#e8f3f8!important;color:#173b50!important;border:1px solid #9dbdce!important;}
 [data-testid="stAlert"] [data-baseweb="notification"] {background:#e8f3f8!important;color:#173b50!important;}
@@ -286,6 +290,7 @@ if st.session_state.get("province_active") != district:
     for k in ("incident", "eta_signature", "rescue_current_signature", "route_rows", "route_layers", "active_graph", "rescue_original_graph", "alternative_result", "alternative_signature", "closure_result", "risk_result", "v2_pdf", "v2_html", "v2_areas", "v2_origins", "evac_signature", "rescue_animation_html", "dispatch_map", "simulated_closed_roads"):
         st.session_state.pop(k, None)
     st.session_state["guided_started"] = False
+    st.session_state.pop("dispatch_clock", None)
     st.session_state["province_active"] = district
     st.session_state["rescue_analysis"] = "route"
 st.sidebar.caption(ui("İlçe merkezi çevresinde yerel senaryo; ilçe sınırlarının tamamı veya ilçeler arası sevk değildir.", "Local scenario around district centre; not full district boundaries or inter-district dispatch."))
@@ -320,15 +325,65 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
     else:
         graph_path = data_dir / ("isparta_drive.graphml" if slug == "merkez" else f"{slug}_drive.graphml")
 
-    if not graph_path.exists():
-        raise RuntimeError(f"{slug}: {graph_path.name} — Yerel yol ağı henüz hazırlanmadı. GitHub Actions veri kurulumunu çalıştırın. / Local road data not installed; run the data workflow.")
+    if graph_path.is_file():
+        try:
+            graph = ox.load_graphml(filepath=graph_path)
+            if not graph.is_directed() or not graph.number_of_edges():
+                raise ValueError("Invalid local graph")
+            graph.graph["rescue_data_source"] = f"Local GraphML: {graph_path.name}"
+        except (OSError, ValueError, TypeError, nx.NetworkXException):
+            graph = None
+    else:
+        graph = None
+    if graph is None:
+        # Local GraphML is preferred. Never fabricate roads when a provider fails.
+        import os
+        from time import sleep
+        from threading import Lock
+        from requests.exceptions import RequestException
+        from osmnx._errors import ResponseStatusCodeError, InsufficientResponseError
 
-    graph = ox.load_graphml(filepath=graph_path)
+        # OSMnx settings are process-global: serialize temporary changes.
+        # A shared resource lock also protects different Streamlit sessions.
+        try:
+            lock = ox.settings._rescue_download_lock
+        except AttributeError:
+            lock = ox.settings.__dict__.setdefault("_rescue_download_lock", Lock())
+        endpoint = os.environ.get("RESCUE_OVERPASS_URL", "https://overpass.private.coffee/api").rstrip("/")
+        with lock:
+            previous_url = ox.settings.overpass_url
+            previous_timeout = ox.settings.requests_timeout
+            previous_agent = ox.settings.http_user_agent
+            try:
+                ox.settings.overpass_url = endpoint
+                ox.settings.requests_timeout = 120
+                ox.settings.http_user_agent = "Isparta Rescue AI educational research (https://isparta-rescue-ai.streamlit.app/)"
+                ox.settings.use_cache = True
+                for attempt in range(3):
+                    try:
+                        graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
+                                                    simplify=True, retain_all=True)
+                        break
+                    except (RequestException, ResponseStatusCodeError, InsufficientResponseError):
+                        if attempt == 2:
+                            raise
+                        sleep(15 * 2 ** attempt)
+            finally:
+                ox.settings.overpass_url = previous_url
+                ox.settings.requests_timeout = previous_timeout
+                ox.settings.http_user_agent = previous_agent
+        graph.graph["rescue_data_source"] = f"OpenStreetMap / Overpass ({endpoint})"
+    graph.graph["rescue_loaded_at"] = datetime.now().isoformat(timespec="seconds")
+    if not graph.is_directed() or graph.number_of_edges() == 0:
+        raise ValueError("Yönlü yol ağı boş veya geçersiz.")
     # Match the requested network radius even when a larger local graph is available.
     nodes = [n for n, d in graph.nodes(data=True) if haversine_m(center, (float(d['y']), float(d['x']))) <= dist_m]
     if not nodes:
         raise ValueError("Selected network area contains no nodes.")
-    return graph.subgraph(nodes).copy()
+    result = graph.subgraph(nodes).copy()
+    if result.number_of_edges() == 0:
+        raise ValueError("Seçilen yarıçapta yol bağlantısı yok.")
+    return result
 
 
 def load_graph(network_type, dist_m):
@@ -1059,7 +1114,7 @@ def choose_analysis(key):
     st.session_state.rescue_analysis = key
 # Navigation is revealed only after a current analysis has completed.
 def guided_navigation():
-    with st.sidebar:
+    with st.container():
         st.markdown(ui("### Sonraki adım", "### Next step"))
         for key in ("route", "alternative", "v2", "report"):
             st.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
@@ -1070,6 +1125,7 @@ def guided_navigation():
             st.session_state["guided_started"] = False
             st.session_state["rescue_analysis"] = "route"
             st.session_state.pop("eta_signature", None)
+            st.session_state.pop("dispatch_clock", None)
             st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
@@ -1100,7 +1156,7 @@ def response_route(graph, start, target, mode, factor, incident, profile):
     return nx.shortest_path(graph,start,target,weight=weight)
 
 
-def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None):
+def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None, elapsed_seconds=0, show_status=True):
     from branca.element import MacroElement, Template
     import json
     G, route = layer["graph"], layer["route"]
@@ -1133,14 +1189,15 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_
       const p={{this.coords}}, t={{this.times}}, marker={{this.marker}}, map={{this.map}};
       const duration=t[t.length-1], start=performance.now(); let index=0;
       const status=L.control({position:'topright'});
-      let panel; status.onAdd=function(){ panel=L.DomUtil.create('div'); panel.style.cssText='background:#102431;color:white;padding:12px;border-radius:8px;font: bold 14px sans-serif'; return panel; }; status.addTo(map);
-      function tick(now){ const elapsed=Math.min(duration,(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
+      let panel; status.onAdd=function(){ panel=L.DomUtil.create('div'); panel.style.cssText='background:#102431;color:white;padding:12px;border-radius:8px;font: bold 14px sans-serif'; return panel; }; if ({{this.show_status}}) status.addTo(map);
+      function tick(now){ const elapsed=Math.min(duration,{{this.elapsed}}+(now-start)/1000*20); while(index+1<t.length && t[index+1]<=elapsed) index++;
         const j=Math.min(index+1,p.length-1), f=j===index?0:Math.max(0,Math.min(1,(elapsed-t[index])/Math.max(.001,t[j]-t[index])));
         marker.setLatLng([p[index][0]+(p[j][0]-p[index][0])*f,p[index][1]+(p[j][1]-p[index][1])*f]);
-        panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+{{this.unit}};
+        if(panel) panel.textContent=(elapsed>=duration?{{this.arrived}}:{{this.moving}})+' · '+Math.max(0,(duration-elapsed)/60).toFixed(1)+{{this.unit}};
         if(elapsed<duration) requestAnimationFrame(tick);
       } requestAnimationFrame(tick);
     })(); {% endmacro %}""")
+    macro.elapsed=json.dumps(float(elapsed_seconds)); macro.show_status=json.dumps(bool(show_status))
     macro.coords=json.dumps(coords); macro.times=json.dumps(times); macro.marker=marker.get_name(); macro.map=m.get_name()
     macro.unit=json.dumps(ui(" dk", " min")); macro.arrived=json.dumps(ui("Yol ağı hedefinde", "At network destination")); macro.moving=json.dumps(ui("Ekip yolda", "Team en route"))
     m.add_child(macro)
@@ -1179,6 +1236,7 @@ eta_signature = (
 if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
+    st.session_state.pop("dispatch_clock", None)
     st.session_state["rescue_current_signature"] = eta_signature
 
 if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 23:
@@ -1218,7 +1276,7 @@ if not st.session_state.get("guided_started", False):
 if "route_rows" not in st.session_state:
     selected_analysis = "route"
     st.session_state["rescue_analysis"] = "route"
-else:
+elif selected_analysis != "route":
     guided_navigation()
 
 if selected_analysis == "route":
@@ -1226,17 +1284,6 @@ if selected_analysis == "route":
     support_metres, support_district = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
     st.info(ui(f"Takviye adayı: {support_district} · {support_metres/1000:.1f} km (kuş uçuşu). Yerel ekipler yetersiz kalırsa değerlendirilir.", f"Standby district: {support_district} · {support_metres/1000:.1f} km straight-line. Consider if local teams cannot reach."))
     st.caption(ui("Tatbikat bilgisi; ilçeler arası yol erişimi ve gerçek sevk doğrulanmadı.", "Exercise information; inter-district access and actual dispatch not verified."))
-
-    required_graph = Path(__file__).resolve().parent / "data" / f"{'isparta' if district_slug == 'merkez' else district_slug}_{'drive' if network_mode == 'Araç' else 'walk'}.graphml"
-    if not required_graph.is_file():
-        st.warning(ui(f"{district}: seçilen ulaşım türünün yol verisi henüz kurulmadı. Rota ve varış süresi hesaplanamaz.", f"{district}: road data for this mode is not installed. Route and ETA are unavailable."))
-        st.caption(ui("GitHub Actions veri kurulumu tamamlanınca sayfayı yenileyin.", "Refresh after the GitHub Actions data setup finishes."))
-        st.link_button("GitHub Actions", "https://github.com/tarzanoguz34-spec/isparta-rescue-ai/actions")
-        if st.button(ui("Konum seçimine dön", "Back to location selection"), key="missing_graph_back"):
-            st.session_state["guided_started"] = False
-            st.session_state.pop("route_failed_signature", None)
-            st.rerun()
-        st.stop()
 
     if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") != eta_signature:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
@@ -1320,6 +1367,7 @@ if selected_analysis == "route":
                 st.session_state["rescue_original_graph"] = original_graph
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
+                st.session_state.pop("dispatch_clock", None)
                 st.session_state["route_model_version"] = 23
                 st.rerun()
 
@@ -1365,14 +1413,32 @@ if selected_analysis == "route":
             features=[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[lon,lat] for lat,lon in item["coords"]]},"properties":{}} for item in closed if len(item["coords"])>=2]
             if features:
                 folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
-        if name:
+        # All reachable teams follow their calculated graph routes at the same 20x model clock.
+        duration = float(valid["ETA (dk)"].max()) * 60 / 20 if name else 0.0
+        clock = st.session_state.setdefault("dispatch_clock", time.monotonic())
+        elapsed = max(0.0, time.monotonic() - clock)
+        for item in layers:
+            team_name = item["label"].split(" — ")[0]
             try:
-                layer=next(x for x in layers if x["label"].startswith(name+" —"))
-                dispatch_animation(layer,incident,scenario_profile,network_mode,traffic_factor,name,"#0d9488",map_obj=m)
+                dispatch_animation(item,incident,scenario_profile,network_mode,traffic_factor,
+                                   team_name,item["color"],map_obj=m,
+                                   elapsed_seconds=elapsed*20,show_status=(team_name==name))
             except Exception as exc:
                 st.warning(ui("Animasyon kullanılamıyor: ","Animation unavailable: ")+str(exc))
+        @st.fragment(run_every=1 if elapsed < duration else None)
+        def arrival_panel():
+            remaining = max(0.0, duration - (time.monotonic() - clock))
+            if remaining > 0:
+                st.progress(min(1.0, max(0.0, 1-remaining/max(duration,.001))),
+                            text=ui(f"Model varışına {remaining:.0f} saniye (20×)", f"Model arrival in {remaining:.0f} seconds (20×)"))
+            elif elapsed < duration:
+                st.rerun()
+            elif name:
+                st.success(ui("Ulaşabilen ekiplerin model varış süresi tamamlandı.", "Reachable teams completed modeled arrival time."))
+            else:
+                st.warning(ui("Ulaşabilen ekip yok; alternatif analizler açık.", "No reachable team; alternative analyses available."))
         st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
-        state=st_folium(m,height=360,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
+        state=st_folium(m,height=480,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
         if state and state.get("last_clicked"):
             clicked=state["last_clicked"]
             point=(float(clicked["lat"]),float(clicked["lng"]))
@@ -1381,8 +1447,11 @@ if selected_analysis == "route":
             elif haversine_m(point,incident)>15:
                 st.session_state["incident"]=point
                 st.rerun()
-        st.caption(ui("3 · Tahliye ve rapor için sol paneli aç.", "3 · Open the left panel for evacuation and reports."))
-        with st.sidebar.expander(ui("Ekipler ve rota ayrıntıları","Team and route details")):
+        arrival_panel()
+        if elapsed < duration:
+            st.stop()
+        st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
+        with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
             if name and "Baseline ETA" in valid.columns:
                 best = valid.iloc[0]
                 gain = max(0.0, float(best["Baseline ETA"]) - float(best["ETA (dk)"]))
@@ -1391,7 +1460,8 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
-            st.button(ui("Alternatif ulaşım","Alternative transport"),on_click=choose_analysis,args=("alternative",),key="v21_alt")
+        guided_navigation()
+        st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
 if selected_analysis == "report":
     df = pd.DataFrame(st.session_state.get("route_rows", []))
@@ -1401,6 +1471,7 @@ if selected_analysis == "report":
     # PROFESYONEL PDF RAPORU
     st.subheader(tr("📄 Profesyonel Simülasyon Raporu"))
 
+    st.caption("Rapor, mevcut senaryoda hesaplanan sonuçları içerir. Tahliye analizi yapılmışsa haritalı tahliye raporu da eklenir.")
     if st.button(tr("PDF Raporunu Hazırla"), key="create_pdf"):
 
         if "route_rows" not in st.session_state:
@@ -1418,9 +1489,9 @@ if selected_analysis == "report":
             )
 
             # Türkçe karakter destekli, PDF içine gömülen yazı tipleri.
-            font_dir = Path("/usr/share/fonts/truetype/dejavu")
-            pdfmetrics.registerFont(TTFont("RescueSans", str(font_dir / "DejaVuSans.ttf")))
-            pdfmetrics.registerFont(TTFont("RescueSansBold", str(font_dir / "DejaVuSans-Bold.ttf")))
+            from matplotlib import font_manager
+            pdfmetrics.registerFont(TTFont("RescueSans", font_manager.findfont("DejaVu Sans")))
+            pdfmetrics.registerFont(TTFont("RescueSansBold", font_manager.findfont(font_manager.FontProperties(family="DejaVu Sans", weight="bold"))))
             pdfmetrics.registerFontFamily("RescueSans", normal="RescueSans", bold="RescueSansBold", italic="RescueSans", boldItalic="RescueSansBold")
             styles = getSampleStyleSheet()
             for style in styles.byName.values():
@@ -1484,8 +1555,8 @@ if selected_analysis == "report":
                 ["Afet türü", Paragraph(tr(incident_type), styles["Normal"])],
                 ["Enlem", f"{incident[0]:.6f}"],
                 ["Boylam", f"{incident[1]:.6f}"],
-                ["En yakın mahalle", nearest_neighborhood(incident)[0]],
-                ["Merkeze uzaklık", neighborhood_distance_text(incident)],
+                ["İlçe", district],
+                ["İlçe merkezine uzaklık", f"{haversine_m(CENTER, incident):.0f} m (kuş uçuşu)"],
                 ["Konum doğruluğu", "Yaklaşık - kuş uçuşu"],
 
                 ["Rapor tarihi", datetime.now().strftime("%d.%m.%Y %H:%M")]
@@ -1508,6 +1579,21 @@ if selected_analysis == "report":
             ]))
 
             elements.append(info_table)
+            elements.append(Spacer(1, 8))
+            elements.append(Paragraph("VERİ KAYNAĞI VE GRAF MODELİ", styles["Heading2"]))
+            original = st.session_state.get("rescue_original_graph")
+            active = st.session_state.get("active_graph")
+            if original is not None and active is not None:
+                elements.append(Paragraph(escape(
+                    f"Kaynak: {original.graph.get('rescue_data_source', 'OpenStreetMap / GraphML')}; "
+                    f"yükleme: {original.graph.get('rescue_loaded_at', 'bilinmiyor')}. "
+                    f"Analiz yarıçapı: {network_dist} m. "
+                    f"Başlangıç grafı: {original.number_of_nodes()} düğüm, {original.number_of_edges()} yönlü kenar. "
+                    f"Açık graf: {active.number_of_nodes()} düğüm, {active.number_of_edges()} kenar. "
+                    f"Zayıf bağlantılı bileşen: {nx.number_weakly_connected_components(active)}. "
+                    "Dijkstra ile süre maliyeti en aza indirilir. Yol verisi OpenStreetMap katkıcılarına aittir. "
+                    "Yükleme tarihi veri üretim tarihi değildir. Ekip, afet etkisi ve trafik değerleri model varsayımlarıdır."
+                ), styles["Normal"]))
             elements.append(Spacer(1, 8))
 
             # EN YAKIN EKİP ÖZETİ
@@ -1861,7 +1947,8 @@ if selected_analysis == "report":
             elements.append(Spacer(1, 10))
 
             # EĞİTİM UYARISI
-            warning_style = styles["Normal"]
+            from copy import deepcopy
+            warning_style = deepcopy(styles["Normal"])
             warning_style.textColor = red
 
             elements.append(Paragraph(
@@ -1897,17 +1984,57 @@ if selected_analysis == "report":
 
             append_pdf_route_maps(elements, styles, st.session_state["active_graph"], incident, scenario_profile, teams, st.session_state.get("route_layers", []), st.session_state.get("simulated_closed_roads", []))
 
+            elements.append(PageBreak())
+            elements.append(Paragraph("EK ANALİZLER VE BİLİMSEL KAYNAKLAR", styles["Heading2"]))
+            closure = st.session_state.get("closure_result")
+            risk = st.session_state.get("risk_result")
+            for heading, result, keys in (
+                ("Tek yol kapanması", closure, ("team","normal","alternative","error")),
+                ("Risk ağırlıklı rota", risk, ("team","normal_m","risk_m","normal_risk","route_risk")),
+            ):
+                elements.append(Paragraph(heading, styles["Heading3"]))
+                if result:
+                    for k in keys:
+                        if k in result:
+                            elements.append(Paragraph(escape(f"{k}: {result[k]}"), styles["Normal"]))
+                else:
+                    elements.append(Paragraph("Bu senaryoda analiz çalıştırılmadı.", styles["Normal"]))
+            elements.append(Paragraph("Ekiplerin başlangıç koordinatları ve rota düğümleri", styles["Heading3"]))
+            for i, point in enumerate(teams):
+                elements.append(Paragraph(escape(f"{TEAM_NAMES[i]}: {point[0]:.6f}, {point[1]:.6f}"), styles["Normal"]))
+            for item in st.session_state.get("route_layers", []):
+                route = item["route"]
+                elements.append(Paragraph(escape(f"{item['label']} | Düğüm sayısı: {len(route)} | Başlangıç: {route[0]} | Hedef: {route[-1]}"), styles["Normal"]))
+            elements.append(Paragraph("Kaynakça", styles["Heading3"]))
+            for source in (
+                "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. DOI: 10.1007/BF01386390.",
+                "Boeing, G. (2017). OSMnx. DOI: 10.1016/j.compenvurbsys.2017.05.004.",
+                "OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+                "NetworkX — https://networkx.org/",
+            ):
+                elements.append(Paragraph(escape(source), styles["Normal"]))
+            elements.append(Paragraph("Proje ekibi: Oğuz Kağan Başaran, Mehmet Ali Çakmak | Işıkkent Anadolu İmam Hatip Lisesi.", styles["Normal"]))
             doc.build(
                 elements,
                 onFirstPage=add_page_number,
                 onLaterPages=add_page_number
             )
 
+            report_bytes = buffer.getvalue()
+            if st.session_state.get("v2_pdf"):
+                from pypdf import PdfWriter
+                writer = PdfWriter()
+                writer.append(BytesIO(report_bytes))
+                writer.append(BytesIO(st.session_state["v2_pdf"]))
+                combined = BytesIO()
+                writer.write(combined)
+                writer.close()
+                report_bytes = combined.getvalue()
             st.success(tr("Profesyonel PDF raporu hazırlandı!"))
 
             st.download_button(
                 tr("⬇️ Profesyonel PDF Raporunu İndir"),
-                data=buffer.getvalue(),
+                data=report_bytes,
                 file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
                 mime="application/pdf"
             )

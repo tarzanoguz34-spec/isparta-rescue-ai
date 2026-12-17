@@ -1,30 +1,58 @@
 name: Isparta district road data
 on:
   workflow_dispatch:
+  push:
+    branches: [rescue-v30-interface-graph-report]
+    paths:
+      - '.github/workflows/district-roads.yml'
+      - 'scripts/build_district_graphs.py'
 permissions:
   contents: write
 concurrency:
-  group: district-road-data
+  group: district-road-data-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/rescue-v30-interface-graph-report'
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: rescue-v30-interface-graph-report
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: pip install 'osmnx>=2,<3'
-      - name: Build district graphs
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: pip install 'osmnx[pbf]>=2.2,<2.3' 'scikit-learn>=1.4'
+      - name: Download genuine OSM regional snapshot
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 15 --max-time 1200 https://download.geofabrik.de/europe/turkey-latest.osm.pbf -o "$RUNNER_TEMP/turkey.osm.pbf"
+          osmium fileinfo "$RUNNER_TEMP/turkey.osm.pbf"
+      - name: Build local district graphs
+        env:
+          RESCUE_OSM_PBF: ${{ runner.temp }}/turkey.osm.pbf
         run: python scripts/build_district_graphs.py
-      - name: Save completed graphs even if some downloads failed
+      - name: Save validated local graphs
         if: always()
         run: |
+          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f data/*.graphml
           if ! git diff --cached --quiet; then
-            git commit -m 'Build local district road networks'
-            git push
+            git commit -m 'Build local OSM district road networks from Geofabrik'
+            git push origin HEAD:refs/heads/rescue-v30-interface-graph-report
           fi
+      - name: Run unchanged V30 graph checks for every district and mode
+        run: |
+          set -euo pipefail
+          for district in merkez aksu atabey egirdir gelendost gonen keciborlu senirkent sutculer sarkikaraagac uluborlu yalvac yenisarbademli; do
+            for mode in drive walk; do
+              slug="$district"
+              if [ "$slug" = merkez ]; then slug=isparta; fi
+              test -s "data/${slug}_${mode}.graphml"
+              DISTRICT="$district" MODE="$mode" python scripts/validate_v30.py
+            done
+          done
