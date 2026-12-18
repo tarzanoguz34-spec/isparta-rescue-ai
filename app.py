@@ -100,7 +100,7 @@ st.markdown("""
 [data-testid="stExpander"] summary {color:#e3edf8;min-height:40px;}
 [data-testid="stCaptionContainer"] {color:#b5c7da;}
 .rescue-hero,.rescue-feature,.credits-card,.verse-card {background:#142337;border:1px solid #30465e;border-radius:12px;padding:16px;margin:8px 0;}
-.rescue-kicker,.credits-role,.rescue-status {color:#187a99;font-size:12px;font-weight:700;}
+.rescue-kicker,.credits-role,.rescue-status {color:#75d8ff;font-size:12px;font-weight:700;}
 .credits-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
 .verse-arabic,.verse-bismillah {text-align:center;font-size:24px;color:#a5e6ff;}
 .verse-source,.verse-translation {text-align:center;color:#b5c7da;}
@@ -109,17 +109,17 @@ st.markdown("""
 .st-key-mobile_tabs [data-testid="stColumn"],.st-key-mobile_scenario [data-testid="stColumn"] {min-width:0!important;flex:1 1 0!important;width:0!important;}
 .st-key-mobile_tabs button {padding:4px;font-size:13px;}
 .mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#142337;border:1px solid #30465e;border-radius:10px;padding:10px;color:#e3edf8;}
-.mobile-summary small {display:block;color:#b5c7da;font-size:11px;}.mobile-summary strong {font-size:19px;color:#187a99;}
+.mobile-summary small {display:block;color:#b5c7da;font-size:11px;}.mobile-summary strong {font-size:19px;color:#75d8ff;}
 @media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:3.5rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
 
 /* High contrast native Streamlit sidebar controls, including older versions. */
 [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"], [data-testid="stExpandSidebarButton"] {
  visibility:visible!important; opacity:1!important; color:#ffffff!important;
- background:#187a99!important; border-radius:10px!important; min-width:44px; min-height:44px;
+ background:#12627d!important; border-radius:10px!important; min-width:44px; min-height:44px;
 }
 [data-testid="stSidebarCollapsedControl"] button, [data-testid="collapsedControl"] button, [data-testid="stExpandSidebarButton"] button,
 [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapseButton"] {
- color:#ffffff!important; background:#187a99!important; border-radius:10px!important; min-width:44px; min-height:44px; opacity:1!important;
+ color:#ffffff!important; background:#12627d!important; border-radius:10px!important; min-width:44px; min-height:44px; opacity:1!important;
 }
 [data-testid="stSidebarCollapsedControl"] svg, [data-testid="collapsedControl"] svg, [data-testid="stExpandSidebarButton"] svg, [data-testid="stSidebarCollapseButton"] svg {color:#fff!important; fill:currentColor!important; opacity:1!important;}
 [data-testid="stSidebarCollapsedControl"] span, [data-testid="collapsedControl"] span, [data-testid="stExpandSidebarButton"] span, [data-testid="stSidebarCollapseButton"] span {color:#fff!important;}
@@ -133,7 +133,7 @@ st.markdown("""
 .stButton button[kind="primary"] p,.stButton button[kind="primary"] span {color:#fff!important;}
 [data-testid="stCaptionContainer"] p {color:#b5c7da!important;}
 [data-testid="stToolbar"] button {color:#b5c7da!important;}
-button:focus-visible,summary:focus-visible {outline:3px solid #187a99!important;outline-offset:2px;}
+button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;outline-offset:2px;}
 @media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
 
 [data-testid="stRadio"] label div,[data-testid="stCheckbox"] label div,[data-testid="stMetricLabel"] p,[data-testid="stExpander"] summary p {color:#e3edf8!important;}
