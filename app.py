@@ -1789,6 +1789,29 @@ if selected_analysis == "report":
                 elements.append(Spacer(1, 8))
 
 
+            # Export the same directed reachability diagnostics as the UI.
+            original_pdf = st.session_state.get("rescue_original_graph")
+            active_pdf = st.session_state.get("active_graph")
+            if original_pdf is not None and active_pdf is not None:
+                elements.append(Paragraph(ui("Graf ve erişim tanısı", "Graph and access diagnostics"), styles["Heading2"]))
+                for label, graph_pdf in ((ui("Temel ağ", "Baseline"), original_pdf),
+                                         (ui("Senaryo ağı", "Scenario"), active_pdf)):
+                    summary = graph_summary(graph_pdf)
+                    elements.append(Paragraph(
+                        f"{label}: " + "; ".join(f"{key}: {value}" for key, value in summary.items()),
+                        styles["Normal"]))
+                for row in access_diagnostics(original_pdf, active_pdf, incident, teams):
+                    elements.append(Paragraph(
+                        f"{row['Ekip']}: {row['Tanı']}; ağa uzaklık: {row['Ağa uzaklık (m)']} m; "
+                        f"temel erişim: {'evet' if row['Temel erişim'] else 'hayır'}; "
+                        f"senaryo erişimi: {'evet' if row['Senaryo erişimi'] else 'hayır'}",
+                        styles["Normal"]))
+                elements.append(Paragraph(
+                    ui("Yönlü ağ erişimi, aynı düğümler ve 300 m ekip bağlantı sınırı ile karşılaştırılır. Kaynak: OpenStreetMap katkıcıları.",
+                       "Directed reachability compares identical nodes and a 300 m team snapping limit. Source: OpenStreetMap contributors."),
+                    styles["Normal"]))
+                elements.append(Spacer(1, 8))
+
             # GELISMIS PDF ANALIZI
             from reportlab.platypus import PageBreak
 
