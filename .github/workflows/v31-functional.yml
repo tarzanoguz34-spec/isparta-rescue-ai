@@ -1,0 +1,22 @@
+name: V31 application regression
+on:
+  pull_request:
+    paths:
+      - 'app.py'
+      - '.streamlit/config.toml'
+      - 'scripts/validate_v31.py'
+      - '.github/workflows/v31-functional.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python scripts/validate_v31.py

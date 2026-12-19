@@ -35,7 +35,7 @@ from reportlab.platypus import (
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="ISPARTA RESCUE AI",
+    page_title="ISPARTA RESCUE AI · V31",
     page_icon="🚑",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -81,75 +81,105 @@ def ui(turkish, english_text):
 
 st.markdown("""
 <style>
-.stApp {background:#f7faf9;color:#172d35;color-scheme:light;}
-[data-testid="stHeader"] {background:#f7faf9;}
-[data-testid="stSidebar"] {background:#ffffff;}
+.stApp {background:#08111f;color:#e3edf8;color-scheme:dark;}
+[data-testid="stHeader"] {background:#08111f;}
+[data-testid="stSidebar"] {background:#142337;}
 [data-testid="stSidebarCollapsedControl"] {visibility:visible!important;}
-.block-container,[data-testid="stMainBlockContainer"] {max-width:1100px;padding: 3.5rem 1rem 1.5rem;}
-.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#172d35;}
+.block-container,[data-testid="stMainBlockContainer"] {max-width:1440px;padding: 3.5rem 1rem 1.5rem;}
+.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#e3edf8;}
 .stApp h1 {font-size:1.65rem;} .stApp h2 {font-size:1.25rem;} .stApp h3 {font-size:1.05rem;}
 [data-testid="stVerticalBlock"] {gap:.55rem;}
-.st-key-rescue_nav {background:#fff;border:1px solid #dce8e5;border-radius:12px;padding:8px;}
-.rescue-brand {font-size:19px;font-weight:800;color:#134e4a;}
-.stButton button,.stDownloadButton button {background:white;color:#134e4a;border:1px solid #b8d5ce;border-radius:9px;min-height:44px;}
+.st-key-rescue_nav {background:#142337;border:1px solid #30465e;border-radius:12px;padding:8px;}
+.rescue-brand {font-size:19px;font-weight:800;color:#a5e6ff;}
+.stButton button,.stDownloadButton button {background:#142337;color:#a5e6ff;border:1px solid #45647e;border-radius:9px;min-height:44px;}
 .stButton button[kind="primary"] {background:#087d70;color:white;}
-[data-baseweb="select"] > div,[data-baseweb="input"],[data-testid="stTextInput"] input {background:white;color:#172d35;border-color:#cbded9;}
-[data-testid="stMetric"] {background:white;border:1px solid #dce8e5;border-radius:10px;padding:8px;}
-[data-testid="stMetricValue"] {color:#0f766e;font-size:1.35rem;}
-[data-testid="stExpander"] {background:white;border:1px solid #dce8e5;border-radius:9px;}
-[data-testid="stExpander"] summary {color:#172d35;min-height:40px;}
-[data-testid="stCaptionContainer"] {color:#475569;}
-.rescue-hero,.rescue-feature,.credits-card,.verse-card {background:white;border:1px solid #dce8e5;border-radius:12px;padding:16px;margin:8px 0;}
-.rescue-kicker,.credits-role,.rescue-status {color:#0f766e;font-size:12px;font-weight:700;}
+[data-baseweb="select"] > div,[data-baseweb="input"],[data-testid="stTextInput"] input {background:#142337;color:#e3edf8;border-color:#30465e;}
+[data-testid="stMetric"] {background:#142337;border:1px solid #30465e;border-radius:10px;padding:8px;}
+[data-testid="stMetricValue"] {color:#75d8ff;font-size:1.35rem;}
+[data-testid="stExpander"] {background:#142337;border:1px solid #30465e;border-radius:9px;}
+[data-testid="stExpander"] summary {color:#e3edf8;min-height:40px;}
+[data-testid="stCaptionContainer"] {color:#b5c7da;}
+.rescue-hero,.rescue-feature,.credits-card,.verse-card {background:#142337;border:1px solid #30465e;border-radius:12px;padding:16px;margin:8px 0;}
+.rescue-kicker,.credits-role,.rescue-status {color:#75d8ff;font-size:12px;font-weight:700;}
 .credits-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
-.verse-arabic,.verse-bismillah {text-align:center;font-size:24px;color:#134e4a;}
-.verse-source,.verse-translation {text-align:center;color:#475569;}
+.verse-arabic,.verse-bismillah {text-align:center;font-size:24px;color:#a5e6ff;}
+.verse-source,.verse-translation {text-align:center;color:#b5c7da;}
 .nav-logo-card img {width:42px;}
 .st-key-mobile_tabs [data-testid="stHorizontalBlock"],.st-key-mobile_scenario [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:6px;}
 .st-key-mobile_tabs [data-testid="stColumn"],.st-key-mobile_scenario [data-testid="stColumn"] {min-width:0!important;flex:1 1 0!important;width:0!important;}
 .st-key-mobile_tabs button {padding:4px;font-size:13px;}
-.mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dce8e5;border-radius:10px;padding:10px;color:#172d35;}
-.mobile-summary small {display:block;color:#475569;font-size:11px;}.mobile-summary strong {font-size:19px;color:#0f766e;}
+.mobile-summary {display:flex;justify-content:space-between;gap:8px;background:#142337;border:1px solid #30465e;border-radius:10px;padding:10px;color:#e3edf8;}
+.mobile-summary small {display:block;color:#b5c7da;font-size:11px;}.mobile-summary strong {font-size:19px;color:#75d8ff;}
 @media(max-width:700px){.block-container,[data-testid="stMainBlockContainer"] {padding:3.5rem .65rem 1rem;}.stApp p,.stApp label {font-size:14px;}.st-key-rescue_nav {padding:5px;}}
 
 /* High contrast native Streamlit sidebar controls, including older versions. */
 [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"], [data-testid="stExpandSidebarButton"] {
  visibility:visible!important; opacity:1!important; color:#ffffff!important;
- background:#0f766e!important; border-radius:10px!important; min-width:44px; min-height:44px;
+ background:#12627d!important; border-radius:10px!important; min-width:44px; min-height:44px;
 }
 [data-testid="stSidebarCollapsedControl"] button, [data-testid="collapsedControl"] button, [data-testid="stExpandSidebarButton"] button,
 [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapseButton"] {
- color:#ffffff!important; background:#0f766e!important; border-radius:10px!important; min-width:44px; min-height:44px; opacity:1!important;
+ color:#ffffff!important; background:#12627d!important; border-radius:10px!important; min-width:44px; min-height:44px; opacity:1!important;
 }
 [data-testid="stSidebarCollapsedControl"] svg, [data-testid="collapsedControl"] svg, [data-testid="stExpandSidebarButton"] svg, [data-testid="stSidebarCollapseButton"] svg {color:#fff!important; fill:currentColor!important; opacity:1!important;}
 [data-testid="stSidebarCollapsedControl"] span, [data-testid="collapsedControl"] span, [data-testid="stExpandSidebarButton"] span, [data-testid="stSidebarCollapseButton"] span {color:#fff!important;}
-[data-testid="stSidebar"] {color:#172d35!important; border-right:1px solid #cbded9;}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] label, [data-testid="stWidgetLabel"] p {color:#172d35!important;}
-[data-baseweb="select"] [role="combobox"], [data-baseweb="select"] span, [data-baseweb="select"] svg, [data-baseweb="input"] input {color:#172d35!important;}
-[data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"] {background:#fff!important;color:#172d35!important;}
-[role="option"] {background:#fff!important;color:#172d35!important;}
-[role="option"]:hover,[role="option"][aria-selected="true"] {background:#d5efea!important;color:#134e4a!important;}
-[data-testid="stExpander"] summary svg,[data-testid="stExpander"] summary span {color:#134e4a!important;}
+[data-testid="stSidebar"] {color:#e3edf8!important; border-right:1px solid #30465e;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] label, [data-testid="stWidgetLabel"] p {color:#e3edf8!important;}
+[data-baseweb="select"] [role="combobox"], [data-baseweb="select"] span, [data-baseweb="select"] svg, [data-baseweb="input"] input {color:#e3edf8!important;}
+[data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"] {background:#142337!important;color:#e3edf8!important;}
+[role="option"] {background:#142337!important;color:#e3edf8!important;}
+[role="option"]:hover,[role="option"][aria-selected="true"] {background:#25465e!important;color:#a5e6ff!important;}
+[data-testid="stExpander"] summary svg,[data-testid="stExpander"] summary span {color:#a5e6ff!important;}
 .stButton button[kind="primary"] p,.stButton button[kind="primary"] span {color:#fff!important;}
-[data-testid="stCaptionContainer"] p {color:#475569!important;}
-[data-testid="stToolbar"] button {color:#334155!important;}
-button:focus-visible,summary:focus-visible {outline:3px solid #0f766e!important;outline-offset:2px;}
+[data-testid="stCaptionContainer"] p {color:#b5c7da!important;}
+[data-testid="stToolbar"] button {color:#b5c7da!important;}
+button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;outline-offset:2px;}
 @media(max-width:700px){[data-testid="stSidebar"] {max-width:90vw!important;} [data-testid="stSidebar"] button {min-height:44px;} }
 
-[data-testid="stRadio"] label div,[data-testid="stCheckbox"] label div,[data-testid="stMetricLabel"] p,[data-testid="stExpander"] summary p {color:#172d35!important;}
-.stButton button:not([kind="primary"]) p,.stDownloadButton button p {color:#134e4a!important;}
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#475569!important;}
+[data-testid="stRadio"] label div,[data-testid="stCheckbox"] label div,[data-testid="stMetricLabel"] p,[data-testid="stExpander"] summary p {color:#e3edf8!important;}
+.stButton button:not([kind="primary"]) p,.stDownloadButton button p {color:#a5e6ff!important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#b5c7da!important;}
 /* V29: explicit foreground/background pairs for native widgets. */
 [data-testid="stAlert"] {background:#e8f3f8!important;color:#173b50!important;border:1px solid #9dbdce!important;}
 [data-testid="stAlert"] [data-baseweb="notification"] {background:#e8f3f8!important;color:#173b50!important;}
 [data-testid="stAlert"] p,[data-testid="stAlert"] span,[data-testid="stAlert"] svg,[data-testid="stAlert"] li {color:#173b50!important;}
 [data-testid="stAlert"] [kind="warning"] {background:#fff3d6!important;color:#573b08!important;}
 [data-testid="stAlert"] [kind="error"] {background:#ffe7e7!important;color:#781d1d!important;}
-[data-baseweb="select"] > div,[data-baseweb="select"] [role="combobox"], [data-baseweb="input"] > div {background:#fff!important;color:#172d35!important;}
+[data-baseweb="select"] > div,[data-baseweb="select"] [role="combobox"], [data-baseweb="input"] > div {background:#142337!important;color:#e3edf8!important;}
 [data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-left:0!important;padding-right:0!important;}
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-left:1rem!important;padding-right:1rem!important;box-sizing:border-box;}
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p {overflow-wrap:anywhere;}
-[data-testid="stCaptionContainer"] p {color:#475569!important;}
+[data-testid="stCaptionContainer"] p {color:#b5c7da!important;}
+
+/* Mission control: dark native theme plus responsive operations panels. */
+:root { --rescue-cyan:#75d8ff; --rescue-panel:#101f30; }
+.rescue-brand {font-weight:800;letter-spacing:.055em;}
+.mission-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.mission-version {color:#75d8ff; font:600 12px ui-monospace,monospace;letter-spacing:.12em;}
+.mission-sub {color:#b5c7da;font-size:12px;margin-top:4px;}
+.stApp [data-testid="stMetric"],.mobile-summary {border-radius:8px;border-top:2px solid #75d8ff;}
+.mobile-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.mobile-summary > div {min-width:0;overflow-wrap:anywhere;}
+.mobile-summary strong {display:block;font-variant-numeric:tabular-nums;}
+.st-key-rescue_nav {border-left:3px solid #75d8ff;background:linear-gradient(120deg,#142a42,#101f30);}
+.stApp a:not([role="button"]) {color:#75d8ff;}
+@media(max-width:700px){.mobile-summary {grid-template-columns:repeat(2,minmax(0,1fr));}.mobile-summary > div:first-child{grid-column:1/-1;}.mission-header{gap:4px;}}
+
+.stApp {background:radial-gradient(ellipse at top,#142a42 0,#08111f 55%);}
+.stApp h1,.stApp h2,.stApp h3,.rescue-brand {overflow-wrap:anywhere;white-space:normal;line-height:1.25;max-width:100%;}
+.rescue-brand {font-size:clamp(13px,3.6vw,19px);}
+.rescue-hero {border-left:3px solid #75d8ff;}
+[data-testid="stMetricValue"] {color:#75d8ff;}
+[data-testid="stAlert"] p,[data-testid="stAlert"] span {color:#173b50!important;}
+[data-testid="stAlert"] [kind="warning"] p {color:#573b08!important;}
+[data-testid="stAlert"] [kind="error"] p {color:#781d1d!important;}
+.st-key-rescue_nav [data-testid="stColumn"] {min-width:0;}
+@media(max-width:700px){
+.stApp h1 {font-size:clamp(1.15rem,5vw,1.65rem);}
+.mobile-summary {flex-wrap:wrap;}
+.st-key-rescue_nav button,.st-key-mobile_tabs button {white-space:normal;overflow-wrap:anywhere;min-width:0;}
+.rescue-hero,.rescue-feature,.credits-card,.verse-card {padding:12px;}
+}
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
@@ -178,7 +208,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V31</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -428,6 +458,27 @@ def team_points(radius_km: float) -> list[tuple[float, float]]:
         (CENTER[0] + dy * lat_scale / 0.012, CENTER[1] + dx * lon_scale / 0.014)
         for dy, dx in TEAM_OFFSETS
     ]
+
+
+def road_team_points(graph, desired):
+    """Explicit alternative simulation: distinct existing road nodes, not invented roads or actual stations."""
+    available = set(graph.nodes)
+    result = []
+    for point in desired:
+        if not available:
+            raise ValueError("Dört farklı ekip düğümü için yeterli yol düğümü yok.")
+        node = min(available, key=lambda n: (haversine_m(point, (float(graph.nodes[n]["y"]), float(graph.nodes[n]["x"]))), str(n)))
+        available.remove(node)
+        result.append((float(graph.nodes[node]["y"]), float(graph.nodes[node]["x"])))
+    return result
+
+
+def checked_node(graph, point, limit=300):
+    node = nearest_node(graph, *point)
+    data = graph.nodes[node]
+    if haversine_m(point, (float(data["y"]), float(data["x"]))) > limit:
+        raise nx.NetworkXNoPath("Location is outside the 300 m network access limit")
+    return node
 
 
 def add_route_layer(m: folium.Map, graph: nx.MultiDiGraph, route: list,
@@ -702,6 +753,20 @@ def add_neighborhood_labels(m):
     DynamicLabels(layer).add_to(m)
 
 
+def style_mission_map(m):
+    """Darken only the existing OSM basemap tiles; retain labels, markers and attribution."""
+    from branca.element import Element
+    m.get_root().header.add_child(Element("""
+    <style>
+    .leaflet-container {background:#142337!important;}
+    .leaflet-tile-pane {filter:invert(.90) hue-rotate(180deg) saturate(.65) brightness(.90);}
+    .leaflet-control-attribution {background:rgba(255,255,255,.94)!important;color:#152238!important;font-size:10px;white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+    .leaflet-control-attribution a {color:#174c79!important;}
+    </style>
+    """))
+    return m
+
+
 def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     from branca.element import Element
 
@@ -715,11 +780,21 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
         max_zoom=18
     )
 
+    style_mission_map(m)
     m.get_root().header.add_child(Element(tr("""
     <style>
     .leaflet-container {
-        background: #e9efec !important;
+        background: #142337 !important;
     }
+    .leaflet-control-attribution {
+        background: rgba(255,255,255,.94) !important;
+        color: #152238 !important;
+        font-size: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+    .leaflet-control-attribution a { color: #174c79 !important; }
     .leaflet-control-scale-line {
         background: #152238 !important;
         color: white !important;
@@ -827,25 +902,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
         max_zoom=14
     )
 
-    m.get_root().html.add_child(Element(tr("""
-    <div style="
-        position:absolute;
-        bottom:12px;
-        right:10px;
-        z-index:9999;
-        background:#0B1526;
-        color:#CBD5E1;
-        padding:6px 10px;
-        font-size:11px;
-        border-radius:5px;
-    ">
-        ISPARTA RESCUE AI | Harita / Map |
-        <a href="https://www.openstreetmap.org/copyright"
-           style="color:#93C5FD">
-           OpenStreetMap contributors
-        </a>
-    </div>
-    """)))
+    # OSM tile layer supplies the native Leaflet attribution; do not overlay it.
 
     add_neighborhood_labels(m)
     return m
@@ -858,6 +915,8 @@ with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     network_dist = st.select_slider(tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
                                     format_func=lambda x: f"{x/1000:.0f} km", key="i18n_widget_664")
     network_mode = st.radio(tr("Ulaşım ağı"), ["Araç", "Yaya"], horizontal=True, key="i18n_widget_666", format_func=tr)
+    placement = st.radio(ui("Varsayımsal ekip yerleşimi", "Hypothetical team placement"),
+                         ["offset", "road"], format_func=lambda x: ui("Sabit örnek konumlar", "Fixed sample locations") if x == "offset" else ui("Gerçek yol düğümlerinde örnek konumlar", "Sample locations on real road nodes"), key="v31_placement")
     st.caption(tr("Haritaya tıklayarak afet noktasını değiştirebilirsin."))
     if st.button(tr("Varsayılan afet noktasına dön"), use_container_width=True):
         st.session_state["incident"] = CENTER
@@ -866,6 +925,16 @@ with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
         st.rerun()
 
 teams = team_points(radius)
+if placement == "road" and st.session_state.get("guided_started", False):
+    try:
+        with st.spinner(ui("Örnek ekip yerleşimi için gerçek yol ağı yükleniyor…", "Loading real road network for hypothetical team placement…")):
+            teams = road_team_points(load_graph("drive" if network_mode == "Araç" else "walk", network_dist), teams)
+    except Exception as exc:
+        st.error(ui("Yol düğümü yerleşimi oluşturulamadı; sahte yol kullanılmadı.", "Road-based placement could not be created; no synthetic roads were used."))
+        st.caption(str(exc))
+        st.stop()
+    st.info(ui("Ekipler mevcut yol düğümlerine yerleştirilen varsayımsal birimlerdir; gerçek istasyon konumları değildir.",
+               "Teams are hypothetical units placed at existing road nodes, not actual station locations."))
 if "incident" not in st.session_state:
     st.session_state["incident"] = (CENTER[0] + 0.003, CENTER[1] + 0.002)
 incident = st.session_state["incident"]
@@ -1129,6 +1198,39 @@ def guided_navigation():
             st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
+def access_diagnostics(original, active, incident, teams):
+    """Compare directed reachability before and after modeled closures."""
+    target = nearest_node(original, *incident)
+    before = nx.ancestors(original, target) | {target}
+    after = (nx.ancestors(active, target) | {target}) if target in active else set()
+    results = []
+    for i, team in enumerate(teams):
+        start = nearest_node(original, *team)
+        node = original.nodes[start]
+        snap = haversine_m(team, (float(node["y"]), float(node["x"])))
+        reason = ("Yol ağına uzak" if snap > 300 else
+                  "Temel ağda yönlü bağlantı yok" if start not in before else
+                  "Senaryo kapanmaları erişimi kesiyor" if start not in after else
+                  "Erişilebilir")
+        results.append({"Ekip": TEAM_NAMES[i], "Ağa uzaklık (m)": round(snap, 1),
+                        "Temel erişim": snap <= 300 and start in before,
+                        "Senaryo erişimi": snap <= 300 and start in after,
+                        "Tanı": reason})
+    return results
+
+def graph_summary(graph):
+    return {"Düğüm": graph.number_of_nodes(), "Yönlü kenar": graph.number_of_edges(),
+            "Zayıf bağlı bileşen": nx.number_weakly_connected_components(graph),
+            "Güçlü bağlı bileşen": nx.number_strongly_connected_components(graph)}
+
+def reinforcement_route(graph, origin, destination, profile, severity, apply_closures):
+    start = checked_node(graph, origin)
+    target = checked_node(graph, destination)
+    active, closed = simulate_road_closures(graph, destination, profile, severity) if apply_closures else (graph, [])
+    route = response_route(active, start, target, "Araç", traffic_factor, destination, profile)
+    return active, route, closed
+
+
 def get_network(mode: str, dist: int):
     network_type = "drive" if mode == "Araç" else "walk"
     return load_graph(network_type, dist)
@@ -1237,6 +1339,8 @@ if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
     st.session_state.pop("dispatch_clock", None)
+    for key in ("v31_report", "v31_support_result", "v31_facility_result"):
+        st.session_state.pop(key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
 if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 23:
@@ -1259,7 +1363,7 @@ if not st.session_state.get("guided_started", False):
     st.session_state["rescue_analysis"] = "route"
     st.markdown(ui("**1 · Afet noktasını seç**", "**1 · Select incident location**"))
     st.caption(ui(f"{district} · {scenario_type} · Ayarlar sol üstteki panelde.", f"{district} · {tr(scenario_type)} · Settings in the upper-left panel."))
-    preview = folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True)
+    preview = style_mission_map(folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True))
     state = st_folium(preview, height=380, use_container_width=True, returned_objects=["last_clicked"], key="guided_pick_"+district_slug)
     if state and state.get("last_clicked"):
         clicked = state["last_clicked"]
@@ -1403,6 +1507,20 @@ if selected_analysis == "route":
             st.button(ui("Alternatif erişimi incele", "Check alternative access"), on_click=choose_analysis, args=("alternative",), key="v23_no_access")
         elif len(valid) < len(teams):
             st.warning(ui(f"{len(teams)-len(valid)} ekip için bağlantı yok.", f"{len(teams)-len(valid)} teams have no connection."))
+        if len(valid) < len(teams) and placement == "offset":
+            st.caption(ui("Sabit örnek ekipler yol ağından uzakta kalabilir. Yeni bir senaryo için gerçek yol düğümlerinde örnek yerleşim seçebilirsiniz; mevcut sonuç değiştirilmez.",
+                          "Fixed sample teams may be too far from roads. Choose a new road-node placement scenario; the current result is not altered."))
+            st.button(ui("Yol düğümlerinde yeni ekip senaryosu", "New road-node team scenario"),
+                      key="v31_road_teams", on_click=lambda: st.session_state.update(v31_placement="road"))
+        with st.expander(ui("Graf ve erişim tanısı", "Graph and access diagnostics")):
+            original = st.session_state["rescue_original_graph"]
+            active = st.session_state["active_graph"]
+            st.dataframe(pd.DataFrame([graph_summary(original), graph_summary(active)],
+                                      index=[ui("Temel ağ", "Baseline"), ui("Senaryo ağı", "Scenario")]))
+            st.dataframe(pd.DataFrame(access_diagnostics(original, active, incident, teams)),
+                         hide_index=True, use_container_width=True)
+            st.caption(ui("Yönlü erişim aynı hedef ve başlangıç düğümleriyle karşılaştırılır; 300 m sınırı korunur.",
+                          "Directed reachability uses identical target and start nodes; the 300 m limit is preserved."))
         layers=st.session_state.get("route_layers",[])
         m=build_map(incident,teams,radius_m=scenario_profile["radius"])
         folium.Circle(incident,radius=scenario_profile["radius"],color=scenario_profile["color"],fill=True,fill_opacity=.08).add_to(m)
@@ -1460,6 +1578,91 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
+        with st.expander(ui("Takviye navigasyonu (ilçeler arası)", "Reinforcement navigation (inter-district)")):
+            st.caption(ui("En yakın ilçe merkezi varsayımsal başlangıçtır; gerçek ekip konumu değildir. İki konumu kapsayan OSM araç ağı isteğe bağlı yüklenir.",
+                          "The nearest district centre is a hypothetical origin, not an actual team position. An OSM driving network covering both endpoints is loaded on request."))
+            _, support_lat, support_lon = DISTRICTS[support_district]
+            support_origin = (support_lat, support_lon)
+            support_signature = (eta_signature, support_district)
+            if st.button(ui("Takviye rotasını hesapla", "Calculate reinforcement route"), key="v31_support"):
+                st.session_state.pop("v31_report", None)
+                st.session_state.pop("v31_support_result", None)
+                try:
+                    midpoint = ((incident[0]+support_lat)/2, (incident[1]+support_lon)/2)
+                    support_radius = math.ceil(support_metres/2+5000)
+                    if support_radius > 25000:
+                        raise ValueError(ui("Bu isteğe bağlı araştırma ağı için 25 km yarıçap sınırı aşıldı.", "The 25 km radius limit for this optional research network was exceeded."))
+                    with st.spinner(ui("Gerçek ilçeler arası yol ağı sorgulanıyor…", "Querying real inter-district road network…")):
+                        sg = _load_graph("drive", support_radius, "reinforcement_"+district_slug+"_"+DISTRICTS[support_district][0], midpoint)
+                        active, route, excluded = reinforcement_route(sg, support_origin, incident, scenario_profile, scenario_severity, auto_closures)
+                        km = route_length(active, route)/1000
+                        eta = estimate_eta(active, route, "Araç", traffic_factor, incident, scenario_profile)
+                        coords = route_coords(active, route)
+                        st.session_state["v31_support_result"] = (support_signature, km, eta, coords, len(excluded), sg.graph.get("rescue_data_source", "OpenStreetMap"))
+                except (nx.NetworkXNoPath, nx.NodeNotFound):
+                    st.warning(ui("Modelde ilçe merkezleri arasında uygun araç rotası bulunamadı.", "No suitable modeled driving route was found between the endpoints."))
+                except Exception as exc:
+                    st.warning(ui("Takviye yol ağı sorgusu tamamlanamadı; kuş uçuşu bilgi yol rotası olarak kullanılmaz.", "Reinforcement network query failed; straight-line data is not used as a road route."))
+                    st.caption(str(exc))
+            support_result = st.session_state.get("v31_support_result")
+            if support_result and support_result[0] == support_signature:
+                _, km, eta, coords, nclosed, source = support_result
+                st.metric(ui("Model takviye rotası", "Modeled reinforcement route"), f"{km:.2f} km · {eta:.1f} {ui('dk','min')}")
+                sm = style_mission_map(folium.Map(location=incident, tiles="OpenStreetMap", control_scale=True))
+                folium.PolyLine(coords, color="#75d8ff", weight=5).add_to(sm)
+                folium.Marker(coords[0], tooltip=escape(support_district)).add_to(sm)
+                folium.Marker(coords[-1], tooltip=ui("Yol ağı hedefi", "Network destination")).add_to(sm)
+                sm.fit_bounds(coords)
+                st_folium(sm,height=350,use_container_width=True,returned_objects=[],key="v31_support_map")
+                st.caption(f"{source} · {nclosed} {ui('model kapanması','modeled closures')}")
+        # Optional real OSM facilities: never substitute invented locations.
+        with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
+            st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
+                          "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
+            @st.cache_data(ttl=3600, show_spinner=False)
+            def nearby_facilities(lat, lon):
+                import urllib.request
+                import urllib.parse
+                import json
+                query = f'[out:json][timeout:20];nwr(around:2000,{lat},{lon})["amenity"~"^(hospital|clinic|fire_station|police)$"];out center;'
+                request = urllib.request.Request(
+                    "https://overpass-api.de/api/interpreter",
+                    data=urllib.parse.urlencode({"data": query}).encode(),
+                    headers={"User-Agent": "Isparta Rescue AI educational research"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    payload = json.load(response)
+                if "remark" in payload:
+                    raise ValueError("Incomplete Overpass response")
+                rows = []
+                for item in payload.get("elements", []):
+                    point = item.get("center", item)
+                    if "lat" not in point or "lon" not in point:
+                        continue
+                    tags = item.get("tags", {})
+                    p = (float(point["lat"]), float(point["lon"]))
+                    distance = haversine_m((lat, lon), p)
+                    if distance <= 2000:
+                        rows.append((distance, tags.get("name") or "", tags.get("amenity", ""), p, item["type"], item["id"]))
+                return sorted(rows)[:20]
+            if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
+                st.session_state.pop("v31_report", None)
+                st.session_state.pop("v31_facility_result", None)
+                try:
+                    st.session_state["v31_facility_result"] = (eta_signature, nearby_facilities(*incident))
+                except Exception:
+                    st.warning(ui("OSM tesis sorgusu tamamlanamadı.", "OSM facility query unavailable."))
+            facility_result = st.session_state.get("v31_facility_result")
+            if facility_result and facility_result[0] == eta_signature:
+                facilities = facility_result[1]
+                if not facilities:
+                    st.info(ui("Sorguda kayıt bulunamadı; tesis bulunmadığı anlamına gelmez.", "No records returned; this does not establish absence of facilities."))
+                else:
+                    fm = style_mission_map(folium.Map(location=incident, zoom_start=13, tiles="OpenStreetMap"))
+                    for distance, facility, kind, point, osm_type, osm_id in facilities:
+                        st.text(f"{facility or kind} · {kind} · {distance:.0f} m")
+                        st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
+                        folium.Marker(point, tooltip=escape(f"{facility or kind} · {distance:.0f} m")).add_to(fm)
+                    st_folium(fm, height=320,use_container_width=True,returned_objects=[],key="v31_facility_map")
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
@@ -1706,6 +1909,30 @@ if selected_analysis == "report":
 
                 elements.append(Spacer(1, 8))
 
+
+            # Export the same directed reachability diagnostics as the UI.
+            original_pdf = st.session_state.get("rescue_original_graph")
+            active_pdf = st.session_state.get("active_graph")
+            if original_pdf is not None and active_pdf is not None:
+                elements.append(Paragraph(ui("Graf ve erişim tanısı", "Graph and access diagnostics"), styles["Heading2"]))
+                for label, graph_pdf in ((ui("Temel ağ", "Baseline"), original_pdf),
+                                         (ui("Senaryo ağı", "Scenario"), active_pdf)):
+                    summary = graph_summary(graph_pdf)
+                    elements.append(Paragraph(
+                        f"{label}: " + "; ".join(f"{key}: {value}" for key, value in summary.items()),
+                        styles["Normal"]))
+                for row in access_diagnostics(original_pdf, active_pdf, incident, teams):
+                    elements.append(Paragraph(
+                        f"{row['Ekip']}: {row['Tanı']}; ağa uzaklık: {row['Ağa uzaklık (m)']} m; "
+                        f"temel erişim: {'evet' if row['Temel erişim'] else 'hayır'}; "
+                        f"senaryo erişimi: {'evet' if row['Senaryo erişimi'] else 'hayır'}",
+                        styles["Normal"]))
+                elements.append(Paragraph(
+                    ui("Yönlü ağ erişimi, aynı düğümler ve 300 m ekip bağlantı sınırı ile karşılaştırılır. Kaynak: OpenStreetMap katkıcıları.",
+                       "Directed reachability compares identical nodes and a 300 m team snapping limit. Source: OpenStreetMap contributors."),
+                    styles["Normal"]))
+                elements.append(Spacer(1, 8))
+            elements.append(Paragraph(escape(ui("Ekip yerleşimi: ", "Team placement: ") + (ui("Gerçek yol düğümlerindeki varsayımsal ekipler", "Hypothetical teams on real network nodes") if placement == "road" else ui("Sabit örnek ekip koordinatları", "Fixed sample team coordinates"))), styles["Normal"]))
 
             # GELISMIS PDF ANALIZI
             from reportlab.platypus import PageBreak
@@ -2005,6 +2232,20 @@ if selected_analysis == "report":
             for item in st.session_state.get("route_layers", []):
                 route = item["route"]
                 elements.append(Paragraph(escape(f"{item['label']} | Düğüm sayısı: {len(route)} | Başlangıç: {route[0]} | Hedef: {route[-1]}"), styles["Normal"]))
+            elements.append(Paragraph("Takviye ve önemli noktalar", styles["Heading3"]))
+            support_saved = st.session_state.get("v31_support_result")
+            if support_saved and support_saved[0][0] == eta_signature:
+                _, km, eta, coords, count, source = support_saved
+                elements.append(Paragraph(escape(f"Varsayımsal takviye: {support_saved[0][1]} merkezi; {km:.2f} km; model ETA {eta:.2f} dk; {count} yönlü kapanma. Kaynak: {source}."), styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda takviye yol rotası hesaplanmadı.", styles["Normal"]))
+            facility_saved = st.session_state.get("v31_facility_result")
+            if facility_saved and facility_saved[0] == eta_signature:
+                for distance, facility, kind, point, osm_type, osm_id in facility_saved[1]:
+                    elements.append(Paragraph(escape(f"{facility or kind} | {kind} | kuş uçuşu {distance:.0f} m | OSM {osm_type}/{osm_id}"), styles["Normal"]))
+                elements.append(Paragraph("Tesislerin kapasitesi, açık olma durumu ve güvenli erişimi doğrulanmamıştır.", styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
             elements.append(Paragraph("Kaynakça", styles["Heading3"]))
             for source in (
                 "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. DOI: 10.1007/BF01386390.",
@@ -2030,14 +2271,16 @@ if selected_analysis == "report":
                 writer.write(combined)
                 writer.close()
                 report_bytes = combined.getvalue()
+            st.session_state["v31_report"] = (eta_signature, english, report_bytes)
             st.success(tr("Profesyonel PDF raporu hazırlandı!"))
-
-            st.download_button(
-                tr("⬇️ Profesyonel PDF Raporunu İndir"),
-                data=report_bytes,
-                file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
-                mime="application/pdf"
-            )
+    saved_report = st.session_state.get("v31_report")
+    if saved_report and saved_report[:2] == (eta_signature, english):
+        st.download_button(
+            tr("⬇️ Profesyonel PDF Raporunu İndir"),
+            data=saved_report[2],
+            file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
+            mime="application/pdf"
+        )
 
 if selected_analysis == "closure":
     st.subheader(tr("Tek bir yol kesiminin kapanması senaryosu"))
@@ -2556,7 +2799,16 @@ if selected_analysis == "coverage":
         .leaflet-container {
             background: #e9efec !important;
         }
-        .leaflet-control-scale-line {
+        .leaflet-control-attribution {
+        background: rgba(255,255,255,.94) !important;
+        color: #152238 !important;
+        font-size: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+    .leaflet-control-attribution a { color: #174c79 !important; }
+    .leaflet-control-scale-line {
             background: #152238 !important;
             color: white !important;
             border-color: #94A3B8 !important;
@@ -2564,25 +2816,7 @@ if selected_analysis == "coverage":
         </style>
         """)))
 
-        m.get_root().html.add_child(Element(tr("""
-        <div style="
-            position:absolute;
-            bottom:10px;
-            right:10px;
-            z-index:9999;
-            background:#0B1526;
-            color:#CBD5E1;
-            padding:5px 10px;
-            font-size:11px;
-            border-radius:5px;
-        ">
-            Harita / Map |
-            <a href="https://www.openstreetmap.org/copyright"
-               style="color:#93C5FD">
-               OpenStreetMap contributors
-            </a>
-        </div>
-        """)))
+        # OSM tile layer supplies the native Leaflet attribution; do not overlay it.
 
         areas = []
 
@@ -2794,17 +3028,10 @@ if selected_analysis == "alternative":
                     closure_counts[mode] = len(closed)
 
                     for i, team in enumerate(teams):
-                        start = nearest_node(
-                            original, *team
-                        )
-
                         try:
-                            route = nx.shortest_path(
-                                G,
-                                start,
-                                target,
-                                weight="length"
-                            )
+                            start = checked_node(original, team)
+                            target = checked_node(original, incident)
+                            route = response_route(G, start, target, mode, traffic_factor, incident, scenario_profile)
 
                             distance = route_length(
                                 G, route
@@ -3336,4 +3563,5 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap contributors · Educational simulation"))
+
