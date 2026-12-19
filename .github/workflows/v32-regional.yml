@@ -1,0 +1,23 @@
+name: V32 regional response regression
+on:
+  pull_request:
+    paths:
+      - 'app.py'
+      - 'regional_dispatch.py'
+      - 'scripts/validate_v32.py'
+      - '.github/workflows/v32-regional.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile app.py regional_dispatch.py scripts/validate_v32.py
+      - run: python scripts/validate_v32.py
