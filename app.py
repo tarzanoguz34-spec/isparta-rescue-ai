@@ -9,6 +9,7 @@ import base64
 import folium
 import networkx as nx
 import osmnx as ox
+import regional_dispatch as regional
 # OSMnx bağlantı ayarları
 ox.settings.requests_timeout = 35
 ox.settings.use_cache = True
@@ -35,7 +36,7 @@ from reportlab.platypus import (
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="ISPARTA RESCUE AI · V31",
+    page_title="ISPARTA RESCUE AI · V32",
     page_icon="🚑",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -208,7 +209,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V31</div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V32</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -313,6 +314,7 @@ DISTRICTS = {
     "Yalvaç": ("yalvac", 38.295, 31.177),
     "Yenişarbademli": ("yenisarbademli", 37.707, 31.386),
 }
+regional.validate_plan(DISTRICTS)
 district = st.sidebar.selectbox(ui("İlçe", "District"), list(DISTRICTS), key="province_district")
 district_slug, lat0, lon0 = DISTRICTS[district]
 CENTER = (lat0, lon0)
@@ -323,7 +325,19 @@ if st.session_state.get("province_active") != district:
     st.session_state.pop("dispatch_clock", None)
     st.session_state["province_active"] = district
     st.session_state["rescue_analysis"] = "route"
-st.sidebar.caption(ui("İlçe merkezi çevresinde yerel senaryo; ilçe sınırlarının tamamı veya ilçeler arası sevk değildir.", "Local scenario around district centre; not full district boundaries or inter-district dispatch."))
+    st.session_state.pop("v32_regional_result", None)
+    st.session_state.pop("v32_regional_pdf", None)
+    st.session_state.pop("v32_regional_mode", None)
+    st.session_state.pop("v32_last_pick", None)
+    st.session_state.pop("v32_pick_revision", None)
+assigned_hub = regional.HUB_FOR.get(district)
+response_model = st.sidebar.radio(
+    ui("Müdahale modeli", "Response model"), ["regional", "local"],
+    format_func=lambda x: ui("Bölgesel ekip merkezi (2 ekip)", "Regional hub (2 teams)") if x == "regional" else ui("Yerel ağ deneyi (4 örnek ekip)", "Local network experiment (4 sample teams)"),
+    key="v32_regional_mode"
+) if assigned_hub else "local"
+regional_mode = response_model == "regional"
+st.sidebar.caption(ui("Bölgesel plan eğitim modelidir; gerçek idari görev bölgesi değildir.", "Regional plan is an educational model, not an official service area.") if regional_mode else ui("Yerel ağ deneyi: ilçe merkezi çevresinde dört örnek ekip. Bölgesel kadroya dahil değildir.", "Local network experiment: four sample teams near the district centre. Not part of the regional roster."))
 TEAM_OFFSETS = [
     (-0.012, -0.014),
     ( 0.012, -0.014),
@@ -336,11 +350,21 @@ DISTRICT_TEAM_ROSTERS = {
     for name in DISTRICTS
 }
 TEAM_NAMES = list(DISTRICT_TEAM_ROSTERS[district])
-with st.sidebar.expander(ui("İlçe ekipleri", "District teams")):
-    st.caption(ui("52 varsayımsal ekip · 13 ilçe · Gerçek birim değildir.", "52 hypothetical teams · 13 districts · Not actual units."))
-    for team_name in TEAM_NAMES:
-        st.write(tr(team_name))
-    st.caption(ui("Diğer ilçelerin ekipleri kendi ilçe senaryolarında değerlendirilir.", "Other district teams are evaluated in their own district scenarios."))
+with st.sidebar.expander(ui("Bölgesel ekip merkezi", "Regional response hub"), expanded=regional_mode):
+    st.caption(ui("12 çevre ilçe · 4 merkez · 8 varsayımsal ekip", "12 outlying districts · 4 hubs · 8 hypothetical teams"))
+    if assigned_hub:
+        st.write(f"**{assigned_hub}**")
+        st.caption(" · ".join(regional.REGIONS[assigned_hub]))
+        for team_name in regional.REGIONAL_TEAMS[assigned_hub]:
+            st.write(team_name)
+    else:
+        st.write(ui("Isparta Merkez: bağımsız yerel senaryo", "Isparta centre: independent local scenario"))
+    st.caption(ui("Bölgesel merkezler gerçek istasyon değildir.", "Regional hubs are not actual stations."))
+if not regional_mode:
+    with st.sidebar.expander(ui("Yerel ağ deneyindeki örnek ekipler", "Sample teams for local network experiment")):
+        for team_name in TEAM_NAMES:
+            st.write(tr(team_name))
+        st.caption(ui("Bu dört bağımsız örnek ekip bölgesel kadroya dahil değildir.", "These four independent sample teams are not part of the regional roster."))
 TEAM_COLORS = ["blue", "green", "purple", "darkred"]
 
 
@@ -911,11 +935,11 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
 st.caption(ui("Tatbikat modu · Gerçek acil durumda 112 / resmî talimatlar.","Exercise mode · In a real emergency follow official instructions."))
 
 with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
-    radius = st.slider(tr("Ekiplerin merkezden varsayımsal uzaklığı (km)"), 0.5, 4.0, 1.8, 0.1, key="i18n_widget_663")
-    network_dist = st.select_slider(tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
+    radius = 1.8 if regional_mode else st.slider(tr("Ekiplerin merkezden varsayımsal uzaklığı (km)"), 0.5, 4.0, 1.8, 0.1, key="i18n_widget_663")
+    network_dist = st.select_slider(ui("Olay noktası seçim alanı", "Incident selection area") if regional_mode else tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
                                     format_func=lambda x: f"{x/1000:.0f} km", key="i18n_widget_664")
-    network_mode = st.radio(tr("Ulaşım ağı"), ["Araç", "Yaya"], horizontal=True, key="i18n_widget_666", format_func=tr)
-    placement = st.radio(ui("Varsayımsal ekip yerleşimi", "Hypothetical team placement"),
+    network_mode = "Araç" if regional_mode else st.radio(tr("Ulaşım ağı"), ["Araç", "Yaya"], horizontal=True, key="i18n_widget_666", format_func=tr)
+    placement = "offset" if regional_mode else st.radio(ui("Varsayımsal ekip yerleşimi", "Hypothetical team placement"),
                          ["offset", "road"], format_func=lambda x: ui("Sabit örnek konumlar", "Fixed sample locations") if x == "offset" else ui("Gerçek yol düğümlerinde örnek konumlar", "Sample locations on real road nodes"), key="v31_placement")
     st.caption(tr("Haritaya tıklayarak afet noktasını değiştirebilirsin."))
     if st.button(tr("Varsayılan afet noktasına dön"), use_container_width=True):
@@ -925,7 +949,7 @@ with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
         st.rerun()
 
 teams = team_points(radius)
-if placement == "road" and st.session_state.get("guided_started", False):
+if not regional_mode and placement == "road" and st.session_state.get("guided_started", False):
     try:
         with st.spinner(ui("Örnek ekip yerleşimi için gerçek yol ağı yükleniyor…", "Loading real road network for hypothetical team placement…")):
             teams = road_team_points(load_graph("drive" if network_mode == "Araç" else "walk", network_dist), teams)
@@ -1358,9 +1382,179 @@ if st.session_state.get("eta_signature") != eta_signature or st.session_state.ge
     ]:
         st.session_state.pop(key, None)
 
+@st.cache_resource(show_spinner=False, max_entries=2, ttl=3600)
+def load_regional_corridor(origin, destination, width):
+    return regional.download_corridor(origin, destination, width)
+
+
+@st.cache_resource(show_spinner=False, max_entries=2)
+def load_local_regional_graph(hub):
+    data_dir=Path(__file__).resolve().parent/"data"
+    paths=[data_dir/(DISTRICTS[name][0]+"_drive.graphml") for name in regional.REGIONS[hub]]
+    return regional.load_local_region(paths)
+
+
+def regional_local_covers(graph,origin,destination):
+    if graph is None:
+        return False
+    try:
+        start=nearest_node(graph,*origin)
+        if haversine_m(origin,(float(graph.nodes[start]["y"]),float(graph.nodes[start]["x"])))>1000:
+            return False
+        target=checked_node(graph,destination)
+        return nx.has_path(graph,start,target)
+    except (ValueError,nx.NetworkXNoPath,nx.NodeNotFound):
+        return False
+
+
+def regional_overview(show_map=False):
+    with st.expander(ui("4 bölgesel ekip merkezi · 8 ekip", "4 regional response hubs · 8 teams"), expanded=show_map):
+        st.caption(ui("12 çevre ilçe üçerli dört gruba ayrıldı. Isparta Merkez ayrı yerel senaryo. Bağlantılar görev ilişkisini gösterir, yol rotası veya resmî sınır değildir.",
+                      "12 outlying districts are divided into four groups of three. Isparta centre is a separate local scenario. Links show assignments, not road routes or official borders."))
+        st.dataframe(pd.DataFrame([{"Merkez": hub, "Sorumlu ilçeler": " · ".join(group), "Ekip": 2} for hub, group in regional.REGIONS.items()]),
+                     hide_index=True, use_container_width=True)
+        if show_map:
+            overview = style_mission_map(folium.Map(location=DISTRICTS["Merkez"][1:], tiles="OpenStreetMap", control_scale=True))
+            bounds = []
+            for hub, group in regional.REGIONS.items():
+                hub_point = DISTRICTS[hub][1:]
+                color = regional.REGION_COLORS[hub]
+                for member in group:
+                    center = DISTRICTS[member][1:]; bounds.append(center)
+                    if member != hub:
+                        folium.PolyLine([hub_point,center],color=color,dash_array="5 7",weight=2,opacity=.75,
+                                        tooltip=ui("Görev bağlantısı — rota değil","Assignment — not a route")).add_to(overview)
+                    folium.CircleMarker(center,radius=11 if member == hub else 6,color=color,fill=True,
+                                        fill_opacity=.85,weight=3,
+                                        tooltip=f"{member} · {hub}"+(" · 2 ekip" if member == hub else "")).add_to(overview)
+            overview.fit_bounds(bounds,padding=(18,18))
+            st_folium(overview,height=330,use_container_width=True,returned_objects=[],key="v32_region_overview")
+
+
+def regional_screen():
+    hub = assigned_hub
+    nominal_origin = DISTRICTS[hub][1:]
+    st.markdown(ui("### Bölgesel müdahale merkezi", "### Regional response hub"))
+    st.markdown(f'<div class="mobile-summary"><div><small>{ui("Sorumlu merkez","Assigned hub")}</small><strong>{hub}</strong></div><div><small>{ui("Sorumlu ilçe","District")}</small><strong>{district}</strong></div><div><small>{ui("Hazır ekip (model)","Model teams")}</small><strong>2</strong></div></div>',unsafe_allow_html=True)
+    st.caption(ui("Olay hangi ilçedeyse, yalnızca atandığı merkezden sevk planı oluşturulur. Ekipler aynı örnek merkezde bulunan iki ayrı varsayımsal birimdir.",
+                  "Dispatch is planned from the incident district's assigned hub. Two hypothetical units share one modeled base."))
+    st.button(ui("Yerel ayrıntılı graf analizlerine geç","Open detailed local graph analyses"),key="v32_open_local",
+              on_click=lambda: st.session_state.update(v32_regional_mode="local"))
+    regional_overview(True)
+    st.markdown(ui("**1 · Olay noktasını seç**", "**1 · Select incident location**"))
+    picker = style_mission_map(folium.Map(location=CENTER,zoom_start=13,tiles="OpenStreetMap",control_scale=True))
+    folium.CircleMarker(CENTER,radius=6,color="#75d8ff",fill=True,tooltip=ui("Yaklaşık ilçe merkezi","Approximate district centre")).add_to(picker)
+    if st.session_state.get("guided_started",False):
+        folium.Marker(incident,tooltip=ui("Model olay noktası","Modeled incident"),icon=folium.Icon(color="red",icon="exclamation-sign")).add_to(picker)
+    click = st_folium(picker,height=300,use_container_width=True,returned_objects=["last_clicked"],key="v32_pick_"+district_slug+"_"+str(st.session_state.get("v32_pick_revision",0)))
+    if click and click.get("last_clicked"):
+        point = (float(click["last_clicked"]["lat"]),float(click["last_clicked"]["lng"]))
+        if point != st.session_state.get("v32_last_pick"):
+            st.session_state["v32_last_pick"]=point
+            if haversine_m(point,CENTER)>network_dist-300:
+                st.warning(ui("Nokta model alanı dışında.", "Point is outside the model area."))
+            elif not st.session_state.get("guided_started",False) or haversine_m(point,incident)>15:
+                st.session_state.update(incident=point,guided_started=True)
+                st.session_state.pop("v32_regional_result",None); st.rerun()
+    if st.button(ui("İlçe merkezinde olay oluştur","Create incident at district centre"),key="v32_center"):
+        st.session_state.update(incident=CENTER,guided_started=True)
+        st.session_state["v32_pick_revision"]=st.session_state.get("v32_pick_revision",0)+1
+        st.session_state.pop("v32_last_pick",None)
+        st.session_state.pop("v32_regional_result",None); st.rerun()
+    if not st.session_state.get("guided_started",False):
+        return
+    st.markdown(ui("**2 · Bölgesel ekip sevki**", "**2 · Regional response dispatch**"))
+    st.write(f"**{hub} → {district}**")
+    distance = haversine_m(nominal_origin,incident)
+    st.caption(ui(f"Merkezden olay noktasına {distance/1000:.1f} km kuş uçuşu. Bu, araç yolu uzunluğu veya ETA değildir.",
+                  f"{distance/1000:.1f} km straight-line from centre to incident. Not driving distance or ETA."))
+    count = st.radio(ui("Sevk edilecek ekip sayısı","Number of teams to dispatch"),[1,2],index=1,horizontal=True,key="v32_team_count")
+    width = st.radio(ui("Yol ağı arama koridoru","Road network search corridor"),[10,18],format_func=lambda x:f"±{x} km",horizontal=True,key="v32_corridor") if hub != district else 0
+    force_external = st.checkbox(ui("Yerel kayıt yerine canlı OSM koridoru sorgula","Query live OSM corridor instead of local snapshots"),key="v32_force_live") if hub != district else False
+    if hub != district:
+        st.caption(ui("Önce yerel gerçek GraphML ağları ortak OSM düğümlerinden birleştirilir. Bağlantı yoksa veya canlı sorgu seçildiyse koridor indirilir. Geniş koridor daha fazla sapmayı kapsar; veri gelmezse rota uydurulmaz.",
+                      "Local real GraphML networks are first combined at shared OSM nodes. If there is no connection or live search is requested, query a corridor. A wider corridor covers more detours; no route is invented."))
+    signature=(district,hub,tuple(incident),count,width,force_external,network_dist,traffic,scenario_type,scenario_severity,auto_closures)
+    if st.button(ui("Bölgesel rotayı hesapla","Calculate regional route"),key="v32_calculate",type="primary",use_container_width=True):
+        st.session_state.pop("v32_regional_pdf",None)
+        st.session_state.pop("v32_regional_result",None)
+        try:
+            with st.spinner(ui("Yönlü gerçek yol ağı ve senaryo maliyetleri hesaplanıyor…","Computing real directed road network and scenario costs…")):
+                sg = None if force_external else load_local_regional_graph(hub)
+                if not regional_local_covers(sg,nominal_origin,incident):
+                    if hub == district:
+                        sg = _load_graph("drive",network_dist,district_slug,CENTER)
+                    else:
+                        sg = load_regional_corridor(tuple(nominal_origin),tuple(incident),width)
+                # The centre coordinates are approximate, not a surveyed facility.
+                # Locate the hypothetical base on an existing OSM road node within
+                # 1 km of the nominal centre, then use that exact node as origin.
+                start = nearest_node(sg,*nominal_origin)
+                origin = (float(sg.nodes[start]["y"]),float(sg.nodes[start]["x"]))
+                hub_snap = haversine_m(nominal_origin,origin)
+                if hub_snap > 1000:
+                    raise ValueError(ui("İlçe merkezine 1 km içinde varsayımsal üs kurmaya uygun yol düğümü yok.","No suitable modeled base road node within 1 km of the town centre."))
+                target = checked_node(sg,incident)
+                active, closed = simulate_road_closures(sg,incident,scenario_profile,scenario_severity) if auto_closures else (sg,[])
+                baseline_access=nx.has_path(sg,start,target)
+                route = []
+                if baseline_access and nx.has_path(active,start,target):
+                    route=response_route(active,start,target,"Araç",traffic_factor,incident,scenario_profile)
+                result={"signature":signature,"hub":hub,"district":district,"count":count,"start":origin,"hub_snap":hub_snap,
+                        "route":route,"coords":regional.route_geometry(active,route),"graph":active,"closed":len(closed),
+                        "nodes":sg.number_of_nodes(),"edges":sg.number_of_edges(),"active_edges":active.number_of_edges(),
+                        "source":sg.graph.get("rescue_data_source","OpenStreetMap"),
+                        "baseline_access":baseline_access,"clock":time.monotonic(),
+                        "eta":estimate_eta(active,route,"Araç",traffic_factor,incident,scenario_profile) if route else None,
+                        "km":route_length(active,route)/1000 if route else None}
+                st.session_state["v32_regional_result"]=result
+        except Exception as exc:
+            st.warning(ui("Bölgesel rota hesaplanamadı. Gerçek yol verisi veya 300 m olay erişim koşulu sağlanmadıkça rota ve ETA gösterilmez.",
+                          "Regional route could not be computed. No route or ETA is shown without real road data and the 300 m incident access condition."))
+            st.caption(str(exc))
+    result=st.session_state.get("v32_regional_result")
+    if not result or result["signature"] != signature:
+        return
+    names=regional.REGIONAL_TEAMS[hub]
+    status=ui("Rota bulundu","Route found") if result["route"] else ui("Yönlü bağlantı yok","No directed path")
+    st.dataframe(pd.DataFrame([{"Ekip":name,"Durum":status if i<count else ui("Merkezde bekliyor","Standby at hub"),
+                               "Mesafe (km)":result["km"] if i<count else None,"ETA (dk)":result["eta"] if i<count else None} for i,name in enumerate(names)]),
+                 hide_index=True,use_container_width=True)
+    if result["route"]:
+        a,b=st.columns(2);a.metric(ui("Yol mesafesi","Road distance"),f"{result['km']:.2f} km");b.metric(ui("ETA (model)","Modeled ETA"),f"{result['eta']:.1f} {ui('dk','min')}")
+        m=style_mission_map(folium.Map(location=incident,tiles="OpenStreetMap",control_scale=True))
+        folium.PolyLine(result["coords"],color="#75d8ff",weight=5,tooltip=ui("Hesaplanan yönlü yol rotası","Computed directed road route")).add_to(m)
+        folium.Marker(result["start"],tooltip=f"{hub} · {count} ekip",icon=folium.Icon(color="blue",icon="home")).add_to(m)
+        folium.Marker(incident,tooltip=ui("Olay noktası","Incident"),icon=folium.Icon(color="red",icon="exclamation-sign")).add_to(m)
+        m.fit_bounds(result["coords"]+[incident],padding=(18,18),max_zoom=15)
+        layer={"graph":result["graph"],"route":result["route"]}
+        dispatch_animation(layer,incident,scenario_profile,"Araç",traffic_factor," + ".join(names[:count]),"#38bdf8",map_obj=m,
+                           elapsed_seconds=max(0,time.monotonic()-result["clock"])*20)
+        st_folium(m,height=420,use_container_width=True,returned_objects=[],key="v32_dispatch_map")
+        st.caption(ui("Aynı üs ve taşıt modeli nedeniyle iki ekip aynı rotayı ve ETA'yı paylaşır; çizgi gerçek OSM kenarlarını takip eder.",
+                      "Teams share the same modeled base, vehicle cost, route and ETA; the line follows actual OSM edges."))
+    else:
+        st.warning(ui("Temel ağda bağlantı yok." if not result["baseline_access"] else "Senaryo kapanmaları rotayı kesiyor.",
+                      "No baseline connection." if not result["baseline_access"] else "Modeled closures interrupt the route."))
+        if width == 10:
+            st.caption(ui("18 km koridor ve canlı OSM sorgusu seçip yeniden deneyebilirsiniz.","You can try the 18 km corridor with a live OSM query."))
+    st.caption(ui(f"Kaynak: {result['source']} · {result['nodes']} düğüm · {result['edges']} yönlü kenar · {result['closed']} simüle kapanma. Varsayımsal üs gerçek yol düğümüne {result['hub_snap']:.0f} m merkez mesafesinde yerleştirildi.",
+                  f"Source: {result['source']} · {result['nodes']} nodes · {result['edges']} directed edges · {result['closed']} modeled closures. Hypothetical base placed on a real road node {result['hub_snap']:.0f} m from centre coordinate."))
+    if st.button(ui("Bölgesel PDF raporu hazırla","Prepare regional PDF report"),key="v32_create_pdf"):
+        st.session_state["v32_regional_pdf"]=(signature,regional.make_report(result,DISTRICTS,incident,scenario_type,scenario_severity,traffic,auto_closures))
+    pdf=st.session_state.get("v32_regional_pdf")
+    if pdf and pdf[0]==signature:
+        st.download_button(ui("Bölgesel PDF raporunu indir","Download regional PDF report"),pdf[1],file_name=f"bolgesel_mudahale_{district_slug}.pdf",mime="application/pdf",key="v32_download_pdf")
+
+
+if regional_mode:
+    regional_screen()
+    st.stop()
+
 # Stage 1: choose a point without loading a road graph.
 if not st.session_state.get("guided_started", False):
     st.session_state["rescue_analysis"] = "route"
+    regional_overview(False)
     st.markdown(ui("**1 · Afet noktasını seç**", "**1 · Select incident location**"))
     st.caption(ui(f"{district} · {scenario_type} · Ayarlar sol üstteki panelde.", f"{district} · {tr(scenario_type)} · Settings in the upper-left panel."))
     preview = style_mission_map(folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True))
@@ -1384,10 +1578,10 @@ elif selected_analysis != "route":
     guided_navigation()
 
 if selected_analysis == "route":
-    # Show the standby district immediately, independently of road download.
-    support_metres, support_district = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
-    st.info(ui(f"Takviye adayı: {support_district} · {support_metres/1000:.1f} km (kuş uçuşu). Yerel ekipler yetersiz kalırsa değerlendirilir.", f"Standby district: {support_district} · {support_metres/1000:.1f} km straight-line. Consider if local teams cannot reach."))
-    st.caption(ui("Tatbikat bilgisi; ilçeler arası yol erişimi ve gerçek sevk doğrulanmadı.", "Exercise information; inter-district access and actual dispatch not verified."))
+    if assigned_hub:
+        st.info(ui(f"Bölgesel sorumlu merkez: {assigned_hub} · 2 ekip. Yerel dört ekip ayrı bir ağ deneyidir.", f"Assigned regional hub: {assigned_hub} · 2 teams. The four local teams are a separate network experiment."))
+    else:
+        st.caption(ui("Isparta Merkez için ayrı yerel ağ deneyi.", "Separate local network experiment for Isparta centre."))
 
     if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") != eta_signature:
         for stale in ("route_rows", "route_layers", "active_graph", "rescue_original_graph", "active_mode", "dispatch_map", "closure_result", "risk_result", "rescue_animation_html", "simulated_closed_roads"):
@@ -1480,7 +1674,7 @@ if selected_analysis == "route":
             st.session_state["route_failure_message"] = str(exc)
 
     if "route_rows" not in st.session_state and st.session_state.get("route_failed_signature") == eta_signature:
-        st.warning(ui("Yol ağı analizi tamamlanamadı. Ekip erişimi bilinmiyor; takviye adayı yalnızca uzaklığa göre gösteriliyor.", "Road analysis incomplete. Team access is unknown; standby district is based on distance only."))
+        st.warning(ui("Yerel yol ağı analizi tamamlanamadı; ekip erişimi bilinmiyor. Bölgesel merkez ayrı modelde incelenebilir.", "Local road analysis incomplete; team access unknown. The regional hub can be evaluated separately."))
         with st.expander(ui("Teknik ayrıntı", "Technical details")):
             st.write(st.session_state.get("route_failure_message", ""))
         if st.button(ui("Tekrar dene", "Retry"), key="guided_retry"):
@@ -1501,9 +1695,8 @@ if selected_analysis == "route":
         st.markdown(f'<div class="mobile-summary"><div><small>{ui("Seçilen ekip","Selected team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
         if not name:
             st.error(ui("Modelde ulaşabilen yerel ekip yok.","No reachable local team in model."))
-            metres, other = min((haversine_m(incident, (lat, lon)), other) for other, (_, lat, lon) in DISTRICTS.items() if other != district)
-            st.info(ui(f"Takviye planı: {other} ilçesinden destek öneriliyor.", f"Reinforcement plan: support from {other} district is recommended."))
-            st.caption(ui(f"Afet noktasına en yakın diğer ilçe merkezi: {metres/1000:.1f} km (kuş uçuşu). Tatbikat önerisi; gerçek sevk ve yol erişimi doğrulanmadı.", f"Nearest other district centre: {metres/1000:.1f} km straight-line. Exercise recommendation; actual dispatch and road access not verified."))
+            if assigned_hub:
+                st.caption(ui(f"Bölgesel plan: {assigned_hub} merkezindeki iki varsayımsal ekip ayrı graf senaryosunda incelenebilir.", f"Regional plan: the two hypothetical teams at {assigned_hub} can be evaluated in a separate graph scenario."))
             st.button(ui("Alternatif erişimi incele", "Check alternative access"), on_click=choose_analysis, args=("alternative",), key="v23_no_access")
         elif len(valid) < len(teams):
             st.warning(ui(f"{len(teams)-len(valid)} ekip için bağlantı yok.", f"{len(teams)-len(valid)} teams have no connection."))
@@ -1578,43 +1771,9 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
-        with st.expander(ui("Takviye navigasyonu (ilçeler arası)", "Reinforcement navigation (inter-district)")):
-            st.caption(ui("En yakın ilçe merkezi varsayımsal başlangıçtır; gerçek ekip konumu değildir. İki konumu kapsayan OSM araç ağı isteğe bağlı yüklenir.",
-                          "The nearest district centre is a hypothetical origin, not an actual team position. An OSM driving network covering both endpoints is loaded on request."))
-            _, support_lat, support_lon = DISTRICTS[support_district]
-            support_origin = (support_lat, support_lon)
-            support_signature = (eta_signature, support_district)
-            if st.button(ui("Takviye rotasını hesapla", "Calculate reinforcement route"), key="v31_support"):
-                st.session_state.pop("v31_report", None)
-                st.session_state.pop("v31_support_result", None)
-                try:
-                    midpoint = ((incident[0]+support_lat)/2, (incident[1]+support_lon)/2)
-                    support_radius = math.ceil(support_metres/2+5000)
-                    if support_radius > 25000:
-                        raise ValueError(ui("Bu isteğe bağlı araştırma ağı için 25 km yarıçap sınırı aşıldı.", "The 25 km radius limit for this optional research network was exceeded."))
-                    with st.spinner(ui("Gerçek ilçeler arası yol ağı sorgulanıyor…", "Querying real inter-district road network…")):
-                        sg = _load_graph("drive", support_radius, "reinforcement_"+district_slug+"_"+DISTRICTS[support_district][0], midpoint)
-                        active, route, excluded = reinforcement_route(sg, support_origin, incident, scenario_profile, scenario_severity, auto_closures)
-                        km = route_length(active, route)/1000
-                        eta = estimate_eta(active, route, "Araç", traffic_factor, incident, scenario_profile)
-                        coords = route_coords(active, route)
-                        st.session_state["v31_support_result"] = (support_signature, km, eta, coords, len(excluded), sg.graph.get("rescue_data_source", "OpenStreetMap"))
-                except (nx.NetworkXNoPath, nx.NodeNotFound):
-                    st.warning(ui("Modelde ilçe merkezleri arasında uygun araç rotası bulunamadı.", "No suitable modeled driving route was found between the endpoints."))
-                except Exception as exc:
-                    st.warning(ui("Takviye yol ağı sorgusu tamamlanamadı; kuş uçuşu bilgi yol rotası olarak kullanılmaz.", "Reinforcement network query failed; straight-line data is not used as a road route."))
-                    st.caption(str(exc))
-            support_result = st.session_state.get("v31_support_result")
-            if support_result and support_result[0] == support_signature:
-                _, km, eta, coords, nclosed, source = support_result
-                st.metric(ui("Model takviye rotası", "Modeled reinforcement route"), f"{km:.2f} km · {eta:.1f} {ui('dk','min')}")
-                sm = style_mission_map(folium.Map(location=incident, tiles="OpenStreetMap", control_scale=True))
-                folium.PolyLine(coords, color="#75d8ff", weight=5).add_to(sm)
-                folium.Marker(coords[0], tooltip=escape(support_district)).add_to(sm)
-                folium.Marker(coords[-1], tooltip=ui("Yol ağı hedefi", "Network destination")).add_to(sm)
-                sm.fit_bounds(coords)
-                st_folium(sm,height=350,use_container_width=True,returned_objects=[],key="v31_support_map")
-                st.caption(f"{source} · {nclosed} {ui('model kapanması','modeled closures')}")
+        if assigned_hub:
+            st.button(ui(f"{assigned_hub} bölgesel müdahalesine geç", f"Open {assigned_hub} regional response"),
+                      key="v32_open_regional", on_click=lambda: st.session_state.update(v32_regional_mode="regional"))
         # Optional real OSM facilities: never substitute invented locations.
         with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
             st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
@@ -2232,13 +2391,11 @@ if selected_analysis == "report":
             for item in st.session_state.get("route_layers", []):
                 route = item["route"]
                 elements.append(Paragraph(escape(f"{item['label']} | Düğüm sayısı: {len(route)} | Başlangıç: {route[0]} | Hedef: {route[-1]}"), styles["Normal"]))
-            elements.append(Paragraph("Takviye ve önemli noktalar", styles["Heading3"]))
-            support_saved = st.session_state.get("v31_support_result")
-            if support_saved and support_saved[0][0] == eta_signature:
-                _, km, eta, coords, count, source = support_saved
-                elements.append(Paragraph(escape(f"Varsayımsal takviye: {support_saved[0][1]} merkezi; {km:.2f} km; model ETA {eta:.2f} dk; {count} yönlü kapanma. Kaynak: {source}."), styles["Normal"]))
+            elements.append(Paragraph("Bölgesel müdahale ve önemli noktalar", styles["Heading3"]))
+            if assigned_hub:
+                elements.append(Paragraph(escape(f"Varsayımsal bölgesel plan: {assigned_hub} merkezi, {', '.join(regional.REGIONS[assigned_hub])}; iki bölgesel ekip. Bu rapor dört yerel örnek ekibin ayrı deneyidir. Bölgesel araç rotası kendi raporunda hesaplanır."), styles["Normal"]))
             else:
-                elements.append(Paragraph("Bu senaryoda takviye yol rotası hesaplanmadı.", styles["Normal"]))
+                elements.append(Paragraph("Isparta Merkez bağımsız yerel ağ deneyidir.", styles["Normal"]))
             facility_saved = st.session_state.get("v31_facility_result")
             if facility_saved and facility_saved[0] == eta_signature:
                 for distance, facility, kind, point, osm_type, osm_id in facility_saved[1]:
@@ -3563,5 +3720,5 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V32 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V32 · OpenStreetMap contributors · Educational simulation"))
 

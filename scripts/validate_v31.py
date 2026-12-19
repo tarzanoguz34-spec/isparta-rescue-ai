@@ -15,6 +15,7 @@ def check():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
     assert not app.exception, app.exception
     app.selectbox(key="province_district").set_value("Senirkent").run()
+    app.radio(key="v32_regional_mode").set_value("local").run()
     assert not app.exception, app.exception
     app.session_state["incident"] = (38.104, 30.548)
     app.session_state["guided_started"] = True
@@ -39,7 +40,7 @@ def check():
     app.run()
     assert not app.exception, app.exception
     assert any(b.key == "v31_facilities" for b in app.button)
-    assert any(b.key == "v31_support" for b in app.button)
+    assert any(b.key == "v32_open_regional" for b in app.button)
     app.button(key="analysis_report").click().run()
     assert not app.exception, app.exception
     app.button(key="create_pdf").click().run()
