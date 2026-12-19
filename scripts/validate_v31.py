@@ -1,0 +1,57 @@
+"""End-to-end Streamlit regression on the repository's real Senirkent GraphML.
+
+No replacement topology and no bypass of the existing 26 district tests.
+The test advances the modeled animation clock only to exercise the post-arrival UI.
+It does not contact the optional external facility or reinforcement providers.
+"""
+from pathlib import Path
+import time
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
+    assert not app.exception, app.exception
+    app.selectbox(key="province_district").set_value("Senirkent").run()
+    assert not app.exception, app.exception
+    app.session_state["incident"] = (38.104, 30.548)
+    app.session_state["guided_started"] = True
+    app.run()
+    assert not app.exception, app.exception
+    original = app.session_state["rescue_original_graph"]
+    assert "Local GraphML" in original.graph["rescue_data_source"]
+    rows = app.session_state["route_rows"]
+    assert len(rows) == 4 and all(r["ETA (dk)"] is None for r in rows)
+    print("PASS: fixed hypothetical placements reproduce Senirkent 0/4")
+    app.button(key="v31_road_teams").click().run()
+    assert not app.exception, app.exception
+    rows = app.session_state["route_rows"]
+    assert len(rows) == 4 and all(r["ETA (dk)"] is not None for r in rows)
+    layers = app.session_state["route_layers"]
+    assert len(layers) == 4
+    for layer in layers:
+        assert all(layer["graph"].has_edge(u, v) for u, v in zip(layer["route"], layer["route"][1:]))
+    print("PASS: road-node placement provides 4/4 routes on unchanged genuine topology")
+    # Explicitly simulate completion of the model clock, not a real arrival.
+    app.session_state["dispatch_clock"] = time.monotonic() - 100000
+    app.run()
+    assert not app.exception, app.exception
+    assert any(b.key == "v31_facilities" for b in app.button)
+    assert any(b.key == "v31_support" for b in app.button)
+    app.button(key="analysis_report").click().run()
+    assert not app.exception, app.exception
+    app.button(key="create_pdf").click().run()
+    assert not app.exception, app.exception
+    report = app.session_state["v31_report"][2]
+    assert report.startswith(b"%PDF") and len(report) > 1000
+    print("PASS: post-arrival navigation and PDF generation")
+    app.button(key="analysis_alternative").click().run()
+    assert not app.exception, app.exception
+    assert len(app.session_state["alternative_result"]["rows"]) == 8
+    print("PASS: vehicle and walking alternatives")
+
+
+if __name__ == "__main__":
+    check()

@@ -35,7 +35,7 @@ from reportlab.platypus import (
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="ISPARTA RESCUE AI",
+    page_title="ISPARTA RESCUE AI · V31",
     page_icon="🚑",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -85,7 +85,7 @@ st.markdown("""
 [data-testid="stHeader"] {background:#08111f;}
 [data-testid="stSidebar"] {background:#142337;}
 [data-testid="stSidebarCollapsedControl"] {visibility:visible!important;}
-.block-container,[data-testid="stMainBlockContainer"] {max-width:1100px;padding: 3.5rem 1rem 1.5rem;}
+.block-container,[data-testid="stMainBlockContainer"] {max-width:1440px;padding: 3.5rem 1rem 1.5rem;}
 .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label {color:#e3edf8;}
 .stApp h1 {font-size:1.65rem;} .stApp h2 {font-size:1.25rem;} .stApp h3 {font-size:1.05rem;}
 [data-testid="stVerticalBlock"] {gap:.55rem;}
@@ -151,7 +151,20 @@ button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p {overflow-wrap:anywhere;}
 [data-testid="stCaptionContainer"] p {color:#b5c7da!important;}
 
-/* V31 mission control: responsive layout and explicit readable foregrounds. */
+/* Mission control: dark native theme plus responsive operations panels. */
+:root { --rescue-cyan:#75d8ff; --rescue-panel:#101f30; }
+.rescue-brand {font-weight:800;letter-spacing:.055em;}
+.mission-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.mission-version {color:#75d8ff; font:600 12px ui-monospace,monospace;letter-spacing:.12em;}
+.mission-sub {color:#b5c7da;font-size:12px;margin-top:4px;}
+.stApp [data-testid="stMetric"],.mobile-summary {border-radius:8px;border-top:2px solid #75d8ff;}
+.mobile-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.mobile-summary > div {min-width:0;overflow-wrap:anywhere;}
+.mobile-summary strong {display:block;font-variant-numeric:tabular-nums;}
+.st-key-rescue_nav {border-left:3px solid #75d8ff;background:linear-gradient(120deg,#142a42,#101f30);}
+.stApp a:not([role="button"]) {color:#75d8ff;}
+@media(max-width:700px){.mobile-summary {grid-template-columns:repeat(2,minmax(0,1fr));}.mobile-summary > div:first-child{grid-column:1/-1;}.mission-header{gap:4px;}}
+
 .stApp {background:radial-gradient(ellipse at top,#142a42 0,#08111f 55%);}
 .stApp h1,.stApp h2,.stApp h3,.rescue-brand {overflow-wrap:anywhere;white-space:normal;line-height:1.25;max-width:100%;}
 .rescue-brand {font-size:clamp(13px,3.6vw,19px);}
@@ -195,7 +208,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown('<div class="rescue-brand">ISPARTA RESCUE AI</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V31</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -445,6 +458,27 @@ def team_points(radius_km: float) -> list[tuple[float, float]]:
         (CENTER[0] + dy * lat_scale / 0.012, CENTER[1] + dx * lon_scale / 0.014)
         for dy, dx in TEAM_OFFSETS
     ]
+
+
+def road_team_points(graph, desired):
+    """Explicit alternative simulation: distinct existing road nodes, not invented roads or actual stations."""
+    available = set(graph.nodes)
+    result = []
+    for point in desired:
+        if not available:
+            raise ValueError("Dört farklı ekip düğümü için yeterli yol düğümü yok.")
+        node = min(available, key=lambda n: (haversine_m(point, (float(graph.nodes[n]["y"]), float(graph.nodes[n]["x"]))), str(n)))
+        available.remove(node)
+        result.append((float(graph.nodes[node]["y"]), float(graph.nodes[node]["x"])))
+    return result
+
+
+def checked_node(graph, point, limit=300):
+    node = nearest_node(graph, *point)
+    data = graph.nodes[node]
+    if haversine_m(point, (float(data["y"]), float(data["x"]))) > limit:
+        raise nx.NetworkXNoPath("Location is outside the 300 m network access limit")
+    return node
 
 
 def add_route_layer(m: folium.Map, graph: nx.MultiDiGraph, route: list,
@@ -719,6 +753,20 @@ def add_neighborhood_labels(m):
     DynamicLabels(layer).add_to(m)
 
 
+def style_mission_map(m):
+    """Darken only the existing OSM basemap tiles; retain labels, markers and attribution."""
+    from branca.element import Element
+    m.get_root().header.add_child(Element("""
+    <style>
+    .leaflet-container {background:#142337!important;}
+    .leaflet-tile-pane {filter:invert(.90) hue-rotate(180deg) saturate(.65) brightness(.90);}
+    .leaflet-control-attribution {background:rgba(255,255,255,.94)!important;color:#152238!important;font-size:10px;white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+    .leaflet-control-attribution a {color:#174c79!important;}
+    </style>
+    """))
+    return m
+
+
 def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
     from branca.element import Element
 
@@ -732,10 +780,11 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0):
         max_zoom=18
     )
 
+    style_mission_map(m)
     m.get_root().header.add_child(Element(tr("""
     <style>
     .leaflet-container {
-        background: #e9efec !important;
+        background: #142337 !important;
     }
     .leaflet-control-attribution {
         background: rgba(255,255,255,.94) !important;
@@ -866,6 +915,8 @@ with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
     network_dist = st.select_slider(tr("Yol ağı indirme alanı"), options=[3000, 4000, 5000, 6000, 7000], value=5000,
                                     format_func=lambda x: f"{x/1000:.0f} km", key="i18n_widget_664")
     network_mode = st.radio(tr("Ulaşım ağı"), ["Araç", "Yaya"], horizontal=True, key="i18n_widget_666", format_func=tr)
+    placement = st.radio(ui("Varsayımsal ekip yerleşimi", "Hypothetical team placement"),
+                         ["offset", "road"], format_func=lambda x: ui("Sabit örnek konumlar", "Fixed sample locations") if x == "offset" else ui("Gerçek yol düğümlerinde örnek konumlar", "Sample locations on real road nodes"), key="v31_placement")
     st.caption(tr("Haritaya tıklayarak afet noktasını değiştirebilirsin."))
     if st.button(tr("Varsayılan afet noktasına dön"), use_container_width=True):
         st.session_state["incident"] = CENTER
@@ -874,6 +925,16 @@ with st.sidebar.expander(tr("⚙️ Simülasyon ayarları"), expanded=False):
         st.rerun()
 
 teams = team_points(radius)
+if placement == "road" and st.session_state.get("guided_started", False):
+    try:
+        with st.spinner(ui("Örnek ekip yerleşimi için gerçek yol ağı yükleniyor…", "Loading real road network for hypothetical team placement…")):
+            teams = road_team_points(load_graph("drive" if network_mode == "Araç" else "walk", network_dist), teams)
+    except Exception as exc:
+        st.error(ui("Yol düğümü yerleşimi oluşturulamadı; sahte yol kullanılmadı.", "Road-based placement could not be created; no synthetic roads were used."))
+        st.caption(str(exc))
+        st.stop()
+    st.info(ui("Ekipler mevcut yol düğümlerine yerleştirilen varsayımsal birimlerdir; gerçek istasyon konumları değildir.",
+               "Teams are hypothetical units placed at existing road nodes, not actual station locations."))
 if "incident" not in st.session_state:
     st.session_state["incident"] = (CENTER[0] + 0.003, CENTER[1] + 0.002)
 incident = st.session_state["incident"]
@@ -1162,6 +1223,14 @@ def graph_summary(graph):
             "Zayıf bağlı bileşen": nx.number_weakly_connected_components(graph),
             "Güçlü bağlı bileşen": nx.number_strongly_connected_components(graph)}
 
+def reinforcement_route(graph, origin, destination, profile, severity, apply_closures):
+    start = checked_node(graph, origin)
+    target = checked_node(graph, destination)
+    active, closed = simulate_road_closures(graph, destination, profile, severity) if apply_closures else (graph, [])
+    route = response_route(active, start, target, "Araç", traffic_factor, destination, profile)
+    return active, route, closed
+
+
 def get_network(mode: str, dist: int):
     network_type = "drive" if mode == "Araç" else "walk"
     return load_graph(network_type, dist)
@@ -1270,6 +1339,8 @@ if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
     st.session_state.pop("dispatch_clock", None)
+    for key in ("v31_report", "v31_support_result", "v31_facility_result"):
+        st.session_state.pop(key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
 if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 23:
@@ -1292,7 +1363,7 @@ if not st.session_state.get("guided_started", False):
     st.session_state["rescue_analysis"] = "route"
     st.markdown(ui("**1 · Afet noktasını seç**", "**1 · Select incident location**"))
     st.caption(ui(f"{district} · {scenario_type} · Ayarlar sol üstteki panelde.", f"{district} · {tr(scenario_type)} · Settings in the upper-left panel."))
-    preview = folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True)
+    preview = style_mission_map(folium.Map(location=CENTER, zoom_start=13, tiles="OpenStreetMap", control_scale=True))
     state = st_folium(preview, height=380, use_container_width=True, returned_objects=["last_clicked"], key="guided_pick_"+district_slug)
     if state and state.get("last_clicked"):
         clicked = state["last_clicked"]
@@ -1436,6 +1507,11 @@ if selected_analysis == "route":
             st.button(ui("Alternatif erişimi incele", "Check alternative access"), on_click=choose_analysis, args=("alternative",), key="v23_no_access")
         elif len(valid) < len(teams):
             st.warning(ui(f"{len(teams)-len(valid)} ekip için bağlantı yok.", f"{len(teams)-len(valid)} teams have no connection."))
+        if len(valid) < len(teams) and placement == "offset":
+            st.caption(ui("Sabit örnek ekipler yol ağından uzakta kalabilir. Yeni bir senaryo için gerçek yol düğümlerinde örnek yerleşim seçebilirsiniz; mevcut sonuç değiştirilmez.",
+                          "Fixed sample teams may be too far from roads. Choose a new road-node placement scenario; the current result is not altered."))
+            st.button(ui("Yol düğümlerinde yeni ekip senaryosu", "New road-node team scenario"),
+                      key="v31_road_teams", on_click=lambda: st.session_state.update(v31_placement="road"))
         with st.expander(ui("Graf ve erişim tanısı", "Graph and access diagnostics")):
             original = st.session_state["rescue_original_graph"]
             active = st.session_state["active_graph"]
@@ -1502,8 +1578,45 @@ if selected_analysis == "route":
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
+        with st.expander(ui("Takviye navigasyonu (ilçeler arası)", "Reinforcement navigation (inter-district)")):
+            st.caption(ui("En yakın ilçe merkezi varsayımsal başlangıçtır; gerçek ekip konumu değildir. İki konumu kapsayan OSM araç ağı isteğe bağlı yüklenir.",
+                          "The nearest district centre is a hypothetical origin, not an actual team position. An OSM driving network covering both endpoints is loaded on request."))
+            _, support_lat, support_lon = DISTRICTS[support_district]
+            support_origin = (support_lat, support_lon)
+            support_signature = (eta_signature, support_district)
+            if st.button(ui("Takviye rotasını hesapla", "Calculate reinforcement route"), key="v31_support"):
+                st.session_state.pop("v31_report", None)
+                st.session_state.pop("v31_support_result", None)
+                try:
+                    midpoint = ((incident[0]+support_lat)/2, (incident[1]+support_lon)/2)
+                    support_radius = math.ceil(support_metres/2+5000)
+                    if support_radius > 25000:
+                        raise ValueError(ui("Bu isteğe bağlı araştırma ağı için 25 km yarıçap sınırı aşıldı.", "The 25 km radius limit for this optional research network was exceeded."))
+                    with st.spinner(ui("Gerçek ilçeler arası yol ağı sorgulanıyor…", "Querying real inter-district road network…")):
+                        sg = _load_graph("drive", support_radius, "reinforcement_"+district_slug+"_"+DISTRICTS[support_district][0], midpoint)
+                        active, route, excluded = reinforcement_route(sg, support_origin, incident, scenario_profile, scenario_severity, auto_closures)
+                        km = route_length(active, route)/1000
+                        eta = estimate_eta(active, route, "Araç", traffic_factor, incident, scenario_profile)
+                        coords = route_coords(active, route)
+                        st.session_state["v31_support_result"] = (support_signature, km, eta, coords, len(excluded), sg.graph.get("rescue_data_source", "OpenStreetMap"))
+                except (nx.NetworkXNoPath, nx.NodeNotFound):
+                    st.warning(ui("Modelde ilçe merkezleri arasında uygun araç rotası bulunamadı.", "No suitable modeled driving route was found between the endpoints."))
+                except Exception as exc:
+                    st.warning(ui("Takviye yol ağı sorgusu tamamlanamadı; kuş uçuşu bilgi yol rotası olarak kullanılmaz.", "Reinforcement network query failed; straight-line data is not used as a road route."))
+                    st.caption(str(exc))
+            support_result = st.session_state.get("v31_support_result")
+            if support_result and support_result[0] == support_signature:
+                _, km, eta, coords, nclosed, source = support_result
+                st.metric(ui("Model takviye rotası", "Modeled reinforcement route"), f"{km:.2f} km · {eta:.1f} {ui('dk','min')}")
+                sm = style_mission_map(folium.Map(location=incident, tiles="OpenStreetMap", control_scale=True))
+                folium.PolyLine(coords, color="#75d8ff", weight=5).add_to(sm)
+                folium.Marker(coords[0], tooltip=escape(support_district)).add_to(sm)
+                folium.Marker(coords[-1], tooltip=ui("Yol ağı hedefi", "Network destination")).add_to(sm)
+                sm.fit_bounds(coords)
+                st_folium(sm,height=350,use_container_width=True,returned_objects=[],key="v31_support_map")
+                st.caption(f"{source} · {nclosed} {ui('model kapanması','modeled closures')}")
         # Optional real OSM facilities: never substitute invented locations.
-        with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities")):
+        with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
             st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
                           "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
             @st.cache_data(ttl=3600, show_spinner=False)
@@ -1532,16 +1645,24 @@ if selected_analysis == "route":
                         rows.append((distance, tags.get("name") or "", tags.get("amenity", ""), p, item["type"], item["id"]))
                 return sorted(rows)[:20]
             if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
+                st.session_state.pop("v31_report", None)
+                st.session_state.pop("v31_facility_result", None)
                 try:
-                    facilities = nearby_facilities(*incident)
-                    if not facilities:
-                        st.info(ui("Sorguda kayıt bulunamadı; tesis bulunmadığı anlamına gelmez.", "No records returned; this does not establish absence of facilities."))
-                    else:
-                        for distance, facility, kind, point, osm_type, osm_id in facilities:
-                            st.text(f"{facility or kind} · {kind} · {distance:.0f} m")
-                            st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
+                    st.session_state["v31_facility_result"] = (eta_signature, nearby_facilities(*incident))
                 except Exception:
                     st.warning(ui("OSM tesis sorgusu tamamlanamadı.", "OSM facility query unavailable."))
+            facility_result = st.session_state.get("v31_facility_result")
+            if facility_result and facility_result[0] == eta_signature:
+                facilities = facility_result[1]
+                if not facilities:
+                    st.info(ui("Sorguda kayıt bulunamadı; tesis bulunmadığı anlamına gelmez.", "No records returned; this does not establish absence of facilities."))
+                else:
+                    fm = style_mission_map(folium.Map(location=incident, zoom_start=13, tiles="OpenStreetMap"))
+                    for distance, facility, kind, point, osm_type, osm_id in facilities:
+                        st.text(f"{facility or kind} · {kind} · {distance:.0f} m")
+                        st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
+                        folium.Marker(point, tooltip=escape(f"{facility or kind} · {distance:.0f} m")).add_to(fm)
+                    st_folium(fm, height=320,use_container_width=True,returned_objects=[],key="v31_facility_map")
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
@@ -1811,6 +1932,7 @@ if selected_analysis == "report":
                        "Directed reachability compares identical nodes and a 300 m team snapping limit. Source: OpenStreetMap contributors."),
                     styles["Normal"]))
                 elements.append(Spacer(1, 8))
+            elements.append(Paragraph(escape(ui("Ekip yerleşimi: ", "Team placement: ") + (ui("Gerçek yol düğümlerindeki varsayımsal ekipler", "Hypothetical teams on real network nodes") if placement == "road" else ui("Sabit örnek ekip koordinatları", "Fixed sample team coordinates"))), styles["Normal"]))
 
             # GELISMIS PDF ANALIZI
             from reportlab.platypus import PageBreak
@@ -1882,14 +2004,6 @@ if selected_analysis == "report":
                     network_mode
                 ]
             ]
-
-            for label, graph in [("Temel ağ", st.session_state["rescue_original_graph"]),
-                                 ("Senaryo ağı", st.session_state["active_graph"])]:
-                for metric, value in graph_summary(graph).items():
-                    disaster_data.append([f"{label}: {metric}", str(value)])
-            for item in access_diagnostics(st.session_state["rescue_original_graph"],
-                                           st.session_state["active_graph"], incident, teams):
-                disaster_data.append([item["Ekip"], item["Tanı"]])
 
             disaster_table = Table(
                 tr(disaster_data),
@@ -2118,6 +2232,20 @@ if selected_analysis == "report":
             for item in st.session_state.get("route_layers", []):
                 route = item["route"]
                 elements.append(Paragraph(escape(f"{item['label']} | Düğüm sayısı: {len(route)} | Başlangıç: {route[0]} | Hedef: {route[-1]}"), styles["Normal"]))
+            elements.append(Paragraph("Takviye ve önemli noktalar", styles["Heading3"]))
+            support_saved = st.session_state.get("v31_support_result")
+            if support_saved and support_saved[0][0] == eta_signature:
+                _, km, eta, coords, count, source = support_saved
+                elements.append(Paragraph(escape(f"Varsayımsal takviye: {support_saved[0][1]} merkezi; {km:.2f} km; model ETA {eta:.2f} dk; {count} yönlü kapanma. Kaynak: {source}."), styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda takviye yol rotası hesaplanmadı.", styles["Normal"]))
+            facility_saved = st.session_state.get("v31_facility_result")
+            if facility_saved and facility_saved[0] == eta_signature:
+                for distance, facility, kind, point, osm_type, osm_id in facility_saved[1]:
+                    elements.append(Paragraph(escape(f"{facility or kind} | {kind} | kuş uçuşu {distance:.0f} m | OSM {osm_type}/{osm_id}"), styles["Normal"]))
+                elements.append(Paragraph("Tesislerin kapasitesi, açık olma durumu ve güvenli erişimi doğrulanmamıştır.", styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
             elements.append(Paragraph("Kaynakça", styles["Heading3"]))
             for source in (
                 "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. DOI: 10.1007/BF01386390.",
@@ -2143,14 +2271,16 @@ if selected_analysis == "report":
                 writer.write(combined)
                 writer.close()
                 report_bytes = combined.getvalue()
+            st.session_state["v31_report"] = (eta_signature, english, report_bytes)
             st.success(tr("Profesyonel PDF raporu hazırlandı!"))
-
-            st.download_button(
-                tr("⬇️ Profesyonel PDF Raporunu İndir"),
-                data=report_bytes,
-                file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
-                mime="application/pdf"
-            )
+    saved_report = st.session_state.get("v31_report")
+    if saved_report and saved_report[:2] == (eta_signature, english):
+        st.download_button(
+            tr("⬇️ Profesyonel PDF Raporunu İndir"),
+            data=saved_report[2],
+            file_name="isparta_rescue_ai_profesyonel_rapor.pdf",
+            mime="application/pdf"
+        )
 
 if selected_analysis == "closure":
     st.subheader(tr("Tek bir yol kesiminin kapanması senaryosu"))
@@ -2898,17 +3028,10 @@ if selected_analysis == "alternative":
                     closure_counts[mode] = len(closed)
 
                     for i, team in enumerate(teams):
-                        start = nearest_node(
-                            original, *team
-                        )
-
                         try:
-                            route = nx.shortest_path(
-                                G,
-                                start,
-                                target,
-                                weight="length"
-                            )
+                            start = checked_node(original, team)
+                            target = checked_node(original, incident)
+                            route = response_route(G, start, target, mode, traffic_factor, incident, scenario_profile)
 
                             distance = route_length(
                                 G, route
@@ -3440,4 +3563,5 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V29 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V31 · OpenStreetMap contributors · Educational simulation"))
+
