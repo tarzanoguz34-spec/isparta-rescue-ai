@@ -6,6 +6,9 @@ It does not contact the optional external facility or reinforcement providers.
 """
 from pathlib import Path
 import time
+import io
+import json
+from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,12 +44,36 @@ def check():
     assert not app.exception, app.exception
     assert any(b.key == "v31_facilities" for b in app.button)
     assert any(b.key == "v32_open_regional" for b in app.button)
+    # Mock external HTTP only: do not publish synthetic facilities as real data.
+    from facility_query import endpoints
+    with patch("facility_query.urlopen", side_effect=TimeoutError("test timeout")) as request:
+        app.button(key="v31_facilities").click().run()
+    assert not app.exception, app.exception
+    assert request.call_count == len(endpoints())
+    assert app.session_state["v31_facility_status"][1] == "unavailable"
+    assert "v31_facility_result" not in app.session_state
+    app.run()
+    assert app.session_state["v31_facility_status"][1] == "unavailable"
+    payload = {"elements": [{"type":"node", "id":9000000001, "lat":38.104,
+                              "lon":30.548, "tags":{"amenity":"clinic","name":"TEST ONLY"}}]}
+    with patch("facility_query.urlopen", side_effect=[TimeoutError("test timeout"), io.BytesIO(json.dumps(payload).encode())]) as request:
+        app.button(key="v31_facilities").click().run()
+    assert not app.exception, app.exception
+    assert request.call_count == 2
+    saved = app.session_state["v31_facility_result"]
+    assert len(saved[1]) == 1 and saved[1][0][1] == "TEST ONLY"
+    assert saved[2] and saved[3].endswith("UTC")
+    assert app.session_state["v31_facility_status"][1] == "ok"
+    print("PASS: facility outage persists, backup succeeds, source and marker render")
     app.button(key="analysis_report").click().run()
     assert not app.exception, app.exception
     app.button(key="create_pdf").click().run()
     assert not app.exception, app.exception
     report = app.session_state["v31_report"][2]
     assert report.startswith(b"%PDF") and len(report) > 1000
+    from pypdf import PdfReader
+    pdf_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(report)).pages)
+    assert "TEST ONLY" in pdf_text and saved[2] in pdf_text
     print("PASS: post-arrival navigation and PDF generation")
     app.button(key="analysis_alternative").click().run()
     assert not app.exception, app.exception
