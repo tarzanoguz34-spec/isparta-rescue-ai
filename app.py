@@ -175,8 +175,11 @@ button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;
 [data-testid="stAlert"] p,[data-testid="stAlert"] span {color:#173b50!important;}
 [data-testid="stAlert"] [kind="warning"] p {color:#573b08!important;}
 [data-testid="stAlert"] [kind="error"] p {color:#781d1d!important;}
-[data-testid="stAlert"] [data-baseweb="notification"] *, [data-testid="stAlert"] [data-testid="stAlertContentText"] * {color:#173b50!important;}
-[data-testid="stAlert"] [data-testid="stAlertContentText"] {background:#e8f3f8!important;color:#173b50!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"] {background:#e8f3f8!important;color:#173b50!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {background:#fff3d6!important;color:#573b08!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {background:#ffe7e7!important;color:#781d1d!important;}
+[data-testid="stAlert"] [data-testid="stAlertContentWarning"] *, [data-testid="stAlert"] [data-testid="stAlertContentWarning"] {color:#573b08!important;}
+[data-testid="stAlert"] [data-testid="stAlertContentError"] *, [data-testid="stAlert"] [data-testid="stAlertContentError"] {color:#781d1d!important;}
 .st-key-rescue_nav [data-testid="stColumn"] {min-width:0;}
 @media(max-width:700px){
 .stApp h1 {font-size:clamp(1.15rem,5vw,1.65rem);}
