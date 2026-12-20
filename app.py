@@ -10,6 +10,7 @@ import folium
 import networkx as nx
 import osmnx as ox
 import regional_dispatch as regional
+from facility_query import query_facilities, FacilityQueryError
 # OSMnx bağlantı ayarları
 ox.settings.requests_timeout = 35
 ox.settings.use_cache = True
@@ -174,6 +175,11 @@ button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;
 [data-testid="stAlert"] p,[data-testid="stAlert"] span {color:#173b50!important;}
 [data-testid="stAlert"] [kind="warning"] p {color:#573b08!important;}
 [data-testid="stAlert"] [kind="error"] p {color:#781d1d!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"] {background:#e8f3f8!important;color:#173b50!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {background:#fff3d6!important;color:#573b08!important;}
+[data-testid="stAlert"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {background:#ffe7e7!important;color:#781d1d!important;}
+[data-testid="stAlert"] [data-testid="stAlertContentWarning"] *, [data-testid="stAlert"] [data-testid="stAlertContentWarning"] {color:#573b08!important;}
+[data-testid="stAlert"] [data-testid="stAlertContentError"] *, [data-testid="stAlert"] [data-testid="stAlertContentError"] {color:#781d1d!important;}
 .st-key-rescue_nav [data-testid="stColumn"] {min-width:0;}
 @media(max-width:700px){
 .stApp h1 {font-size:clamp(1.15rem,5vw,1.65rem);}
@@ -1363,7 +1369,7 @@ if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
     st.session_state.pop("dispatch_clock", None)
-    for key in ("v31_report", "v31_support_result", "v31_facility_result"):
+    for key in ("v31_report", "v31_support_result", "v31_facility_result", "v31_facility_status"):
         st.session_state.pop(key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
@@ -1780,47 +1786,39 @@ if selected_analysis == "route":
                           "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
             @st.cache_data(ttl=3600, show_spinner=False)
             def nearby_facilities(lat, lon):
-                import urllib.request
-                import urllib.parse
-                import json
-                query = f'[out:json][timeout:20];nwr(around:2000,{lat},{lon})["amenity"~"^(hospital|clinic|fire_station|police)$"];out center;'
-                request = urllib.request.Request(
-                    "https://overpass-api.de/api/interpreter",
-                    data=urllib.parse.urlencode({"data": query}).encode(),
-                    headers={"User-Agent": "Isparta Rescue AI educational research"})
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    payload = json.load(response)
-                if "remark" in payload:
-                    raise ValueError("Incomplete Overpass response")
-                rows = []
-                for item in payload.get("elements", []):
-                    point = item.get("center", item)
-                    if "lat" not in point or "lon" not in point:
-                        continue
-                    tags = item.get("tags", {})
-                    p = (float(point["lat"]), float(point["lon"]))
-                    distance = haversine_m((lat, lon), p)
-                    if distance <= 2000:
-                        rows.append((distance, tags.get("name") or "", tags.get("amenity", ""), p, item["type"], item["id"]))
-                return sorted(rows)[:20]
+                return query_facilities(lat, lon)
+
             if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
                 st.session_state.pop("v31_report", None)
-                st.session_state.pop("v31_facility_result", None)
                 try:
-                    st.session_state["v31_facility_result"] = (eta_signature, nearby_facilities(*incident))
-                except Exception:
-                    st.warning(ui("OSM tesis sorgusu tamamlanamadı.", "OSM facility query unavailable."))
+                    with st.spinner(ui("OSM kayıtları sorgulanıyor; gerekirse yedek sunucu deneniyor…", "Querying OSM; trying backup if needed…")):
+                        rows, source, fetched = nearby_facilities(*incident)
+                    st.session_state["v31_facility_result"] = (eta_signature, rows, source, fetched)
+                    st.session_state["v31_facility_status"] = (eta_signature, "ok")
+                except FacilityQueryError:
+                    st.session_state["v31_facility_status"] = (eta_signature, "unavailable")
             facility_result = st.session_state.get("v31_facility_result")
+            facility_status = st.session_state.get("v31_facility_status")
+            if facility_status == (eta_signature, "unavailable"):
+                st.warning(ui("OSM sunucularından yanıt alınamadı. Daha sonra yeniden sorgulayın. Bu, bölgede tesis olmadığı anlamına gelmez.", "OSM providers unavailable. Retry later; this does not mean there are no facilities."))
             if facility_result and facility_result[0] == eta_signature:
                 facilities = facility_result[1]
+                if len(facility_result) >= 4:
+                    st.caption(ui(f"Kaynak: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · 2 km, en yakın 20 kayıt", f"Source: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · 2 km, nearest 20 records"))
+                if facility_status == (eta_signature, "unavailable"):
+                    st.caption(ui("Önceki başarılı sorgu gösteriliyor.", "Showing previous successful query."))
                 if not facilities:
                     st.info(ui("Sorguda kayıt bulunamadı; tesis bulunmadığı anlamına gelmez.", "No records returned; this does not establish absence of facilities."))
                 else:
                     fm = style_mission_map(folium.Map(location=incident, zoom_start=13, tiles="OpenStreetMap"))
+                    folium.Marker(incident, tooltip=ui("Olay noktası", "Incident"), icon=folium.Icon(color="red")).add_to(fm)
+                    folium.Circle(incident, radius=2000, color="#38bdf8", fill=False).add_to(fm)
                     for distance, facility, kind, point, osm_type, osm_id in facilities:
-                        st.text(f"{facility or kind} · {kind} · {distance:.0f} m")
+                        kind_label = {"hospital": ui("Hastane", "Hospital"), "clinic": ui("Klinik", "Clinic"),
+                                      "fire_station": ui("İtfaiye", "Fire station"), "police": ui("Polis", "Police")}.get(kind, kind)
+                        st.text(f"{facility or kind_label} · {kind_label} · {distance:.0f} m")
                         st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
-                        folium.Marker(point, tooltip=escape(f"{facility or kind} · {distance:.0f} m")).add_to(fm)
+                        folium.Marker(point, tooltip=escape(f"{facility or kind_label} · {distance:.0f} m")).add_to(fm)
                     st_folium(fm, height=320,use_container_width=True,returned_objects=[],key="v31_facility_map")
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
@@ -2397,10 +2395,19 @@ if selected_analysis == "report":
             else:
                 elements.append(Paragraph("Isparta Merkez bağımsız yerel ağ deneyidir.", styles["Normal"]))
             facility_saved = st.session_state.get("v31_facility_result")
+            facility_status = st.session_state.get("v31_facility_status")
             if facility_saved and facility_saved[0] == eta_signature:
+                if len(facility_saved) >= 4:
+                    elements.append(Paragraph(escape(f"OSM sorgu kaynağı: {facility_saved[2]} | {facility_saved[3]} | 2 km, en yakın 20 kayıt."), styles["Normal"]))
+                if facility_status == (eta_signature, "unavailable"):
+                    elements.append(Paragraph("Son yenileme başarısız; önceki başarılı sorgu gösteriliyor.", styles["Normal"]))
+                if not facility_saved[1]:
+                    elements.append(Paragraph("Sorguda kayıt dönmedi; tesis bulunmadığını kanıtlamaz.", styles["Normal"]))
                 for distance, facility, kind, point, osm_type, osm_id in facility_saved[1]:
                     elements.append(Paragraph(escape(f"{facility or kind} | {kind} | kuş uçuşu {distance:.0f} m | OSM {osm_type}/{osm_id}"), styles["Normal"]))
                 elements.append(Paragraph("Tesislerin kapasitesi, açık olma durumu ve güvenli erişimi doğrulanmamıştır.", styles["Normal"]))
+            elif facility_status == (eta_signature, "unavailable"):
+                elements.append(Paragraph("OSM sorgusu tamamlanamadı; tesislerin varlığı bilinmiyor.", styles["Normal"]))
             else:
                 elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
             elements.append(Paragraph("Kaynakça", styles["Heading3"]))
