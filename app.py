@@ -1474,7 +1474,7 @@ def regional_screen():
     distance = haversine_m(nominal_origin,incident)
     st.caption(ui(f"Merkezden olay noktasına {distance/1000:.1f} km kuş uçuşu. Bu, araç yolu uzunluğu veya ETA değildir.",
                   f"{distance/1000:.1f} km straight-line from centre to incident. Not driving distance or ETA."))
-    count = st.radio(ui("Sevk edilecek ekip sayısı","Number of teams to dispatch"),[1,2],index=1,horizontal=True,key="v32_team_count")
+    count = 1  # Both regional teams share a modeled base and ETA; select the first deterministically.
     width = st.radio(ui("Yol ağı arama koridoru","Road network search corridor"),[10,18],format_func=lambda x:f"±{x} km",horizontal=True,key="v32_corridor") if hub != district else 0
     force_external = st.checkbox(ui("Yerel kayıt yerine canlı OSM koridoru sorgula","Query live OSM corridor instead of local snapshots"),key="v32_force_live") if hub != district else False
     if hub != district:
@@ -1510,7 +1510,7 @@ def regional_screen():
                         "route":route,"coords":regional.route_geometry(active,route),"graph":active,"closed":len(closed),
                         "nodes":sg.number_of_nodes(),"edges":sg.number_of_edges(),"active_edges":active.number_of_edges(),
                         "source":sg.graph.get("rescue_data_source","OpenStreetMap"),
-                        "baseline_access":baseline_access,"clock":time.monotonic(),
+                        "baseline_access":baseline_access,"clock":None,
                         "eta":estimate_eta(active,route,"Araç",traffic_factor,incident,scenario_profile) if route else None,
                         "km":route_length(active,route)/1000 if route else None}
                 st.session_state["v32_regional_result"]=result
@@ -1534,8 +1534,15 @@ def regional_screen():
         folium.Marker(incident,tooltip=ui("Olay noktası","Incident"),icon=folium.Icon(color="red",icon="exclamation-sign")).add_to(m)
         m.fit_bounds(result["coords"]+[incident],padding=(18,18),max_zoom=15)
         layer={"graph":result["graph"],"route":result["route"]}
-        dispatch_animation(layer,incident,scenario_profile,"Araç",traffic_factor," + ".join(names[:count]),"#38bdf8",map_obj=m,
-                           elapsed_seconds=max(0,time.monotonic()-result["clock"])*20)
+        st.write(ui(f"Önerilen ekip: {names[0]}", f"Recommended team: {names[0]}"))
+        st.caption(ui("Aynı üs ve ETA nedeniyle eşitlikte ilk ekip seçilir.", "Same base and ETA; first team selected on ties."))
+        if result["clock"] is None:
+            if st.button(ui(f"{names[0]} — Ekibi Yola Çıkar", f"{names[0]} — Dispatch team"), key="regional_manual_dispatch", type="primary", use_container_width=True):
+                result["clock"] = time.monotonic()
+                st.rerun()
+        else:
+            dispatch_animation(layer,incident,scenario_profile,"Araç",traffic_factor,names[0],"#38bdf8",map_obj=m,
+                               elapsed_seconds=max(0,time.monotonic()-result["clock"])*20)
         st_folium(m,height=420,use_container_width=True,returned_objects=[],key="v32_dispatch_map")
         st.caption(ui("Aynı üs ve taşıt modeli nedeniyle iki ekip aynı rotayı ve ETA'yı paylaşır; çizgi gerçek OSM kenarlarını takip eder.",
                       "Teams share the same modeled base, vehicle cost, route and ETA; the line follows actual OSM edges."))
@@ -1698,7 +1705,7 @@ if selected_analysis == "route":
         closed = st.session_state.get("simulated_closed_roads",[])
         name=valid.iloc[0]["Ekip"] if not valid.empty else None
         eta_text=f"{valid.iloc[0]['ETA (dk)']:.1f} {ui('dk','min')}" if name else "—"
-        st.markdown(f'<div class="mobile-summary"><div><small>{ui("Seçilen ekip","Selected team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
+        st.markdown(f'<div class="mobile-summary"><div><small>{ui("Önerilen ekip","Recommended team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
         if not name:
             st.error(ui("Modelde ulaşabilen yerel ekip yok.","No reachable local team in model."))
             if assigned_hub:
@@ -1730,20 +1737,32 @@ if selected_analysis == "route":
             features=[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[lon,lat] for lat,lon in item["coords"]]},"properties":{}} for item in closed if len(item["coords"])>=2]
             if features:
                 folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
-        # All reachable teams follow their calculated graph routes at the same 20x model clock.
-        duration = float(valid["ETA (dk)"].max()) * 60 / 20 if name else 0.0
-        clock = st.session_state.setdefault("dispatch_clock", time.monotonic())
-        elapsed = max(0.0, time.monotonic() - clock)
+        # Dispatch only the recommended reachable team after explicit operator approval.
+        clock = st.session_state.get("dispatch_clock")
+        if name and clock is None:
+            st.info(ui("Önerilen ekip hazır; sevk onayı bekleniyor.", "Recommended team ready; awaiting dispatch approval."))
+            if st.button(ui(f"{name} — Ekibi Yola Çıkar", f"{name} — Dispatch team"), key="manual_dispatch", type="primary", use_container_width=True):
+                st.session_state["dispatch_clock"] = time.monotonic()
+                st.rerun()
+        duration = float(valid.iloc[0]["ETA (dk)"]) * 60 / 20 if name else 0.0
+        elapsed = max(0.0, time.monotonic() - clock) if clock is not None else 0.0
         for item in layers:
             team_name = item["label"].split(" — ")[0]
+            if clock is None or team_name != name:
+                continue
             try:
                 dispatch_animation(item,incident,scenario_profile,network_mode,traffic_factor,
                                    team_name,item["color"],map_obj=m,
                                    elapsed_seconds=elapsed*20,show_status=(team_name==name))
             except Exception as exc:
                 st.warning(ui("Animasyon kullanılamıyor: ","Animation unavailable: ")+str(exc))
-        @st.fragment(run_every=1 if elapsed < duration else None)
+        @st.fragment(run_every=1 if clock is not None and elapsed < duration else None)
         def arrival_panel():
+            if name and clock is None:
+                return
+            if not name:
+                st.warning(ui("Ulaşabilen ekip yok; alternatif analizler açık.", "No reachable team; alternative analyses available."))
+                return
             remaining = max(0.0, duration - (time.monotonic() - clock))
             if remaining > 0:
                 st.progress(min(1.0, max(0.0, 1-remaining/max(duration,.001))),
@@ -1751,7 +1770,7 @@ if selected_analysis == "route":
             elif elapsed < duration:
                 st.rerun()
             elif name:
-                st.success(ui("Ulaşabilen ekiplerin model varış süresi tamamlandı.", "Reachable teams completed modeled arrival time."))
+                st.success(ui("Önerilen ekip model hedefinde.", "Recommended team reached the modeled destination."))
             else:
                 st.warning(ui("Ulaşabilen ekip yok; alternatif analizler açık.", "No reachable team; alternative analyses available."))
         st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
@@ -1765,7 +1784,7 @@ if selected_analysis == "route":
                 st.session_state["incident"]=point
                 st.rerun()
         arrival_panel()
-        if elapsed < duration:
+        if name and (clock is None or elapsed < duration):
             st.stop()
         st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
         with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
