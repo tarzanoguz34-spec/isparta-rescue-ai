@@ -1,5 +1,6 @@
 """V32 balanced regional allocation plus real OSM inter-district routing."""
 import sys
+import time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -59,12 +60,39 @@ assert not app.exception,app.exception
 app.button(key="v32_calculate").click().run()
 assert not app.exception,app.exception
 result=app.session_state["v32_regional_result"]
-assert result["hub"]=="Uluborlu" and result["district"]=="Senirkent" and result["count"]==2
+assert result["hub"]=="Uluborlu" and result["district"]=="Senirkent" and result["count"]==1
+assert result["clock"] is None
 assert result["source"].startswith("Local OSM GraphML"),result["source"]
 assert result["route"] and result["km"]>0 and result["eta"]>0
 assert result["hub_snap"]<=1000
 assert all(result["graph"].has_edge(u,v) for u,v in zip(result["route"],result["route"][1:]))
-print(f"PASS: real Uluborlu–Senirkent route {result['km']:.2f} km, modeled ETA {result['eta']:.2f} min, two teams")
+print(f"PASS: real Uluborlu–Senirkent route {result['km']:.2f} km, modeled ETA {result['eta']:.2f} min")
+# The default plans one team, but no team moves until approval.
+assert regional.REGIONAL_TEAMS["Uluborlu"][0] in app.button(key="regional_manual_dispatch").label
+assert regional.REGIONAL_TEAMS["Uluborlu"][1] not in app.button(key="regional_manual_dispatch").label
+app.run()
+assert app.session_state["v32_regional_result"]["clock"] is None
+app.button(key="regional_manual_dispatch").click().run()
+assert not app.exception,app.exception
+clock=app.session_state["v32_regional_result"]["clock"]
+assert clock is not None
+app.run()
+assert app.session_state["v32_regional_result"]["clock"]==clock
+assert not any(b.key=="regional_manual_dispatch" for b in app.button)
+print("PASS: one recommended regional team waits for approval")
+# Preserve the separate two-team research scenario, and require fresh approval.
+app.radio(key="v32_team_count_manual").set_value(2).run()
+assert not any(b.key=="regional_manual_dispatch" for b in app.button)
+app.button(key="v32_calculate").click().run()
+assert not app.exception,app.exception
+both=app.session_state["v32_regional_result"]
+assert both["count"]==2 and both["clock"] is None
+assert both["route"]==result["route"] and math.isclose(both["eta"],result["eta"])
+assert all(name in app.button(key="regional_manual_dispatch").label for name in regional.REGIONAL_TEAMS["Uluborlu"])
+app.button(key="regional_manual_dispatch").click().run()
+assert not app.exception,app.exception
+assert app.session_state["v32_regional_result"]["clock"] is not None
+print("PASS: optional two-team regional scenario also requires explicit approval")
 app.button(key="v32_create_pdf").click().run()
 assert not app.exception,app.exception
 pdf=app.session_state["v32_regional_pdf"][1]
