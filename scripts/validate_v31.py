@@ -38,8 +38,23 @@ def check():
     for layer in layers:
         assert all(layer["graph"].has_edge(u, v) for u, v in zip(layer["route"], layer["route"][1:]))
     print("PASS: road-node placement provides 4/4 routes on unchanged genuine topology")
-    # Explicitly simulate completion of the model clock, not a real arrival.
+    # A reachable route is not permission to dispatch. Old automatic clocks are ignored.
     app.session_state["dispatch_clock"] = time.monotonic() - 100000
+    app.run()
+    assert not app.exception, app.exception
+    assert "manual_dispatch_clock" not in app.session_state
+    assert not any(b.key == "v31_facilities" for b in app.button)
+    expected = min(rows, key=lambda row: row["ETA (dk)"])["Ekip"]
+    assert expected in app.button(key="manual_dispatch").label
+    app.button(key="manual_dispatch").click().run()
+    assert not app.exception, app.exception
+    clock = app.session_state["manual_dispatch_clock"]
+    app.run()
+    assert app.session_state["manual_dispatch_clock"] == clock
+    assert not any(b.key == "manual_dispatch" for b in app.button)
+    print("PASS: fastest local team requires explicit approval; dispatch clock persists")
+    # Explicitly simulate completion of the model clock, not a real arrival.
+    app.session_state["manual_dispatch_clock"] = time.monotonic() - 100000
     app.run()
     assert not app.exception, app.exception
     assert any(b.key == "v31_facilities" for b in app.button)
