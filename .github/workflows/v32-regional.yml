@@ -1,9 +1,14 @@
-name: V32 regional response regression
+name: V33 mathematical and regional regression
 on:
   pull_request:
     paths:
       - 'app.py'
       - 'regional_dispatch.py'
+      - 'graph_model.py'
+      - 'research_experiments.py'
+      - 'scripts/validate_v33.py'
+      - 'scripts/validate_v33_osm.py'
+      - 'experiments/aksu_v33_model_measurements.csv'
       - 'facility_query.py'
       - 'scripts/validate_facilities.py'
       - 'scripts/validate_v31.py'
@@ -15,14 +20,17 @@ permissions:
 jobs:
   regional:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python scripts/validate_v33.py
       - run: python scripts/validate_facilities.py
       - run: pip install -r requirements.txt
       - run: python -m py_compile app.py regional_dispatch.py facility_query.py scripts/validate_facilities.py scripts/validate_v32.py scripts/validate_v31.py
+      - run: python scripts/validate_v33_osm.py
       - run: python scripts/validate_v32.py
       - run: python scripts/validate_v31.py
+

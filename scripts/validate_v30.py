@@ -6,6 +6,9 @@ from pathlib import Path
 from datetime import datetime
 from typing import Any
 import networkx as nx
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import graph_model as gm
 import osmnx as ox
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,3 +61,4 @@ if __name__ == "__main__":
     test_route()
     if os.environ.get("DISTRICT"):
         test_district(os.environ["DISTRICT"], os.environ["MODE"])
+

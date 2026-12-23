@@ -10,6 +10,8 @@ import folium
 import networkx as nx
 import osmnx as ox
 import regional_dispatch as regional
+import graph_model as gm
+import research_experiments as research
 from facility_query import query_facilities, FacilityQueryError
 # OSMnx bağlantı ayarları
 ox.settings.requests_timeout = 35
@@ -37,7 +39,7 @@ from reportlab.platypus import (
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="ISPARTA RESCUE AI · V32",
+    page_title="ISPARTA RESCUE AI · V33",
     page_icon="🚑",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -215,7 +217,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V32</div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V33</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -238,11 +240,16 @@ if page == "home":
     c1.markdown(f"<p class='section-note'>{ui('Bu proje; afetlere hazırlık, tedbir ve toplumsal dayanışma bilincini teknoloji ile birleştirmeyi amaçlar.', 'This project aims to unite disaster preparedness, precaution and social solidarity with technology.')}</p>", unsafe_allow_html=True)
     c2.button(ui("Emeği Geçenleri Gör", "View credits"), use_container_width=True, on_click=go_to_page, args=("credits",))
 elif page == "method":
-    st.title(ui("Sistem nasıl çalışır?","How does it work?"))
+    st.title(ui("Matematiksel model","Mathematical model"))
+    st.markdown(ui("Araştırma sorusu: Yol kapanmalarına bağlı erişim kaybı, ağırlıklı graf rota optimizasyonu ile nasıl değişir?", "Research question: How does weighted graph routing change accessibility under simulated road closures?"))
+    st.latex(r"G=(V,E),\quad P^*=\arg\min_P\sum_{e\in P}w_e")
+    st.latex(r"w_e^(r)=d_e(1+\alpha r_e),\quad w_e^(t)=\frac{d_e}{v_e/3.6}\,f(1+\delta x_e)")
+    st.caption(ui("d: metre, v: varsayımsal km/sa, f: trafik, x: kenar boyunca normalize maruziyet, r: risk, α: risk ağırlığı. Dijkstra negatif olmayan maliyetler kullanır.", "d: meters, v: assumed km/h, f: traffic, x: sampled edge exposure, r: risk, α: risk weight. Dijkstra uses nonnegative costs."))
+    st.caption(ui("Veri: OpenStreetMap / GraphML; gerçek afet şiddeti ve saha doğrulaması yoktur.", "Data: OpenStreetMap / GraphML; no observed hazard intensity or field validation."))
     st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
 elif page == "about":
     st.title(ui("Proje hakkında","About the project"))
-    st.write(ui("Isparta Rescue AI, afet coğrafyası, ulaşım ağları ve mekânsal karar desteğini birleştiren eğitim amaçlı bir araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational research prototype combining disaster geography, transport networks and spatial decision support. Işıkkent AİHL."))
+    st.write(ui("Isparta Rescue AI, afet sonrası ulaşım ağlarını yönlü ağırlıklı graflarla inceleyen eğitim amaçlı bir matematik araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational mathematics research prototype using directed weighted graphs to study post-disaster transport networks. Işıkkent AİHL."))
     render_verse_card()
     st.markdown(f"<div class='rescue-section'>{ui('PROJE VİZYONU', 'PROJECT VISION')}</div>", unsafe_allow_html=True)
     st.write(ui("Amaç; afet senaryolarında ekip erişimini görünür kılmak, rota seçeneklerini karşılaştırmak ve öğrenciler için güçlü bir coğrafi karar destek demosu oluşturmaktır.","The goal is to make team accessibility visible in disaster scenarios, compare route options and build a strong geographic decision-support demo for students."))
@@ -416,18 +423,18 @@ def _load_graph(network_type: str, dist_m: int, slug: str, center: tuple) -> nx.
             previous_agent = ox.settings.http_user_agent
             try:
                 ox.settings.overpass_url = endpoint
-                ox.settings.requests_timeout = 120
+                ox.settings.requests_timeout = 35
                 ox.settings.http_user_agent = "Isparta Rescue AI educational research (https://isparta-rescue-ai.streamlit.app/)"
                 ox.settings.use_cache = True
-                for attempt in range(3):
+                for attempt in range(2):
                     try:
                         graph = ox.graph_from_point(center, dist=dist_m, network_type=network_type,
                                                     simplify=True, retain_all=True)
                         break
                     except (RequestException, ResponseStatusCodeError, InsufficientResponseError):
-                        if attempt == 2:
+                        if attempt == 1:
                             raise
-                        sleep(15 * 2 ** attempt)
+                        sleep(2 * 2 ** attempt)
             finally:
                 ox.settings.overpass_url = previous_url
                 ox.settings.requests_timeout = previous_timeout
@@ -455,22 +462,10 @@ def nearest_node(graph: nx.MultiDiGraph, lat: float, lon: float) -> Any:
 
 
 def route_length(graph: nx.MultiDiGraph, route: list) -> float:
-    total = 0.0
-    for u, v in zip(route[:-1], route[1:]):
-        data = graph.get_edge_data(u, v)
-        if not data:
-            continue
-        total += min(float(d.get("length", 0)) for d in data.values())
-    return total
-
+    return gm.length_m(graph, route)
 
 def route_coords(graph: nx.MultiDiGraph, route: list) -> list[tuple[float, float]]:
-    coords = []
-    for node in route:
-        data = graph.nodes[node]
-        coords.append((float(data["y"]), float(data["x"])))
-    return coords
-
+    return gm.coordinates(graph, route)
 
 def haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lon1 = map(math.radians, a)
@@ -1006,23 +1001,10 @@ DISASTER_PROFILES = {
 }
 
 
-def disaster_exposure(graph, u, v, incident, profile):
-    a = graph.nodes[u]
-    b = graph.nodes[v]
-
-    midpoint = (
-        (float(a["y"]) + float(b["y"])) / 2,
-        (float(a["x"]) + float(b["x"])) / 2
-    )
-
-    distance = haversine_m(midpoint, incident)
-
-    return max(
-        0.0,
-        1.0 - distance / profile["radius"]
-    )
-
-
+def disaster_exposure(graph, u, v, incident, profile, data=None):
+    if data is None:
+        data = min(graph.get_edge_data(u,v).values(), key=lambda d: float(d["length"]))
+    return gm.exposure(graph,u,v,data,incident,profile)
 
 def simulate_road_closures(graph, incident, profile, severity):
     import hashlib
@@ -1045,7 +1027,7 @@ def simulate_road_closures(graph, incident, profile, severity):
         keys=True, data=True
     ):
         exposure = disaster_exposure(
-            graph, u, v, incident, profile
+            graph, u, v, incident, profile, data
         )
 
         if exposure <= 0:
@@ -1121,7 +1103,7 @@ def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers
     segments=[]; palette=[]
     for u,v,k,d in graph.edges(keys=True,data=True):
         segments.append(edge_coords(u,v,d))
-        risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile)
+        risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile,d)
         palette.append('#dc2626' if risk>=.75 else '#ea580c' if risk>=.25 else '#b8c2cc')
     def draw(title, routes, points, zoom=False):
         fig,ax=plt.subplots(figsize=(9,7))
@@ -1189,26 +1171,14 @@ with st.sidebar.container(key="mobile_scenario"):
 with st.sidebar.expander(ui("Senaryo ayrıntıları","Scenario details")):
     scenario_title=st.text_input(tr("Senaryo adı"),value="Isparta afet senaryosu",key="i18n_widget_812")
     auto_closures=st.checkbox(tr("Otomatik yol kapanma simülasyonu"),value=True,key="i18n_widget_836")
+    risk_alpha=st.slider(ui("Ortak risk ağırlığı (α)","Shared risk weight (α)"),0.,10.,gm.DEFAULT_ALPHA,key="v33_risk_alpha")
+    scientific_mode=st.checkbox(ui("Bilimsel mod: varış animasyonunu bekleme","Research mode: do not wait for animation"),key="v33_science_mode")
 selected_incident={"title":scenario_title,"incident_type":scenario_type}
 severity_names={1:"Düşük",2:"Hafif",3:"Orta",4:"Yüksek",5:"Çok yüksek"}
 
-severity_factor = 0.4 + scenario_severity * 0.2
+scenario_profile = gm.scaled_profile(DISASTER_PROFILES[scenario_type], scenario_severity)
 
-scenario_profile = DISASTER_PROFILES[scenario_type].copy()
-
-scenario_profile["radius"] = round(
-    scenario_profile["radius"] * severity_factor
-)
-
-scenario_profile["risk"] = min(
-    1.0,
-    scenario_profile["risk"] * severity_factor
-)
-
-scenario_profile["delay"] *= severity_factor
-
-
-analysis_labels = {"route":ui("Operasyon merkezi","Operations"),"closure":ui("Yol kapanması","Road closures"),"risk":ui("Risk analizi","Risk analysis"),"coverage":ui("Ekip bölgeleri","Coverage"),"alternative":ui("Alternatif ulaşım","Transport"),"v2":ui("Tahliye merkezi","Evacuation"),"3d":ui("3D görünüm","3D view"),"compare":ui("Rota karşılaştırması","Route comparison"),"animation":ui("Animasyon","Animation"),"report":ui("Rapor merkezi","Reports")}
+analysis_labels = {"route":ui("Operasyon merkezi","Operations"),"closure":ui("Yol kapanması","Road closures"),"risk":ui("Risk analizi","Risk analysis"),"coverage":ui("Ekip bölgeleri","Coverage"),"alternative":ui("Alternatif ulaşım","Transport"),"v2":ui("Tahliye merkezi","Evacuation"),"3d":ui("3D görünüm","3D view"),"compare":ui("Rota karşılaştırması","Route comparison"),"animation":ui("Animasyon","Animation"),"report":ui("Rapor merkezi","Reports"),"research":ui("Bilimsel deneyler","Research experiments")}
 if "rescue_analysis" not in st.session_state:
     st.session_state.rescue_analysis = "route"
 def choose_analysis(key):
@@ -1217,7 +1187,7 @@ def choose_analysis(key):
 def guided_navigation():
     with st.container():
         st.markdown(ui("### Sonraki adım", "### Next step"))
-        for key in ("route", "alternative", "v2", "report"):
+        for key in ("route", "alternative", "v2", "research", "report"):
             st.button(analysis_labels[key], key="analysis_"+key, type="primary" if st.session_state.rescue_analysis==key else "secondary", use_container_width=True, on_click=choose_analysis, args=(key,))
         with st.expander(ui("Gelişmiş analizler", "Advanced analysis")):
             for key in ("closure", "risk", "coverage", "3d", "compare", "animation"):
@@ -1268,27 +1238,16 @@ def get_network(mode: str, dist: int):
     return load_graph(network_type, dist)
 
 def model_edge_seconds(graph, u, v, edges, mode, traffic_factor, incident=None, profile=None):
-    # Keep the same parallel-edge convention as route_length and animation.
-    edge = min(edges.values(), key=lambda d: float(d.get("length", 0)))
-    length = float(edge.get("length", 0))
-    speeds = {"motorway":60,"trunk":60,"primary":50,"secondary":40,"tertiary":30,"residential":25,"living_street":15,"service":15,"unclassified":25}
-    highway = edge.get("highway", "residential")
-    if not isinstance(highway, list): highway = [highway]
-    speed = 4.5 if mode == "Yaya" else min((speeds.get(str(h),25) for h in highway), default=25)
-    factor = 1.0 if mode == "Yaya" else traffic_factor
-    delay = 1.0 if incident is None or profile is None else 1.0 + profile["delay"] * disaster_exposure(graph,u,v,incident,profile)
-    return length / (speed / 3.6) * factor * delay
-
+    return min(gm.edge_values(graph,u,v,d,mode,traffic_factor,incident,profile)[1] for d in edges.values())
 
 def estimate_eta(graph, route, mode, traffic_factor, incident=None, profile=None):
-    return round(sum(model_edge_seconds(graph,u,v,graph.get_edge_data(u,v),mode,traffic_factor,incident,profile) for u,v in zip(route[:-1],route[1:])) / 60, 2)
+    return gm.metrics(graph,route,mode,traffic_factor,incident,profile)[1]/60
 
-
-def response_route(graph, start, target, mode, factor, incident, profile):
-    def weight(u,v,edges):
-        return model_edge_seconds(graph,u,v,edges,mode,factor,incident,profile)
-    return nx.shortest_path(graph,start,target,weight=weight)
-
+def response_route(graph, start, target, mode, factor, incident, profile, objective="time", alpha=gm.DEFAULT_ALPHA):
+    try:
+        return gm.shortest_route(graph,start,target,mode,factor,incident,profile,objective,alpha)
+    except gm.NoRoute as exc:
+        raise nx.NetworkXNoPath(str(exc)) from exc
 
 def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_obj=None, elapsed_seconds=0, show_status=True):
     from branca.element import MacroElement, Template
@@ -1298,16 +1257,11 @@ def dispatch_animation(layer, incident, profile, mode, factor, name, color, map_
     if not points:
         raise ValueError(ui("Rota bulunamadı", "No route found"))
     coords, times = [points[0]], [0.0]
-    for u, v in zip(route[:-1], route[1:]):
-        edge = min(G.get_edge_data(u,v).values(), key=lambda d: float(d.get("length",0)))
-        start, end = route_coords(G,[u,v])
-        geom = edge.get("geometry")
-        pts = [(float(y),float(x)) for x,y in geom.coords] if geom is not None and geom.geom_type == "LineString" else [start,end]
-        if haversine_m(pts[0],start) > haversine_m(pts[-1],start): pts.reverse()
-        pts = [start] + pts + [end]
+    for u, v, key, edge in gm.route_edges(G,route):
+        pts = gm.edge_points(G,u,v,edge)
         lengths = [0.0]
         for a,b in zip(pts,pts[1:]): lengths.append(lengths[-1]+haversine_m(a,b))
-        seconds = model_edge_seconds(G,u,v,G.get_edge_data(u,v),mode,factor,incident,profile)
+        seconds = gm.edge_values(G,u,v,edge,mode,factor,incident,profile)[1]
         base = times[-1]
         for pt,dist in zip(pts[1:],lengths[1:]):
             coords.append(pt); times.append(base+seconds*dist/max(lengths[-1],0.001))
@@ -1364,18 +1318,19 @@ eta_signature = (
     traffic,
     scenario_type,
     scenario_severity,
-    auto_closures
+    auto_closures,
+    risk_alpha
 )
 
 if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
     st.session_state.pop("manual_dispatch_clock", None)
-    for key in ("v31_report", "v31_support_result", "v31_facility_result", "v31_facility_status"):
+    for key in ("v31_report", "v31_support_result", "v31_facility_result", "v31_facility_status", "v33_experiment_results", "v33_critical_results", "v33_route_compute_ms"):
         st.session_state.pop(key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
-if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 23:
+if st.session_state.get("eta_signature") != eta_signature or st.session_state.get("route_model_version") != 33:
     for key in [
         "route_rows",
         "route_layers",
@@ -1400,6 +1355,45 @@ def load_local_regional_graph(hub):
     data_dir=Path(__file__).resolve().parent/"data"
     paths=[data_dir/(DISTRICTS[name][0]+"_drive.graphml") for name in regional.REGIONS[hub]]
     return regional.load_local_region(paths)
+
+
+@st.cache_resource(show_spinner=False, max_entries=1)
+def load_shared_province_graph():
+    data_dir=Path(__file__).resolve().parent/"data"
+    paths=[data_dir/(("isparta" if name=="Merkez" else row[0])+"_drive.graphml") for name,row in DISTRICTS.items()]
+    return regional.load_local_region(paths)
+
+
+def compare_regional_hubs(graph, incident, profile, severity, closures, factor, count, signature):
+    if graph is None:
+        raise ValueError("Yerel il grafı yüklenemedi.")
+    target=checked_node(graph,incident)
+    active,closed=simulate_road_closures(graph,incident,profile,severity) if closures else (graph,[])
+    rows=[]; candidates=[]
+    for hub in regional.REGIONS:
+        center=DISTRICTS[hub][1:]
+        start=nearest_node(graph,*center)
+        origin=gm.node_point(graph,start)
+        snap=haversine_m(center,origin)
+        baseline=snap<=1000 and nx.has_path(graph,start,target)
+        route=response_route(active,start,target,"Araç",factor,incident,profile) if baseline and nx.has_path(active,start,target) else []
+        values=gm.metrics(active,route,"Araç",factor,incident,profile) if route else None
+        eta=values[1]/60 if values else None; km=values[0]/1000 if values else None
+        state="Rota bulundu" if route else ("Üs ağ dışında" if snap>1000 else "Yerel ağda yönlü bağlantı yok" if not baseline else "Model kapanması")
+        rows.append({"Merkez":hub,"Durum":state,"ETA (dk)":round(eta,2) if eta is not None else None,
+                     "Mesafe (km)":round(km,3) if km is not None else None,"Ağa uzaklık (m)":round(snap,1)})
+        if route:
+            candidates.append((eta,hub,{"signature":signature,"hub":hub,"district":district,"count":count,"start":origin,"hub_snap":snap,
+                        "route":route,"coords":regional.route_geometry(active,route),"graph":active,"closed":len(closed),
+                        "nodes":graph.number_of_nodes(),"edges":graph.number_of_edges(),"active_edges":active.number_of_edges(),
+                        "source":graph.graph.get("rescue_data_source","Local OSM GraphML"),
+                        "baseline_access":baseline,"clock":None,"manual_dispatch_version":1,"eta":eta,"km":km}))
+    if candidates:
+        result=min(candidates,key=lambda r:(r[0],r[1]))[2]
+        result["comparison"]=rows
+    else:
+        result=None
+    return result, rows
 
 
 def regional_local_covers(graph,origin,destination):
@@ -1444,8 +1438,8 @@ def regional_screen():
     nominal_origin = DISTRICTS[hub][1:]
     st.markdown(ui("### Bölgesel müdahale merkezi", "### Regional response hub"))
     st.markdown(f'<div class="mobile-summary"><div><small>{ui("Sorumlu merkez","Assigned hub")}</small><strong>{hub}</strong></div><div><small>{ui("Sorumlu ilçe","District")}</small><strong>{district}</strong></div><div><small>{ui("Hazır ekip (model)","Model teams")}</small><strong>2</strong></div></div>',unsafe_allow_html=True)
-    st.caption(ui("Olay hangi ilçedeyse, yalnızca atandığı merkezden sevk planı oluşturulur. Ekipler aynı örnek merkezde bulunan iki ayrı varsayımsal birimdir.",
-                  "Dispatch is planned from the incident district's assigned hub. Two hypothetical units share one modeled base."))
+    st.caption(ui("Sabit sorumlu merkez planı veya dört merkezin aynı yerel graf üzerinde karşılaştırılması seçilebilir. Ekipler aynı örnek merkezdeki varsayımsal birimlerdir.",
+                  "Choose the fixed assigned hub or compare all four hubs on the same local graph. Teams are hypothetical units sharing a modeled base."))
     st.button(ui("Yerel ayrıntılı graf analizlerine geç","Open detailed local graph analyses"),key="v32_open_local",
               on_click=lambda: st.session_state.update(v32_regional_mode="local"))
     regional_overview(True)
@@ -1482,47 +1476,65 @@ def regional_screen():
     if hub != district:
         st.caption(ui("Önce yerel gerçek GraphML ağları ortak OSM düğümlerinden birleştirilir. Bağlantı yoksa veya canlı sorgu seçildiyse koridor indirilir. Geniş koridor daha fazla sapmayı kapsar; veri gelmezse rota uydurulmaz.",
                       "Local real GraphML networks are first combined at shared OSM nodes. If there is no connection or live search is requested, query a corridor. A wider corridor covers more detours; no route is invented."))
-    signature=(district,hub,tuple(incident),count,width,force_external,network_dist,traffic,scenario_type,scenario_severity,auto_closures)
+    dynamic=st.checkbox(ui("Dört merkezi aynı yerel ağda karşılaştır (dinamik öneri)","Compare four hubs on the same local graph"),key="v33_dynamic_hub")
+    if dynamic:
+        st.caption(ui("Yalnızca eldeki gerçek GraphML kapsamı değerlendirilir. Bağlantısız merkezler için gerçek erişim bilinmez; yollar uydurulmaz.", "Only available genuine GraphML coverage is evaluated. Disconnected hubs have unknown actual access; no roads are invented."))
+    signature=(district,hub,tuple(incident),count,width,force_external,network_dist,traffic,scenario_type,scenario_severity,auto_closures,dynamic,"V33")
     if st.button(ui("Bölgesel rotayı hesapla","Calculate regional route"),key="v32_calculate",type="primary",use_container_width=True):
         st.session_state.pop("v32_regional_pdf",None)
         st.session_state.pop("v32_regional_result",None)
+        st.session_state.pop("v33_hub_comparison",None)
         try:
             with st.spinner(ui("Yönlü gerçek yol ağı ve senaryo maliyetleri hesaplanıyor…","Computing real directed road network and scenario costs…")):
-                sg = None if force_external else load_local_regional_graph(hub)
-                if not regional_local_covers(sg,nominal_origin,incident):
-                    if hub == district:
-                        sg = _load_graph("drive",network_dist,district_slug,CENTER)
-                    else:
-                        sg = load_regional_corridor(tuple(nominal_origin),tuple(incident),width)
-                # The centre coordinates are approximate, not a surveyed facility.
-                # Locate the hypothetical base on an existing OSM road node within
-                # 1 km of the nominal centre, then use that exact node as origin.
-                start = nearest_node(sg,*nominal_origin)
-                origin = (float(sg.nodes[start]["y"]),float(sg.nodes[start]["x"]))
-                hub_snap = haversine_m(nominal_origin,origin)
-                if hub_snap > 1000:
-                    raise ValueError(ui("İlçe merkezine 1 km içinde varsayımsal üs kurmaya uygun yol düğümü yok.","No suitable modeled base road node within 1 km of the town centre."))
-                target = checked_node(sg,incident)
-                active, closed = simulate_road_closures(sg,incident,scenario_profile,scenario_severity) if auto_closures else (sg,[])
-                baseline_access=nx.has_path(sg,start,target)
-                route = []
-                if baseline_access and nx.has_path(active,start,target):
-                    route=response_route(active,start,target,"Araç",traffic_factor,incident,scenario_profile)
-                result={"signature":signature,"hub":hub,"district":district,"count":count,"start":origin,"hub_snap":hub_snap,
-                        "route":route,"coords":regional.route_geometry(active,route),"graph":active,"closed":len(closed),
-                        "nodes":sg.number_of_nodes(),"edges":sg.number_of_edges(),"active_edges":active.number_of_edges(),
-                        "source":sg.graph.get("rescue_data_source","OpenStreetMap"),
-                        "baseline_access":baseline_access,"clock":None,"manual_dispatch_version":1,
-                        "eta":estimate_eta(active,route,"Araç",traffic_factor,incident,scenario_profile) if route else None,
-                        "km":route_length(active,route)/1000 if route else None}
-                st.session_state["v32_regional_result"]=result
+                if dynamic:
+                    result,rows=compare_regional_hubs(load_shared_province_graph(),incident,scenario_profile,scenario_severity,auto_closures,traffic_factor,count,signature)
+                    st.session_state["v33_hub_comparison"]=(signature,rows)
+                    if result: st.session_state["v32_regional_result"]=result
+                else:
+                    sg = None if force_external else load_local_regional_graph(hub)
+                    if not regional_local_covers(sg,nominal_origin,incident):
+                        if hub == district:
+                            sg = _load_graph("drive",network_dist,district_slug,CENTER)
+                        else:
+                            sg = load_regional_corridor(tuple(nominal_origin),tuple(incident),width)
+                    # The centre coordinates are approximate, not a surveyed facility.
+                    # Locate the hypothetical base on an existing OSM road node within
+                    # 1 km of the nominal centre, then use that exact node as origin.
+                    start = nearest_node(sg,*nominal_origin)
+                    origin = (float(sg.nodes[start]["y"]),float(sg.nodes[start]["x"]))
+                    hub_snap = haversine_m(nominal_origin,origin)
+                    if hub_snap > 1000:
+                        raise ValueError(ui("İlçe merkezine 1 km içinde varsayımsal üs kurmaya uygun yol düğümü yok.","No suitable modeled base road node within 1 km of the town centre."))
+                    target = checked_node(sg,incident)
+                    active, closed = simulate_road_closures(sg,incident,scenario_profile,scenario_severity) if auto_closures else (sg,[])
+                    baseline_access=nx.has_path(sg,start,target)
+                    route = []
+                    if baseline_access and nx.has_path(active,start,target):
+                        route=response_route(active,start,target,"Araç",traffic_factor,incident,scenario_profile)
+                    result={"signature":signature,"hub":hub,"district":district,"count":count,"start":origin,"hub_snap":hub_snap,
+                            "route":route,"coords":regional.route_geometry(active,route),"graph":active,"closed":len(closed),
+                            "nodes":sg.number_of_nodes(),"edges":sg.number_of_edges(),"active_edges":active.number_of_edges(),
+                            "source":sg.graph.get("rescue_data_source","OpenStreetMap"),
+                            "baseline_access":baseline_access,"clock":None,"manual_dispatch_version":1,
+                            "eta":estimate_eta(active,route,"Araç",traffic_factor,incident,scenario_profile) if route else None,
+                            "km":route_length(active,route)/1000 if route else None}
+                    st.session_state["v32_regional_result"]=result
         except Exception as exc:
             st.warning(ui("Bölgesel rota hesaplanamadı. Gerçek yol verisi veya 300 m olay erişim koşulu sağlanmadıkça rota ve ETA gösterilmez.",
                           "Regional route could not be computed. No route or ETA is shown without real road data and the 300 m incident access condition."))
             st.caption(str(exc))
+    comparison=st.session_state.get("v33_hub_comparison")
+    if dynamic and comparison and comparison[0]==signature:
+        st.subheader(ui("Dört merkez karşılaştırması","Four-hub comparison"))
+        st.dataframe(pd.DataFrame(comparison[1]),hide_index=True,use_container_width=True)
+        st.caption(ui("Aynı graf, olay noktası, şiddet, taşıt ve trafik modeli. Sadece erişilebilen adaylar sıralanır.","Same graph, incident, severity, vehicle and traffic model. Reachable candidates only."))
     result=st.session_state.get("v32_regional_result")
     if not result or result["signature"] != signature:
+        if dynamic and comparison and comparison[0]==signature:
+            st.warning(ui("Eldeki ağda erişilebilen merkez bulunmadı. Gerçek erişim bilinmiyor.","No reachable hub on available graph; actual accessibility unknown."))
         return
+    hub=result["hub"]
+    if dynamic: st.success(ui(f"Model önerisi: {hub} merkezi",f"Model recommendation: {hub} hub"))
     # Old sessions used an automatic clock; require a new explicit approval.
     if result.get("manual_dispatch_version") != 1:
         result.update(clock=None,manual_dispatch_version=1)
@@ -1610,6 +1622,7 @@ if selected_analysis == "route":
             st.session_state.pop(stale, None)
         try:
             with st.spinner(tr("Yerel yol ağı analiz ediliyor...")):
+                calc_started=time.perf_counter()
                 original_graph = get_network(
                     network_mode, network_dist
                 )
@@ -1647,7 +1660,7 @@ if selected_analysis == "route":
                         start_data = original_graph.nodes[start_node]
                         if haversine_m(team, (float(start_data["y"]), float(start_data["x"]))) > 300:
                             raise nx.NetworkXNoPath("Team outside modeled road access")
-                        baseline = nx.shortest_path(G, start_node, target_node, weight="length")
+                        baseline = response_route(G,start_node,target_node,network_mode,traffic_factor,incident,scenario_profile,objective="distance")
                         baseline_eta = estimate_eta(G, baseline, network_mode, traffic_factor, incident, scenario_profile)
                         route = response_route(G, start_node, target_node, network_mode, traffic_factor, incident, scenario_profile)
                         distance = route_length(G, route)
@@ -1688,7 +1701,8 @@ if selected_analysis == "route":
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
                 st.session_state.pop("manual_dispatch_clock", None)
-                st.session_state["route_model_version"] = 23
+                st.session_state["route_model_version"] = 33
+                st.session_state["v33_route_compute_ms"]=(time.perf_counter()-calc_started)*1000
                 st.rerun()
 
         except Exception as exc:
@@ -1715,6 +1729,8 @@ if selected_analysis == "route":
         name=valid.iloc[0]["Ekip"] if not valid.empty else None
         eta_text=f"{valid.iloc[0]['ETA (dk)']:.1f} {ui('dk','min')}" if name else "—"
         st.markdown(f'<div class="mobile-summary"><div><small>{ui("Önerilen ekip","Recommended team")}</small><strong>{tr(name) if name else "—"}</strong></div><div><small>ETA</small><strong>{eta_text}</strong></div><div><small>{ui("Erişim","Access")}</small><strong>{len(valid)}/{len(teams)}</strong></div></div>',unsafe_allow_html=True)
+        if "v33_route_compute_ms" in st.session_state:
+            st.caption(ui("Ağ yükleme + rota hesaplama: ","Network load + route computation: ")+f"{st.session_state['v33_route_compute_ms']:.0f} ms")
         if not name:
             st.error(ui("Modelde ulaşabilen yerel ekip yok.","No reachable local team in model."))
             if assigned_hub:
@@ -1791,7 +1807,7 @@ if selected_analysis == "route":
                 st.session_state["incident"]=point
                 st.rerun()
         arrival_panel()
-        if name and (clock is None or elapsed < duration):
+        if name and (clock is None or elapsed < duration) and not scientific_mode:
             st.stop()
         st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
         with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
@@ -1799,7 +1815,7 @@ if selected_analysis == "route":
                 best = valid.iloc[0]
                 gain = max(0.0, float(best["Baseline ETA"]) - float(best["ETA (dk)"]))
                 st.metric(ui("En kısa mesafe rotasına göre model süre kazancı", "Modeled time saved vs shortest-distance route"), f"{gain:.2f} {ui('dk','min')}")
-                st.caption(ui("Aynı açık yol ağı ve varsayımsal hızlar kullanılır. Dijkstra ile süre maliyeti en aza indirilir; paralel bağlantılarda en kısa kenar esas alınır. Saha doğrulaması değildir.", "Same open network and assumed speeds. Dijkstra minimizes time cost using the shortest parallel edge. Not field validation."))
+                st.caption(ui("Aynı açık yol ağı ve varsayımsal hızlar kullanılır. Dijkstra ile süre maliyeti her yönlü kenar için en aza indirilir; mesafe, ETA ve harita aynı kenar kimliklerini kullanır. Saha doğrulaması değildir.", "Same open network and assumed speeds. Dijkstra minimizes time over individual directed edges; distance, ETA and map use the same edge keys. Not field validation."))
             st.dataframe(tr(df[["Ekip","Mesafe (m)","ETA (dk)","Durum"]]),hide_index=True,use_container_width=True)
             st.caption(ui("Yeşil: önerilen rota · Gri: diğerleri · Pembe: model kapanması","Green: selected route · Gray: others · Pink: modeled closure"))
             st.caption(ui("ETA model tahminidir; güvenli geçiş garantisi değildir.","ETA is modeled; no safety guarantee."))
@@ -1807,19 +1823,24 @@ if selected_analysis == "route":
             st.button(ui(f"{assigned_hub} bölgesel müdahalesine geç", f"Open {assigned_hub} regional response"),
                       key="v32_open_regional", on_click=lambda: st.session_state.update(v32_regional_mode="regional"))
         # Optional real OSM facilities: never substitute invented locations.
-        with st.expander(ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
+        with st.expander(ui("Olay çevresi OSM kayıtları (bilimsel mod)","Nearby OSM records (research mode)") if scientific_mode and name and (clock is None or elapsed < duration) else ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
             st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
                           "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
+            facility_radius=st.radio(ui("OSM arama yarıçapı","OSM search radius"),[2000,5000,10000],format_func=lambda x:f"{x//1000} km",horizontal=True,key="v33_facility_radius")
+            if st.session_state.get("v33_last_facility_radius",2000)!=facility_radius:
+                for key in ("v31_facility_result","v31_facility_status","v31_report","v33_facility_routes"):
+                    st.session_state.pop(key,None)
+            st.session_state["v33_last_facility_radius"]=facility_radius
             @st.cache_data(ttl=3600, show_spinner=False)
-            def nearby_facilities(lat, lon):
-                return query_facilities(lat, lon)
+            def nearby_facilities(lat, lon, radius):
+                return query_facilities(lat, lon, radius=radius)
 
             if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
                 st.session_state.pop("v31_report", None)
                 try:
                     with st.spinner(ui("OSM kayıtları sorgulanıyor; gerekirse yedek sunucu deneniyor…", "Querying OSM; trying backup if needed…")):
-                        rows, source, fetched = nearby_facilities(*incident)
-                    st.session_state["v31_facility_result"] = (eta_signature, rows, source, fetched)
+                        rows, source, fetched = nearby_facilities(*incident, facility_radius)
+                    st.session_state["v31_facility_result"] = (eta_signature, rows, source, fetched, facility_radius)
                     st.session_state["v31_facility_status"] = (eta_signature, "ok")
                 except FacilityQueryError:
                     st.session_state["v31_facility_status"] = (eta_signature, "unavailable")
@@ -1830,7 +1851,7 @@ if selected_analysis == "route":
             if facility_result and facility_result[0] == eta_signature:
                 facilities = facility_result[1]
                 if len(facility_result) >= 4:
-                    st.caption(ui(f"Kaynak: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · 2 km, en yakın 20 kayıt", f"Source: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · 2 km, nearest 20 records"))
+                    st.caption(ui(f"Kaynak: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, en yakın 20 kayıt", f"Source: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, nearest 20 records"))
                 if facility_status == (eta_signature, "unavailable"):
                     st.caption(ui("Önceki başarılı sorgu gösteriliyor.", "Showing previous successful query."))
                 if not facilities:
@@ -1838,16 +1859,115 @@ if selected_analysis == "route":
                 else:
                     fm = style_mission_map(folium.Map(location=incident, zoom_start=13, tiles="OpenStreetMap"))
                     folium.Marker(incident, tooltip=ui("Olay noktası", "Incident"), icon=folium.Icon(color="red")).add_to(fm)
-                    folium.Circle(incident, radius=2000, color="#38bdf8", fill=False).add_to(fm)
+                    folium.Circle(incident, radius=facility_radius, color="#38bdf8", fill=False).add_to(fm)
+                    kinds=st.multiselect(ui("Tesis türü","Facility types"),["hospital","clinic","fire_station","police"],default=["hospital","clinic","fire_station","police"],format_func=lambda k:{"hospital":ui("Hastane","Hospital"),"clinic":ui("Klinik","Clinic"),"fire_station":ui("İtfaiye","Fire station"),"police":ui("Polis","Police")}[k],key="v33_facility_kinds")
                     for distance, facility, kind, point, osm_type, osm_id in facilities:
+                        if kind not in kinds: continue
                         kind_label = {"hospital": ui("Hastane", "Hospital"), "clinic": ui("Klinik", "Clinic"),
                                       "fire_station": ui("İtfaiye", "Fire station"), "police": ui("Polis", "Police")}.get(kind, kind)
                         st.text(f"{facility or kind_label} · {kind_label} · {distance:.0f} m")
                         st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
                         folium.Marker(point, tooltip=escape(f"{facility or kind_label} · {distance:.0f} m")).add_to(fm)
                     st_folium(fm, height=320,use_container_width=True,returned_objects=[],key="v31_facility_map")
+                    route_sig=(eta_signature,facility_result[3],facility_radius)
+                    if st.button(ui("Tesislere model yol erişimini ölç","Measure modeled road access to facilities"),key="v33_facility_access"):
+                        access_rows=[]
+                        g=st.session_state["active_graph"]; origin=checked_node(st.session_state["rescue_original_graph"],incident)
+                        with st.spinner(ui("Mevcut graf içinde yol erişimi ölçülüyor","Measuring access within the existing graph")):
+                            for straight,name_,kind,point,_,osm_id in facilities:
+                                try:
+                                    target=checked_node(st.session_state["rescue_original_graph"],point)
+                                    route=response_route(g,origin,target,network_mode,traffic_factor,incident,scenario_profile)
+                                    access_rows.append({"Tesis":name_ or kind,"OSM":str(osm_id),"Kuş uçuşu (m)":round(straight),"Yol (m)":round(route_length(g,route)),"Model ETA (dk)":round(estimate_eta(g,route,network_mode,traffic_factor,incident,scenario_profile),2),"Durum":"Model rotası bulundu"})
+                                except (nx.NetworkXNoPath,nx.NodeNotFound,ValueError):
+                                    access_rows.append({"Tesis":name_ or kind,"OSM":str(osm_id),"Kuş uçuşu (m)":round(straight),"Yol (m)":None,"Model ETA (dk)":None,"Durum":"Eldeki ağda erişim bilinmiyor"})
+                        st.session_state["v33_facility_routes"]=(route_sig,access_rows)
+                    access=st.session_state.get("v33_facility_routes")
+                    if access and access[0]==route_sig:
+                        st.dataframe(pd.DataFrame(access[1]),hide_index=True,use_container_width=True)
+                        st.caption(ui("Seçili araç/yaya senaryo grafı. Tesisin açık veya güvenli olduğu doğrulanmamıştır.","Selected vehicle/walking scenario network. Facility availability and safety have not been verified."))
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
+
+if selected_analysis == "research":
+    st.subheader(ui("Bilimsel deney laboratuvarı","Research experiment lab"))
+    st.caption(ui("Gerçek yol ağı üzerinde kontrollü etki deneyleri; şiddet ve risk değerleri varsayımsaldır. Hesaplanmamış veriler gösterilmez.","Controlled experiments on real road topology; severity and risk are hypothetical. No uncomputed observations are shown."))
+    st.latex(r"P^*=\arg\min_P \sum_{e\in P}w_e")
+    st.latex(r"w_e^(r)=d_e(1+\alpha r_e)")
+    st.caption(ui("Her noktada şiddet 1–5 için kapanmasız ve kapanmalı eşleştirilmiş senaryo: toplam 10–30 hesap. Aynı ekipler ve ağ korunur.","Ten to thirty matched scenarios: severity 1–5, closures off/on at each location; same graph and team positions."))
+    G0=st.session_state.get("rescue_original_graph")
+    if G0 is None:
+        st.info(ui("Önce yerel rota analizini tamamla.","Complete local route analysis first."))
+    else:
+        npoints=st.radio(ui("Deney olay noktası sayısı","Number of incident locations"),[1,2,3],horizontal=True,key="v33_exp_points")
+        signature=(eta_signature,npoints,"V33")
+        st.caption(ui("İlk nokta seçilen olaydır; ek noktalar yaklaşık 400 m kuzey/güneyindeki gerçek yol düğümlerinden, ağ kapsaması varsa alınır. Veri tarihleri CSV'de kaydedilir.","First point is the chosen incident; extra points are actual road nodes approximately 400 m north/south where covered. Data timestamps are exported."))
+        if st.button(ui("Kontrollü deneyleri çalıştır","Run controlled experiments"),key="v33_run_experiments",type="primary"):
+            st.session_state.pop("v33_experiment_results",None)
+            try:
+                starts=[]
+                for i,team in enumerate(teams):
+                    try: starts.append((TEAM_NAMES[i],checked_node(G0,team)))
+                    except (ValueError,nx.NetworkXNoPath,nx.NodeNotFound): continue
+                points=[(tuple(incident),checked_node(G0,incident))]
+                for offset in (.0036,-.0036):
+                    if len(points)>=npoints: break
+                    p=(incident[0]+offset,incident[1])
+                    try:
+                        node=checked_node(G0,p)
+                        if node not in [n for _,n in points]: points.append((gm.node_point(G0,node),node))
+                    except (ValueError,nx.NetworkXNoPath,nx.NodeNotFound): continue
+                if len(points)<npoints: st.warning(ui(f"Ağda {len(points)} farklı uygun olay noktası bulunabildi.",f"Only {len(points)} distinct eligible points were found."))
+                bar=st.progress(0.,text=ui("Ölçümler hesaplanıyor","Computing measurements"))
+                rows=research.run(G0,starts,points,DISASTER_PROFILES[scenario_type],network_mode,traffic_factor,risk_alpha,simulate_road_closures,len(teams),district,scenario_type,progress=lambda x:bar.progress(x))
+                for row in rows:
+                    for name,node in starts: row["Başlangıç: "+name]=str(node)
+                    row["Yol ağı yarıçapı (m)"]=network_dist
+                    row["Ekip konumları"]=str(teams)
+                st.session_state["v33_experiment_results"]=(signature,rows)
+                st.session_state.pop("v31_report",None)
+                bar.empty()
+            except Exception as exc:
+                st.warning(ui("Deney tamamlanamadı; ölçülmemiş sonuç yayımlanmadı.","Experiment incomplete; unmeasured results were not published."))
+                st.caption(str(exc))
+        saved=st.session_state.get("v33_experiment_results")
+        if saved and saved[0]==signature:
+            results=pd.DataFrame(saved[1])
+            a,b,c=st.columns(3)
+            a.metric(ui("Ölçülen senaryo","Measured scenarios"),len(results))
+            b.metric(ui("Ortalama model erişimi","Mean model access"),f"{results['Erişim (%)'].mean():.1f}%")
+            c.metric(ui("Ortalama hesaplama","Mean calculation"),f"{results['Hesaplama (ms)'].mean():.0f} ms")
+            st.caption(ui("Açık: simüle kapanma etkin. Kapalı: aynı şiddette kapanmasız kontrol.","On: simulated closures enabled. Off: matched control with no closures."))
+            access=results.groupby(["Şiddet","Kapanma"])["Erişim (%)"].mean().unstack()
+            st.caption(ui("Şiddete göre model erişimi (%)","Accessibility (%) by model severity")); st.line_chart(access)
+            results["En hızlı ETA (dk)"]=pd.to_numeric(results["En hızlı ETA (dk)"],errors="coerce")
+            eta=results.groupby(["Şiddet","Kapanma"])["En hızlı ETA (dk)"].mean().unstack()
+            st.caption(ui("Ulaşılabilen senaryolarda şiddete göre model ETA (dk)","Mean ETA by severity among reachable cases (min)")); st.line_chart(eta)
+            st.dataframe(results,hide_index=True,use_container_width=True)
+            st.download_button(ui("Ölçülen deney verisini CSV indir","Download measured CSV"),results.to_csv(index=False).encode("utf-8-sig"),"isparta_V33_deneyler.csv","text/csv",key="v33_exp_csv")
+            st.caption(ui("ETA bulunmayan senaryolar ortalama ETA'ya katılmaz; erişim metriğinde yer alır. Hesaplama süresi cihaz ve ağ boyutuna bağlıdır.","Unreachable cases are excluded from mean ETA but included in accessibility. Runtime depends on hardware and network size."))
+        st.subheader(ui("Kritik yönlü kenar deneyi","Critical directed edge experiment"))
+        st.caption(ui("Önerilen rotanın en uzun beş kenarı tek tek çıkarılır; erişim öncesi/sonrası ölçülür. Tüm ağın merkezilik analizi değildir.","Individually remove up to five longest edges of the recommended route. Measure access before/after; this is not whole-network centrality."))
+        if st.button(ui("Kritik kenarları ölç","Measure critical edges"),key="v33_critical_run"):
+            try:
+                active=st.session_state["active_graph"]
+                starts=[]
+                for i,team in enumerate(teams):
+                    try: starts.append((TEAM_NAMES[i],checked_node(G0,team)))
+                    except (ValueError,nx.NetworkXNoPath,nx.NodeNotFound): continue
+                target=checked_node(G0,incident)
+                valid=sorted([r for r in st.session_state["route_rows"] if r.get("ETA (dk)") is not None],key=lambda r:r["ETA (dk)"])
+                if not valid: raise ValueError("Önerilen erişilebilir rota yok.")
+                layer=next(d for d in st.session_state["route_layers"] if d["label"].startswith(valid[0]["Ekip"]+" —"))
+                with st.spinner(ui("Tek kenar kaldırma deneyleri çalışıyor","Running single-edge removal experiments")):
+                    results=research.critical_edges(active,starts,target,layer["route"],network_mode,traffic_factor,incident,scenario_profile)
+                st.session_state["v33_critical_results"]=(eta_signature,results)
+            except Exception as exc: st.warning(str(exc))
+        saved_edges=st.session_state.get("v33_critical_results")
+        if saved_edges and saved_edges[0]==eta_signature:
+            frame=pd.DataFrame(saved_edges[1])
+            st.dataframe(frame,hide_index=True,use_container_width=True)
+            st.download_button(ui("Kenar deneylerini indir","Download edge experiments"),frame.to_csv(index=False).encode("utf-8-sig"),"isparta_V33_kritik_kenarlar.csv","text/csv",key="v33_critical_csv")
 
 if selected_analysis == "report":
     df = pd.DataFrame(st.session_state.get("route_rows", []))
@@ -1899,14 +2019,14 @@ if selected_analysis == "report":
                 str(selected_incident.get("incident_type", "Belirtilmemiş"))
             )
 
-            # EN YAKIN EKİP
+            # ÖNERİLEN EN HIZLI EKİP
             valid_rows = [
                 row for row in st.session_state["route_rows"]
                 if row["Mesafe (m)"] is not None
             ]
 
             best_team = (
-                min(valid_rows, key=lambda x: x["Mesafe (m)"])
+                min(valid_rows, key=lambda x: x["ETA (dk)"])
                 if valid_rows else None
             )
 
@@ -1973,7 +2093,7 @@ if selected_analysis == "report":
                 elements.append(Paragraph(escape(
                     f"Kaynak: {original.graph.get('rescue_data_source', 'OpenStreetMap / GraphML')}; "
                     f"yükleme: {original.graph.get('rescue_loaded_at', 'bilinmiyor')}. "
-                    f"Analiz yarıçapı: {network_dist} m. "
+                    f"Analiz yarıçapı: {network_dist} m; risk ağırlığı α: {risk_alpha}. Veri üretim tarihi: {original.graph.get('rescue_snapshot_timestamp', 'bilinmiyor')}. "
                     f"Başlangıç grafı: {original.number_of_nodes()} düğüm, {original.number_of_edges()} yönlü kenar. "
                     f"Açık graf: {active.number_of_nodes()} düğüm, {active.number_of_edges()} kenar. "
                     f"Zayıf bağlantılı bileşen: {nx.number_weakly_connected_components(active)}. "
@@ -1984,20 +2104,20 @@ if selected_analysis == "report":
 
             # EN YAKIN EKİP ÖZETİ
             elements.append(Paragraph(
-                tr("<b>EN YAKIN EKİP ANALİZİ</b>"),
+                tr("<b>EN DÜŞÜK MODEL ETA DEĞERİNE SAHİP EKİP</b>"),
                 styles["Heading2"]
             ))
 
             if best_team:
                 summary_text = (
-                    f"En kısa yol ağı mesafesine sahip ekip: "
+                    f"Önerilen ekip (en düşük model ETA): "
                     f"<b>{escape(str(best_team['Ekip']))}</b><br/>"
                     f"Yol ağı mesafesi: "
-                    f"<b>{best_team['Mesafe (m)']:.1f} metre</b>"
+                    f"<b>{best_team['Mesafe (m)']:.1f} metre</b><br/>Model ETA: <b>{best_team['ETA (dk)']:.2f} dk</b>"
                 )
             else:
                 summary_text = (
-                    "Rota bulunamadığı için en yakın ekip belirlenemedi."
+                    "Rota bulunamadığı için önerilen ekip belirlenemedi."
                 )
 
             summary_table = Table(
@@ -2424,7 +2544,7 @@ if selected_analysis == "report":
             facility_status = st.session_state.get("v31_facility_status")
             if facility_saved and facility_saved[0] == eta_signature:
                 if len(facility_saved) >= 4:
-                    elements.append(Paragraph(escape(f"OSM sorgu kaynağı: {facility_saved[2]} | {facility_saved[3]} | 2 km, en yakın 20 kayıt."), styles["Normal"]))
+                    elements.append(Paragraph(escape(f"OSM sorgu kaynağı: {facility_saved[2]} | {facility_saved[3]} | {(facility_saved[4] if len(facility_saved)>4 else 2000)//1000} km, en yakın 20 kayıt."), styles["Normal"]))
                 if facility_status == (eta_signature, "unavailable"):
                     elements.append(Paragraph("Son yenileme başarısız; önceki başarılı sorgu gösteriliyor.", styles["Normal"]))
                 if not facility_saved[1]:
@@ -2436,6 +2556,16 @@ if selected_analysis == "report":
                 elements.append(Paragraph("OSM sorgusu tamamlanamadı; tesislerin varlığı bilinmiyor.", styles["Normal"]))
             else:
                 elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
+            elements.append(Paragraph("Bilimsel kontrollü deneyler (V33)", styles["Heading3"]))
+            exp=st.session_state.get("v33_experiment_results")
+            if exp and exp[0][0]==eta_signature and exp[1]:
+                frame=pd.DataFrame(exp[1]); frame["En hızlı ETA (dk)"]=pd.to_numeric(frame["En hızlı ETA (dk)"],errors="coerce")
+                elements.append(Paragraph(escape(f"Ölçülen {len(frame)} senaryo; ortalama erişim {frame['Erişim (%)'].mean():.1f}%; ortalama hesaplama {frame['Hesaplama (ms)'].mean():.1f} ms. Aynı ağ ve ekip yerleşiminde eşleştirilmiş kapanmalı/kapanmasız ölçümler; CSV deney laboratuvarından alınabilir."),styles["Normal"]))
+                for (severity,closure),group in frame.groupby(["Şiddet","Kapanma"]):
+                    eta=group["En hızlı ETA (dk)"].mean()
+                    elements.append(Paragraph(escape(f"Şiddet {severity}, kapanma {closure}: erişim ortalaması {group['Erişim (%)'].mean():.1f}%; erişilebilen senaryolarda ortalama ETA {eta:.2f} dk." if pd.notna(eta) else f"Şiddet {severity}, kapanma {closure}: erişim ortalaması {group['Erişim (%)'].mean():.1f}%; ETA yok."),styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda kontrollü deney çalıştırılmadı.",styles["Normal"]))
             elements.append(Paragraph("Kaynakça", styles["Heading3"]))
             for source in (
                 "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. DOI: 10.1007/BF01386390.",
@@ -2491,7 +2621,7 @@ if selected_analysis == "closure":
                     if G.has_edge(a, b):
                         G.remove_edges_from([(a, b, k) for k in list(G[a][b].keys())])
                 try:
-                    alternative = nx.shortest_path(G, route[0], route[-1], weight="length")
+                    alternative = response_route(G,route[0],route[-1],network_mode,traffic_factor,incident,scenario_profile,objective="distance")
                     normal_m = route_length(chosen["graph"], route)
                     alt_m = route_length(G, alternative)
                     st.session_state["closure_result"] = {
@@ -2557,7 +2687,7 @@ def build_risk_geojson(graph, incident, profile, closed_roads):
         keys=True, data=True
     ):
         exposure = disaster_exposure(
-            graph, u, v, incident, profile
+            graph, u, v, incident, profile, data
         )
 
         if exposure <= 0:
@@ -2614,22 +2744,11 @@ def risk_map_style(feature):
 
 
 def weighted_route_stats(graph, route, weight):
-    length = 0.0
-    exposure = 0.0
-
-    for u, v in zip(route[:-1], route[1:]):
-        edge = min(
-            graph[u][v].values(),
-            key=lambda d: float(d.get(weight, 1))
-        )
-
-        meters = float(edge.get("length", 0))
-
-        length += meters
-        exposure += meters * float(edge.get("risk", 0))
-
-    return length, exposure / length if length else 0.0
-
+    if not isinstance(route,gm.Route):
+        route=gm.from_nodes(graph,route,weight)
+    length = gm.length_m(graph,route)
+    exposure = sum(float(d["length"])*float(d.get("risk",0)) for _,_,_,d in gm.route_edges(graph,route))
+    return length, exposure/length if length else 0.0
 
 
 if selected_analysis == "risk":
@@ -2753,7 +2872,7 @@ if selected_analysis == "risk":
                     keys=True, data=True
                 ):
                     exposure = disaster_exposure(
-                        G, u, v, incident, scenario_profile
+                        G, u, v, incident, scenario_profile, data
                     )
 
                     risk = scenario_profile["risk"] * exposure
@@ -2761,16 +2880,11 @@ if selected_analysis == "risk":
                     data["risk"] = risk
                     data["risk_cost"] = (
                         float(data.get("length", 1))
-                        * (1 + risk * 4)
+                        * (1 + risk * risk_alpha)
                     )
 
                 try:
-                    risk_route = nx.shortest_path(
-                        G,
-                        chosen["route"][0],
-                        chosen["route"][-1],
-                        weight="risk_cost"
-                    )
+                    risk_route = response_route(G,chosen["route"][0],chosen["route"][-1],network_mode,traffic_factor,incident,scenario_profile,objective="risk",alpha=risk_alpha)
 
                     normal_m, normal_risk = weighted_route_stats(
                         G, chosen["route"], "length"
@@ -3468,7 +3582,7 @@ def make_v2_pdf(graph,closed,lines,rows,incident,profile,teams,destinations,star
     fig,ax=plt.subplots(figsize=(8,7))
     segments=[]; palette=[]
     for u,v,k,d in graph.edges(keys=True,data=True):
-        coords=route_coords(graph,[u,v]); segments.append([(x,y) for y,x in coords]); risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile)
+        coords=gm.edge_points(graph,u,v,d); segments.append([(x,y) for y,x in coords]); risk=profile['risk']*disaster_exposure(graph,u,v,incident,profile,d)
         palette.append('#dc2626' if risk>=.75 else '#f59e0b' if risk>=.25 else '#cbd5e1')
     ax.add_collection(LineCollection(segments,colors=palette,linewidths=.6)); ax.autoscale()
     for c in closed:
@@ -3501,7 +3615,8 @@ if selected_analysis == "v2":
         {'Alan':district+' örnek alan 3','Enlem':CENTER[0]+.0052,'Boylam':CENTER[1]+.0084,'Kapasite':400},
     ]), num_rows='dynamic', key='v2_areas')
     origins = st.data_editor(pd.DataFrame([{'Enlem':incident[0]+0.008,'Boylam':incident[1]+0.008,'Kişi':250}, {'Enlem':CENTER[0]+.0152,'Boylam':CENTER[1]-.0066,'Kişi':350}]), num_rows='dynamic', key='v2_origins')
-    alpha = st.slider('Risk ağırlığı (α)',0.0,10.0,4.0,key='v2_alpha')
+    alpha = risk_alpha
+    st.caption(f'Ortak risk ağırlığı α = {alpha:g}; senaryo ayarlarından değiştirilebilir.')
     team_choice = st.radio('Ekip konumu — haritada aç',TEAM_NAMES,horizontal=True,key='v2_team')
     team_point = teams[TEAM_NAMES.index(team_choice)]
     tm = folium.Map(location=team_point,zoom_start=15)
@@ -3526,12 +3641,12 @@ if selected_analysis == "v2":
             G0 = get_network('Yaya',network_dist)
             G, closed = simulate_road_closures(G0,incident,scenario_profile,scenario_severity) if auto_closures else (G0.copy(),[])
             for u,v,k,d in G.edges(keys=True,data=True):
-                d['v2risk'] = scenario_profile['risk']*disaster_exposure(G,u,v,incident,scenario_profile)
+                d['v2risk'] = scenario_profile['risk']*disaster_exposure(G,u,v,incident,scenario_profile,d)
                 d['v2cost'] = max(0.01,float(d.get('length',1)))*(1+alpha*d['v2risk'])
             # Yüksek riskli bağlantılar araştırma senaryosunda dışlanır.
             excluded = [(u,v,k) for u,v,k,d in G.edges(keys=True,data=True) if d['v2risk']>=0.75]
             for u,v,k in excluded:
-                closed.append({'u':u,'v':v,'key':k,'coords':route_coords(G,[u,v])})
+                closed.append({'u':u,'v':v,'key':k,'coords':gm.edge_points(G,u,v,G[u][v][k])})
             G.remove_edges_from(excluded)
             F=nx.DiGraph(); F.add_node('source',demand=0); F.add_node('sink',demand=0)
             paths={}; total=0; destinations={}; starts={}
@@ -3550,7 +3665,7 @@ if selected_analysis == "v2":
                 for j,(dest,_,_,cap) in destinations.items():
                     if dest in dist:
                         F.add_edge(('o',i),('a',j),capacity=count,weight=min(10**8,round(dist[dest])))
-                        paths[i,j]=routes[dest]
+                        paths[i,j]=gm.from_nodes(G,routes[dest],'v2cost')
             F.nodes['source']['demand']=-total; F.nodes['sink']['demand']=total
             flow=nx.min_cost_flow(F); rows=[]; lines=[]
             m=folium.Map(location=incident,zoom_start=13)
@@ -3564,7 +3679,7 @@ if selected_analysis == "v2":
                     if count:
                         route=paths[i,j]; coords=route_coords(G,route); lines.append(coords)
                         folium.PolyLine(coords,color='blue',weight=4,tooltip=f'{count} kişi → {name}').add_to(m)
-                        rows.append([str(i+1),name,count,round(sum(float(min(G[u][v].values(),key=lambda d:d['v2cost']).get('length',0)) for u,v in zip(route[:-1],route[1:]))),len(route)])
+                        rows.append([str(i+1),name,count,round(route_length(G,route)),len(route)])
                 if flow[('o',i)].get('sink',0): rows.append([str(i+1),'Atanamadı',flow[('o',i)]['sink'],None,None])
             st.dataframe(pd.DataFrame(rows,columns=['Nüfus düğümü','Alan','Kişi','Mesafe (m)','Düğüm']),use_container_width=True)
             st.caption(f'Graf: {G.number_of_nodes()} düğüm, {G.number_of_edges()} bağlantı. Minimum Cost Flow; Dijkstra. Atanamayan: {sum(r[2] for r in rows if r[1]=="Atanamadı")} kişi.')
@@ -3616,32 +3731,13 @@ def rescue_demo_buildings(lat, lon):
 
 
 def rescue_compare(G, start, end):
-    speeds = {'motorway':60,'trunk':60,'primary':50,'secondary':40,'tertiary':30,'residential':25,'living_street':15,'service':15}
-    def edge_cost(u,v,d):
-        length = float(d.get('length',0))
-        road = d.get('highway','residential')
-        speed = 4.5 if network_mode == 'Yaya' else min(speeds.get(str(h),25) for h in (road if isinstance(road,list) else [road]))
-        exposure = disaster_exposure(G,u,v,incident,scenario_profile)*scenario_profile['risk']
-        seconds = length/(speed/3.6)*(1 if network_mode=='Yaya' else traffic_factor)*(1+scenario_profile['delay']*disaster_exposure(G,u,v,incident,scenario_profile))
-        return length,seconds,length*exposure
-    output=[]
-    for idx, label, color in [(0,ui('En kısa','Shortest'),'#38bdf8'),(1,ui('En hızlı','Fastest'),'#fbbf24'),(2,ui('Düşük model riski','Lower model risk'),'#34d399')]:
-        def cost(u,v,edges):
-            return min((lambda x: x[idx] if idx != 2 else x[2]*10+x[0])(edge_cost(u,v,d)) for d in edges.values())
-        route=nx.shortest_path(G,start,end,weight=cost)
-        totals=[0.,0.,0.]; coords=[]; segments=[]
-        for u,v in zip(route[:-1],route[1:]):
-            edges=G.get_edge_data(u,v)
-            d=min(edges.values(),key=lambda d: (lambda x: x[idx] if idx!=2 else x[2]*10+x[0])(edge_cost(u,v,d)))
-            values=edge_cost(u,v,d)
-            totals=[a+b for a,b in zip(totals,values)]
-            geom=d.get('geometry')
-            pts=[(float(y),float(x)) for x,y in geom.coords] if geom is not None and geom.geom_type=='LineString' else route_coords(G,[u,v])
-            if haversine_m(pts[0],route_coords(G,[u])[0])>haversine_m(pts[-1],route_coords(G,[u])[0]): pts.reverse()
-            coords.extend(pts); segments.append((pts,values[1]))
-        if not coords: coords=route_coords(G,route)
-        output.append((label,color,totals,coords,segments))
-    return output
+    result=[]
+    for objective,label,color in [("distance",ui("En kısa","Shortest"),"#38bdf8"),("time",ui("En hızlı","Fastest"),"#fbbf24"),("risk",ui("Düşük model risk maliyeti","Lower model risk cost"),"#34d399")]:
+        route=response_route(G,start,end,network_mode,traffic_factor,incident,scenario_profile,objective,risk_alpha)
+        totals=gm.metrics(G,route,network_mode,traffic_factor,incident,scenario_profile)
+        segments=[(gm.edge_points(G,u,v,d),gm.edge_values(G,u,v,d,network_mode,traffic_factor,incident,scenario_profile)[1]) for u,v,k,d in gm.route_edges(G,route)]
+        result.append((label,color,totals,route_coords(G,route),segments))
+    return result
 
 # V17: self-contained canvas 3D projection, no WebGL, CDN or map token.
 def rescue_3d_html(buildings, incident, teams, radius, language):
@@ -3684,13 +3780,13 @@ if selected_analysis == "3d":
 
 if selected_analysis == "compare":
     st.subheader(ui('Üç farklı rota karşılaştırması','Three-way route comparison'))
-    st.caption(ui('Aynı ekip, hedef ve açık yol ağı kullanılır. Risk maliyeti = mesafe + 10 × risk ağırlıklı mesafe. Gerçek güvenlik garantisi değildir.','Same team, destination and open road network. Risk cost = distance + 10 × risk-weighted distance. Not a safety guarantee.'))
+    st.caption(ui('Aynı ekip, hedef ve açık yol ağı kullanılır. Risk maliyeti = mesafe + α × risk ağırlıklı mesafe. Gerçek güvenlik garantisi değildir.','Same team, destination and open road network. Risk cost = distance + α × risk-weighted distance. Not a safety guarantee.'))
     G=st.session_state.get('active_graph')
     if G is None: st.info(ui('Önce Ekip ve rota analizi sekmesinde rota analizini çalıştır.','Run team route analysis first.'))
     else:
         team_index=st.selectbox(ui('Karşılaştırılacak ekip','Team to compare'),range(len(teams)),format_func=lambda i:tr(TEAM_NAMES[i]),key='rescue_compare_team')
         try:
-            comparison=rescue_compare(G,nearest_node(st.session_state.get("rescue_original_graph", G),*teams[team_index]),nearest_node(st.session_state.get("rescue_original_graph", G),*incident))
+            comparison=rescue_compare(G,checked_node(st.session_state.get("rescue_original_graph", G),teams[team_index]),checked_node(st.session_state.get("rescue_original_graph", G),incident))
             rows=[]; m=build_map(incident,teams,radius_m=scenario_profile['radius'])
             for label,color,totals,coords,_ in comparison:
                 rows.append({ui('Rota','Route'):label,ui('Mesafe (m)','Distance (m)'):round(totals[0]),ui('ETA (dk)','ETA (min)'):round(totals[1]/60,2),ui('Risk ağırlıklı mesafe (m)','Risk-weighted distance (m)'):round(totals[2],1)})
@@ -3698,7 +3794,7 @@ if selected_analysis == "compare":
             st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
             st_folium(m,height=480,use_container_width=True,returned_objects=[],key='rescue_compare_map')
             st.caption(ui('Farklı hedef fonksiyonları aynı rotayı üretebilir.','Different objectives may produce identical routes.'))
-        except (nx.NetworkXNoPath,nx.NodeNotFound): st.warning(ui('Bu ekip için bağlantı yok.','No connection for this team.'))
+        except (nx.NetworkXNoPath,nx.NodeNotFound,ValueError): st.warning(ui('Bu ekip için bağlantı yok.','No connection for this team.'))
         except Exception as exc: st.error(str(exc))
 
 if selected_analysis == "animation":
@@ -3716,8 +3812,8 @@ if selected_analysis == "animation":
                 base=datetime(2026,1,1,tzinfo=timezone.utc); features=[]; trajectories=[]
                 m=build_map(incident,teams,radius_m=scenario_profile['radius'])
                 for i,team in enumerate(teams):
-                    try: label,_,totals,coords,segments=rescue_compare(G,nearest_node(st.session_state.get("rescue_original_graph", G),*team),nearest_node(st.session_state.get("rescue_original_graph", G),*incident))[0]
-                    except (nx.NetworkXNoPath,nx.NodeNotFound): continue
+                    try: label,_,totals,coords,segments=rescue_compare(G,checked_node(st.session_state.get("rescue_original_graph", G),team),checked_node(st.session_state.get("rescue_original_graph", G),incident))[1]
+                    except (nx.NetworkXNoPath,nx.NodeNotFound,ValueError): continue
                     points=[]; elapsed=[]; t=0.
                     for pts,seconds in segments:
                         lengths=[0.]
@@ -3753,5 +3849,6 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V32 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V32 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V33 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V33 · OpenStreetMap contributors · Educational simulation"))
+
 

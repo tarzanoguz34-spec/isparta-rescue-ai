@@ -10,6 +10,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 RADIUS_M = 2000
+SUPPORTED_RADII = (2000,5000,10000)
 MAX_RESULTS = 20
 KINDS = {"hospital", "clinic", "fire_station", "police"}
 DEFAULT_ENDPOINTS = ("https://overpass.private.coffee/api/interpreter",
@@ -29,8 +30,9 @@ def endpoints():
                                if e and urlsplit(e).scheme == "https" and urlsplit(e).hostname))
 
 
-def make_query(lat, lon):
-    area = f"around:{RADIUS_M},{lat:.7f},{lon:.7f}"
+def make_query(lat, lon, radius=RADIUS_M):
+    if radius not in SUPPORTED_RADII: raise ValueError("Unsupported radius")
+    area = f"around:{radius},{lat:.7f},{lon:.7f}"
     return (
         f'[out:json][timeout:12];(nwr({area})["amenity"~"^(hospital|clinic|fire_station|police)$"];'
         f'nwr({area})["healthcare"~"^(hospital|clinic)$"];);out center;'
@@ -51,7 +53,8 @@ def coordinates(lat, lon):
     return lat, lon
 
 
-def parse_payload(payload, center):
+def parse_payload(payload, center, radius=RADIUS_M):
+    if radius not in SUPPORTED_RADII: raise ValueError("Unsupported radius")
     if not isinstance(payload, dict) or payload.get("remark") or not isinstance(payload.get("elements"), list):
         raise ValueError("Incomplete or invalid Overpass response")
     records = {}
@@ -77,17 +80,17 @@ def parse_payload(payload, center):
         name = tags.get("name:tr") or tags.get("name") or ""
         if not isinstance(name, str):
             raise ValueError("Invalid OSM name")
-        if distance <= RADIUS_M:
+        if distance <= radius:
             records[(osm_type, osm_id)] = (distance, name, kind, p, osm_type, osm_id)
     return sorted(records.values(), key=lambda row: (row[0], row[4], row[5]))[:MAX_RESULTS]
 
 
-def query_facilities(lat, lon, *, opener=None, providers=None):
+def query_facilities(lat, lon, *, radius=RADIUS_M, opener=None, providers=None):
     """GET a short, read-only query; cache only successful responses in UI."""
     center = coordinates(lat, lon)
     opener = opener or urlopen
     providers = endpoints() if providers is None else providers
-    query = make_query(*center)
+    query = make_query(*center, radius=radius)
     for endpoint in providers:
         host = urlsplit(endpoint).hostname
         try:
@@ -98,8 +101,9 @@ def query_facilities(lat, lon, *, opener=None, providers=None):
             )
             with opener(request, timeout=18) as response:
                 payload = json.load(response)
-            rows = parse_payload(payload, center)
+            rows = parse_payload(payload, center, radius=radius)
             return rows, host, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         except (OSError, URLError, HTTPException, ValueError, TypeError, OverflowError) as exc:
             log.warning("OSM facility provider %s failed (%s)", host, type(exc).__name__)
     raise FacilityQueryError("No complete response from OSM providers")
+
