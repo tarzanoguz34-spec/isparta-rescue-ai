@@ -5,6 +5,7 @@ import os
 import osmnx as ox
 import networkx as nx
 from threading import Lock
+import graph_model as gm
 
 # Three user-suggested hubs are fixed. With the application's approximate district
 # centre coordinates, Uluborlu and the assignment below minimize summed straight-
@@ -106,21 +107,8 @@ def download_corridor(origin, target, width_km):
 
 
 def route_geometry(graph, route):
-    """Geometry of the same shortest parallel edge used in the app cost model."""
-    points = []
-    for u, v in zip(route[:-1], route[1:]):
-        start = (float(graph.nodes[u]["y"]), float(graph.nodes[u]["x"]))
-        end = (float(graph.nodes[v]["y"]), float(graph.nodes[v]["x"]))
-        edge = min(graph.get_edge_data(u, v).values(), key=lambda d: float(d.get("length", 0)))
-        geom = edge.get("geometry")
-        p = [(float(y), float(x)) for x, y in geom.coords] if getattr(geom, "geom_type", None) == "LineString" else [start,end]
-        if sum((a-b)**2 for a,b in zip(p[0],start)) > sum((a-b)**2 for a,b in zip(p[-1],start)):
-            p.reverse()
-        points.extend([start] + p + [end])
-    if not points and route:
-        node = graph.nodes[route[0]]
-        points = [(float(node["y"]), float(node["x"]))]
-    return points
+    """Display exactly the selected directed edge geometries."""
+    return gm.coordinates(graph,route)
 
 
 def make_report(result, districts, incident, scenario_type, severity, traffic, closures):
@@ -141,7 +129,7 @@ def make_report(result, districts, incident, scenario_type, severity, traffic, c
     styles["Normal"].fontName = "RegionalSans"
     styles["Title"].fontName = "RegionalBold"
     styles["Heading2"].fontName = "RegionalBold"
-    story = [Paragraph("ISPARTA RESCUE AI · V32", styles["Title"]),
+    story = [Paragraph("ISPARTA RESCUE AI · V33", styles["Title"]),
              Paragraph("Bölgesel müdahale simülasyonu", styles["Heading2"])]
     def paragraph(text): story.extend([Paragraph(escape(str(text)), styles["Normal"]), Spacer(1, 6)])
     paragraph("Eğitim amaçlı varsayımsal plan. Gerçek ekip, istasyon, resmî hizmet bölgesi veya güvenli geçiş garantisi değildir.")
@@ -149,8 +137,12 @@ def make_report(result, districts, incident, scenario_type, severity, traffic, c
     table.setStyle(TableStyle([("FONTNAME",(0,0),(-1,-1),"RegionalSans"),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#dbeafe")),("GRID",(0,0),(-1,-1),0.4,colors.grey),("VALIGN",(0,0),(-1,-1),"MIDDLE")]))
     story.extend([table, Spacer(1, 12)])
     paragraph(f"Senaryo: {scenario_type}; şiddet: {severity}; trafik: {traffic}; model kapanmaları: {'açık' if closures else 'kapalı'}.")
-    paragraph(f"Sorumlu merkez: {result['hub']}; olay ilçesi: {result['district']}; olay koordinatı: {incident[0]:.6f}, {incident[1]:.6f}.")
+    paragraph(f"Sevk planı merkezi: {result['hub']}; olay ilçesi: {result['district']}; olay koordinatı: {incident[0]:.6f}, {incident[1]:.6f}.")
     paragraph(f"Seçilen ekip sayısı: {result['count']}/2. Ekipler aynı varsayımsal yol düğümünden, aynı taşıt modeliyle hareket eder.")
+    if result.get("comparison"):
+        paragraph("Dört merkez aynı yerel ağda karşılaştırıldı. Bağlantı yok sonucu yalnızca bu ağ kapsaması için geçerlidir.")
+        for row in result["comparison"]:
+            paragraph(f"{row['Merkez']} | {row['Durum']} | Model ETA: {row['ETA (dk)']} | Mesafe: {row['Mesafe (km)']}")
     paragraph(f"Veri kaynağı: {result['source']}. Temel ağ: {result['nodes']} düğüm, {result['edges']} yönlü kenar. Model kapanması: {result['closed']} yönlü kenar.")
     paragraph(f"Merkez koordinatından seçilen gerçek yol düğümüne mesafe: {result['hub_snap']:.1f} m. Olay noktası için 300 m erişim sınırı korunur.")
     if result["route"]:
@@ -173,3 +165,4 @@ def make_report(result, districts, incident, scenario_type, severity, traffic, c
     output = BytesIO()
     SimpleDocTemplate(output,pagesize=A4,rightMargin=45,leftMargin=45,topMargin=35,bottomMargin=35).build(story)
     return output.getvalue()
+

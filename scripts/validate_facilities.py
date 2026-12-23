@@ -81,6 +81,17 @@ class FacilityRegression(unittest.TestCase):
         self.assertEqual([(r[2], r[4], r[5]) for r in rows], [("police", "node", 1), ("clinic", "way", 3)])
         self.assertTrue(all(0 <= r[0] <= RADIUS_M for r in rows))
 
+    def test_custom_radius(self):
+        item=node(8,lat=CENTER[0]+.03,amenity="hospital")
+        self.assertEqual(parse_payload({"elements":[item]},CENTER),[])
+        self.assertEqual(len(parse_payload({"elements":[item]},CENTER,radius=5000)),1)
+        def opener(req,timeout):
+            q=parse_qs(urlsplit(req.full_url).query)["data"][0]
+            self.assertIn("around:5000",q)
+            return response([item])
+        rows,_,_=query_facilities(*CENTER,radius=5000,opener=opener,providers=TEST_PROVIDERS)
+        self.assertEqual(len(rows),1)
+
     def test_result_cap(self):
         rows = parse_payload({"elements": [node(i, lat=CENTER[0]+i/100000, amenity="hospital") for i in range(30, 0, -1)]}, CENTER)
         self.assertEqual(len(rows), MAX_RESULTS)
@@ -93,3 +104,4 @@ class FacilityRegression(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
