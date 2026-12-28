@@ -46,7 +46,11 @@ def check():
     assert not any(b.key == "v31_facilities" for b in app.button)
     expected = min(rows, key=lambda row: row["ETA (dk)"])["Ekip"]
     assert expected in app.button(key="manual_dispatch").label
+    app.selectbox(key="v34_local_count").set_value(2).run()
+    assert "manual_dispatch_clock" not in app.session_state
     app.button(key="manual_dispatch").click().run()
+    assert len(app.session_state["v34_dispatched_teams"]) == 2
+    assert app.session_state["v34_dispatched_teams"][0] == expected
     assert not app.exception, app.exception
     clock = app.session_state["manual_dispatch_clock"]
     app.run()
@@ -80,6 +84,38 @@ def check():
     assert saved[2] and saved[3].endswith("UTC")
     assert app.session_state["v31_facility_status"][1] == "ok"
     print("PASS: facility outage persists, backup succeeds, source and marker render")
+    app.button(key="v33_facility_access").click().run()
+    assert not app.exception, app.exception
+    plan=app.session_state["v34_facility_plan"]
+    assert plan["direction"]=="inbound" and len(plan["rows"])==1
+    assert plan["rows"][0]["Model ETA (dk)"]==0 and plan["rows"][0]["coords"]
+    app.radio(key="v34_facility_direction").set_value("outbound").run()
+    assert "v34_facility_plan" not in app.session_state
+    app.button(key="v33_facility_access").click().run()
+    assert not app.exception, app.exception
+    assert app.session_state["v34_facility_plan"]["direction"]=="outbound"
+    print("PASS: directed facility routing and direction-change invalidation")
+    app.radio(key="v33_facility_radius").set_value(5000).run()
+    start=original.nodes[layers[0]["route"][0]]
+    payload["elements"] += [
+        {"type":"node","id":9000000002,"lat":float(start["y"]),"lon":float(start["x"]),"tags":{"emergency":"ambulance_station","name":"TEST AMBULANCE"}},
+        {"type":"node","id":9000000003,"lat":38.104,"lon":30.548,"tags":{"emergency":"assembly_point","name":"TEST ASSEMBLY"}}]
+    with patch("facility_query.urlopen",return_value=io.BytesIO(json.dumps(payload).encode())):
+        app.button(key="v31_facilities").click().run()
+    assert not app.exception,app.exception
+    app.radio(key="v34_facility_direction").set_value("inbound").run()
+    app.button(key="v33_facility_access").click().run()
+    assert not app.exception,app.exception
+    station=next(r for r in app.session_state["v34_facility_plan"]["rows"] if r["OSM"]=="node/9000000002")
+    assert station["edge_count"]>0 and station["Yol (m)"]>0 and station["Model ETA (dk)"]>0
+    app.multiselect(key="v34_facility_excluded").set_value(["node/9000000002"]).run()
+    app.button(key="v33_facility_access").click().run()
+    assert not app.exception,app.exception
+    plan=app.session_state["v34_facility_plan"]
+    assert plan["recommended"]=="node/9000000003"
+    assert next(r for r in plan["rows"] if r["OSM"]=="node/9000000002")["Model ETA (dk)"] is None
+    print("PASS: hypothetical unavailable ambulance triggers reachable assembly alternative")
+    saved=app.session_state["v31_facility_result"]
     app.button(key="analysis_report").click().run()
     assert not app.exception, app.exception
     app.button(key="create_pdf").click().run()
@@ -88,7 +124,7 @@ def check():
     assert report.startswith(b"%PDF") and len(report) > 1000
     from pypdf import PdfReader
     pdf_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(report)).pages)
-    assert "TEST ONLY" in pdf_text and saved[2] in pdf_text
+    assert "TEST ONLY" in pdf_text and saved[2] in pdf_text and "Tesis ve alternatif alan rotaları" in pdf_text
     print("PASS: post-arrival navigation and PDF generation")
     app.button(key="analysis_alternative").click().run()
     assert not app.exception, app.exception

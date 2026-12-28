@@ -39,7 +39,7 @@ from reportlab.platypus import (
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="ISPARTA RESCUE AI · V33",
+    page_title="ISPARTA RESCUE AI · V34",
     page_icon="🚑",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -245,6 +245,13 @@ elif page == "method":
     st.latex(r"G=(V,E),\quad P^*=\arg\min_P\sum_{e\in P}w_e")
     st.latex(r"w_e^(r)=d_e(1+\alpha r_e),\quad w_e^(t)=\frac{d_e}{v_e/3.6}\,f(1+\delta x_e)")
     st.caption(ui("d: metre, v: varsayımsal km/sa, f: trafik, x: kenar boyunca normalize maruziyet, r: risk, α: risk ağırlığı. Dijkstra negatif olmayan maliyetler kullanır.", "d: meters, v: assumed km/h, f: traffic, x: sampled edge exposure, r: risk, α: risk weight. Dijkstra uses nonnegative costs."))
+    st.latex(r"P_{G\setminus F}\subseteq P_G,\quad \min_{P_{G\setminus F}} C(P)\geq \min_{P_G} C(P)")
+    st.caption(ui("Kenar silme: başlangıç, hedef ve kalan maliyetler sabitse en küçük maliyet azalmaz. Rota yoksa ETA yoktur.", "Edge deletion: with fixed endpoints and remaining costs, optimal cost cannot decrease. A missing path has no ETA."))
+    st.latex(r"A=100\,\frac{n_{\mathrm{reachable}}}{n_{\mathrm{teams}}},\qquad ETA=\frac{\sum_e t_e}{60}")
+    st.latex(r"C_1(\alpha)-C_2(\alpha)=(L_1-L_2)+\alpha(R_1-R_2),\quad R_i=\sum_{e\in P_i}L_e r_e")
+    st.caption(ui("Risk duyarlılığı: iki sabit rotanın maliyet farkının işareti değişirse tercih değişebilir. Mesafe, süre ve risk maliyetleri ayrı ölçütlerdir.", "Risk sensitivity: preference between two fixed paths may change when the cost difference changes sign. Distance, time and risk are separate objectives."))
+    st.latex(r"\min\sum_{i,j}c_{ij}x_{ij},\quad \sum_i x_{ij}\leq K_j,\quad \sum_j x_{ij}\leq N_i,\quad \sum_{ij}x_{ij}=M")
+    st.caption(ui("Kapasite kısıtlı tahliye: x atanan kişi sayısı, K alan kapasitesi, N başlangıç nüfusu, M önce en çoklanmış toplam atama; gerçek trafik akışı değildir.", "Capacity-constrained evacuation: x assigned people, K site capacity, N origin population, M maximum feasible assignment; not real traffic flow."))
     st.caption(ui("Veri: OpenStreetMap / GraphML; gerçek afet şiddeti ve saha doğrulaması yoktur.", "Data: OpenStreetMap / GraphML; no observed hazard intensity or field validation."))
     st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
 elif page == "about":
@@ -335,7 +342,7 @@ if st.session_state.get("province_active") != district:
     for k in ("incident", "eta_signature", "rescue_current_signature", "route_rows", "route_layers", "active_graph", "rescue_original_graph", "alternative_result", "alternative_signature", "closure_result", "risk_result", "v2_pdf", "v2_html", "v2_areas", "v2_origins", "evac_signature", "rescue_animation_html", "dispatch_map", "simulated_closed_roads"):
         st.session_state.pop(k, None)
     st.session_state["guided_started"] = False
-    st.session_state.pop("manual_dispatch_clock", None)
+    st.session_state.pop("manual_dispatch_clock", None); st.session_state.pop("v34_dispatched_teams", None)
     st.session_state["province_active"] = district
     st.session_state["rescue_analysis"] = "route"
     st.session_state.pop("v32_regional_result", None)
@@ -848,7 +855,7 @@ def build_map(incident, teams, routes=None, show_teams=True, radius_m=0, departe
 
     if show_teams:
         for i, point in enumerate(teams):
-            if TEAM_NAMES[i] == departed_team:
+            if TEAM_NAMES[i] == departed_team or (isinstance(departed_team, (list, tuple, set)) and TEAM_NAMES[i] in departed_team):
                 continue
             folium.Marker(
                 point,
@@ -1196,7 +1203,7 @@ def guided_navigation():
             st.session_state["guided_started"] = False
             st.session_state["rescue_analysis"] = "route"
             st.session_state.pop("eta_signature", None)
-            st.session_state.pop("manual_dispatch_clock", None)
+            st.session_state.pop("manual_dispatch_clock", None); st.session_state.pop("v34_dispatched_teams", None)
             st.rerun()
 selected_analysis = st.session_state.rescue_analysis
 
@@ -1325,8 +1332,8 @@ eta_signature = (
 if st.session_state.get("rescue_current_signature") != eta_signature:
     for _stale_key in ("v2_pdf", "v2_html", "rescue_3d_location", "alternative_result", "alternative_signature"):
         st.session_state.pop(_stale_key, None)
-    st.session_state.pop("manual_dispatch_clock", None)
-    for key in ("v31_report", "v31_support_result", "v31_facility_result", "v31_facility_status", "v33_experiment_results", "v33_critical_results", "v33_route_compute_ms"):
+    st.session_state.pop("manual_dispatch_clock", None); st.session_state.pop("v34_dispatched_teams", None)
+    for key in ("v31_report", "v31_support_result", "v31_facility_result", "v31_facility_status", "v33_experiment_results", "v33_critical_results", "v33_route_compute_ms", "v34_facility_plan", "v33_facility_routes"):
         st.session_state.pop(key, None)
     st.session_state["rescue_current_signature"] = eta_signature
 
@@ -1700,7 +1707,7 @@ if selected_analysis == "route":
                 st.session_state["rescue_original_graph"] = original_graph
                 st.session_state["active_mode"] = network_mode
                 st.session_state["eta_signature"] = eta_signature
-                st.session_state.pop("manual_dispatch_clock", None)
+                st.session_state.pop("manual_dispatch_clock", None); st.session_state.pop("v34_dispatched_teams", None)
                 st.session_state["route_model_version"] = 33
                 st.session_state["v33_route_compute_ms"]=(time.perf_counter()-calc_started)*1000
                 st.rerun()
@@ -1755,14 +1762,22 @@ if selected_analysis == "route":
         layers=st.session_state.get("route_layers",[])
         # Dispatch only the recommended reachable team after explicit operator approval.
         clock = st.session_state.get("manual_dispatch_clock")
+        planned = (name,) if name else ()
         if name and clock is None:
             st.info(ui("Önerilen ekip hazır; sevk onayı bekleniyor.", "Recommended team ready; awaiting dispatch approval."))
-            if st.button(ui(f"{name} — Ekibi Yola Çıkar", f"{name} — Dispatch team"), key="manual_dispatch", type="primary", use_container_width=True):
+            count = st.selectbox(ui("Sevk edilecek varsayımsal ekip sayısı","Number of modeled teams to dispatch"), list(range(1,len(valid)+1)), key="v34_local_count")
+            planned = tuple(valid.head(count)["Ekip"])
+            label = " + ".join(planned)
+            if st.button(ui(f"{label} — Ekibi Yola Çıkar" if count==1 else f"{label} — Ekipleri Yola Çıkar", f"{label} — Dispatch"), key="manual_dispatch", type="primary", use_container_width=True):
+                st.session_state["v34_dispatched_teams"] = planned
                 st.session_state["manual_dispatch_clock"] = time.monotonic()
+                st.session_state.pop("v31_report",None)
                 st.rerun()
-        duration = float(valid.iloc[0]["ETA (dk)"]) * 60 / 20 if name else 0.0
+        dispatched = tuple(st.session_state.get("v34_dispatched_teams", planned)) if clock is not None else ()
+        dispatched = tuple(n for n in dispatched if n in set(valid["Ekip"]))
+        duration = float(valid.loc[valid["Ekip"].isin(dispatched),"ETA (dk)"].max()) * 60 / 20 if dispatched else 0.0
         elapsed = max(0.0, time.monotonic() - clock) if clock is not None else 0.0
-        m=build_map(incident,teams,radius_m=scenario_profile["radius"],departed_team=name if clock is not None else None)
+        m=build_map(incident,teams,radius_m=scenario_profile["radius"],departed_team=dispatched)
         folium.Circle(incident,radius=scenario_profile["radius"],color=scenario_profile["color"],fill=True,fill_opacity=.08).add_to(m)
         for layer in layers:
             best=not valid.empty and layer["label"].startswith(valid.iloc[0]["Ekip"]+" —")
@@ -1773,7 +1788,7 @@ if selected_analysis == "route":
                 folium.GeoJson({"type":"FeatureCollection","features":features},style_function=lambda _: {"color":"#FB7185","weight":3,"dashArray":"5 4"},interactive=False).add_to(m)
         for item in layers:
             team_name = item["label"].split(" — ")[0]
-            if clock is None or team_name != name:
+            if team_name not in dispatched:
                 continue
             try:
                 dispatch_animation(item,incident,scenario_profile,network_mode,traffic_factor,
@@ -1795,7 +1810,7 @@ if selected_analysis == "route":
             elif elapsed < duration:
                 st.rerun()
             else:
-                st.success(ui("Önerilen ekip model hedefinde.", "Recommended team reached the modeled destination."))
+                st.success(ui("Sevk edilen ekipler model hedefinde.", "Dispatched teams reached the modeled destination."))
         st.caption(ui("Afet konumu için haritaya dokun · Animasyon 20×","Tap map to set incident · Animation 20×"))
         state=st_folium(m,height=480,use_container_width=True,returned_objects=["last_clicked"],key="mobile_map_"+str(eta_signature))
         if state and state.get("last_clicked"):
@@ -1808,7 +1823,8 @@ if selected_analysis == "route":
                 st.rerun()
         arrival_panel()
         if name and (clock is None or elapsed < duration) and not scientific_mode:
-            st.stop()
+            if not st.checkbox(ui("Varışı beklemeden tesis ve alternatif rota planla","Plan facilities and alternative routes before arrival"),key="v34_prearrival"):
+                st.stop()
         st.caption(ui("3 · Operasyon sonuçları", "3 · Operation results"))
         with st.expander(ui("Ekipler ve rota ayrıntıları","Team and route details"), expanded=True):
             if name and "Baseline ETA" in valid.columns:
@@ -1823,12 +1839,12 @@ if selected_analysis == "route":
             st.button(ui(f"{assigned_hub} bölgesel müdahalesine geç", f"Open {assigned_hub} regional response"),
                       key="v32_open_regional", on_click=lambda: st.session_state.update(v32_regional_mode="regional"))
         # Optional real OSM facilities: never substitute invented locations.
-        with st.expander(ui("Olay çevresi OSM kayıtları (bilimsel mod)","Nearby OSM records (research mode)") if scientific_mode and name and (clock is None or elapsed < duration) else ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
+        with st.expander(ui("Olay çevresi OSM kayıtları (planlama)","Nearby OSM records (planning)") if name and (clock is None or elapsed < duration) else ui("Varış sonrası önemli noktalar", "Post-arrival facilities") if name else ui("Olay çevresi önemli noktalar (varış yok)", "Nearby facilities (no arrival)")):
             st.caption(ui("OpenStreetMap kayıtları; açık olma, kapasite ve güvenli erişim doğrulanmamıştır. Mesafeler kuş uçuşudur.",
                           "OpenStreetMap records; opening status, capacity and safe access are unverified. Distances are straight-line."))
             facility_radius=st.radio(ui("OSM arama yarıçapı","OSM search radius"),[2000,5000,10000],format_func=lambda x:f"{x//1000} km",horizontal=True,key="v33_facility_radius")
             if st.session_state.get("v33_last_facility_radius",2000)!=facility_radius:
-                for key in ("v31_facility_result","v31_facility_status","v31_report","v33_facility_routes"):
+                for key in ("v31_facility_result","v31_facility_status","v31_report","v33_facility_routes","v34_facility_plan"):
                     st.session_state.pop(key,None)
             st.session_state["v33_last_facility_radius"]=facility_radius
             @st.cache_data(ttl=3600, show_spinner=False)
@@ -1837,6 +1853,9 @@ if selected_analysis == "route":
 
             if st.button(ui("OSM noktalarını sorgula", "Query OSM facilities"), key="v31_facilities"):
                 st.session_state.pop("v31_report", None)
+                st.session_state.pop("v34_facility_plan", None)
+                st.session_state.pop("v34_facility_excluded", None)
+                st.session_state.pop("v34_visible_route", None)
                 try:
                     with st.spinner(ui("OSM kayıtları sorgulanıyor; gerekirse yedek sunucu deneniyor…", "Querying OSM; trying backup if needed…")):
                         rows, source, fetched = nearby_facilities(*incident, facility_radius)
@@ -1851,7 +1870,7 @@ if selected_analysis == "route":
             if facility_result and facility_result[0] == eta_signature:
                 facilities = facility_result[1]
                 if len(facility_result) >= 4:
-                    st.caption(ui(f"Kaynak: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, en yakın 20 kayıt", f"Source: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, nearest 20 records"))
+                    st.caption(ui(f"Kaynak: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, en fazla 20 kayıt; her türden en yakın kayıt öncelikli", f"Source: OpenStreetMap / {facility_result[2]} · {facility_result[3]} · {facility_radius//1000} km, up to 20 records; nearest record of each type prioritized"))
                 if facility_status == (eta_signature, "unavailable"):
                     st.caption(ui("Önceki başarılı sorgu gösteriliyor.", "Showing previous successful query."))
                 if not facilities:
@@ -1860,32 +1879,86 @@ if selected_analysis == "route":
                     fm = style_mission_map(folium.Map(location=incident, zoom_start=13, tiles="OpenStreetMap"))
                     folium.Marker(incident, tooltip=ui("Olay noktası", "Incident"), icon=folium.Icon(color="red")).add_to(fm)
                     folium.Circle(incident, radius=facility_radius, color="#38bdf8", fill=False).add_to(fm)
-                    kinds=st.multiselect(ui("Tesis türü","Facility types"),["hospital","clinic","fire_station","police"],default=["hospital","clinic","fire_station","police"],format_func=lambda k:{"hospital":ui("Hastane","Hospital"),"clinic":ui("Klinik","Clinic"),"fire_station":ui("İtfaiye","Fire station"),"police":ui("Polis","Police")}[k],key="v33_facility_kinds")
-                    for distance, facility, kind, point, osm_type, osm_id in facilities:
-                        if kind not in kinds: continue
-                        kind_label = {"hospital": ui("Hastane", "Hospital"), "clinic": ui("Klinik", "Clinic"),
-                                      "fire_station": ui("İtfaiye", "Fire station"), "police": ui("Polis", "Police")}.get(kind, kind)
+                    kind_labels = {"hospital":ui("Hastane","Hospital"),"clinic":ui("Klinik","Clinic"),
+                                   "fire_station":ui("İtfaiye","Fire station"),"police":ui("Polis","Police"),
+                                   "afad":ui("AFAD isimli OSM kaydı","AFAD-named OSM record"),
+                                   "ambulance_station":ui("Ambulans istasyonu","Ambulance station"),
+                                   "assembly_point":ui("OSM toplanma alanı","OSM assembly point")}
+                    kinds=st.multiselect(ui("Tesis türü","Facility types"), list(kind_labels),default=list(kind_labels),
+                                         format_func=lambda k:kind_labels[k],key="v34_facility_kinds")
+                    shown=[r for r in facilities if r[2] in kinds]
+                    labels={f"{r[4]}/{r[5]}":f"{r[1] or kind_labels[r[2]]} · {kind_labels[r[2]]} · OSM {r[4]}/{r[5]}" for r in shown}
+                    for distance, facility, kind, point, osm_type, osm_id in shown:
+                        kind_label=kind_labels[kind]
                         st.text(f"{facility or kind_label} · {kind_label} · {distance:.0f} m")
                         st.link_button("OpenStreetMap", f"https://www.openstreetmap.org/{osm_type}/{osm_id}")
                         folium.Marker(point, tooltip=escape(f"{facility or kind_label} · {distance:.0f} m")).add_to(fm)
+                    st.caption(ui("AFAD isim eşleşmesi ve OSM toplanma etiketi resmî doğrulama değildir. Tesisler örnek başlangıç/hedef olarak kullanılır.", "AFAD name matches and OSM assembly tags are not official verification. Facilities are hypothetical origins/destinations."))
                     st_folium(fm, height=320,use_container_width=True,returned_objects=[],key="v31_facility_map")
-                    route_sig=(eta_signature,facility_result[3],facility_radius)
-                    if st.button(ui("Tesislere model yol erişimini ölç","Measure modeled road access to facilities"),key="v33_facility_access"):
+                    direction=st.radio(ui("Rota yönü","Route direction"),["inbound","outbound"],
+                        format_func=lambda d:ui("Tesis / alternatif alan → olay","Facility / alternative area → incident") if d=="inbound" else ui("Olay → tesis / toplanma alanı","Incident → facility / assembly point"),
+                        key="v34_facility_direction")
+                    excluded=st.multiselect(ui("Senaryoda kullanılamaz varsayılan noktalar","Points assumed unavailable in this scenario"),list(labels),
+                        format_func=lambda k:labels[k],key="v34_facility_excluded")
+                    route_sig=(eta_signature,facility_result[3],facility_radius,tuple(shown),direction,tuple(sorted(excluded)))
+                    plan=st.session_state.get("v34_facility_plan")
+                    if plan and plan["signature"]!=route_sig:
+                        st.session_state.pop("v34_facility_plan",None)
+                        st.session_state.pop("v31_report",None)
+                        plan=None
+                    if st.button(ui("Tesis ve alternatif alan rotalarını hesapla","Calculate facility and alternative-area routes"),key="v33_facility_access"):
                         access_rows=[]
-                        g=st.session_state["active_graph"]; origin=checked_node(st.session_state["rescue_original_graph"],incident)
-                        with st.spinner(ui("Mevcut graf içinde yol erişimi ölçülüyor","Measuring access within the existing graph")):
-                            for straight,name_,kind,point,_,osm_id in facilities:
-                                try:
-                                    target=checked_node(st.session_state["rescue_original_graph"],point)
-                                    route=response_route(g,origin,target,network_mode,traffic_factor,incident,scenario_profile)
-                                    access_rows.append({"Tesis":name_ or kind,"OSM":str(osm_id),"Kuş uçuşu (m)":round(straight),"Yol (m)":round(route_length(g,route)),"Model ETA (dk)":round(estimate_eta(g,route,network_mode,traffic_factor,incident,scenario_profile),2),"Durum":"Model rotası bulundu"})
-                                except (nx.NetworkXNoPath,nx.NodeNotFound,ValueError):
-                                    access_rows.append({"Tesis":name_ or kind,"OSM":str(osm_id),"Kuş uçuşu (m)":round(straight),"Yol (m)":None,"Model ETA (dk)":None,"Durum":"Eldeki ağda erişim bilinmiyor"})
-                        st.session_state["v33_facility_routes"]=(route_sig,access_rows)
-                    access=st.session_state.get("v33_facility_routes")
-                    if access and access[0]==route_sig:
-                        st.dataframe(pd.DataFrame(access[1]),hide_index=True,use_container_width=True)
-                        st.caption(ui("Seçili araç/yaya senaryo grafı. Tesisin açık veya güvenli olduğu doğrulanmamıştır.","Selected vehicle/walking scenario network. Facility availability and safety have not been verified."))
+                        g=st.session_state["active_graph"]
+                        original=st.session_state["rescue_original_graph"]
+                        with st.spinner(ui("Mevcut yönlü graf üzerinde hesaplanıyor","Computing on existing directed graph")):
+                            for straight,facility,kind,point,osm_type,osm_id in shown:
+                                identity=f"{osm_type}/{osm_id}"
+                                row={"Tesis":facility or kind_labels[kind],"Tür":kind_labels[kind],"OSM":identity,"Kuş uçuşu (m)":round(straight),"Yol (m)":None,"Model ETA (dk)":None,"Durum":"Eldeki ağda yönlü rota yok veya 300 m sınırı aşıldı","kind":kind,"coords":[],"edge_count":0,"point":point}
+                                if identity in excluded:
+                                    row["Durum"]="Senaryoda kullanılamaz"
+                                else:
+                                    try:
+                                        incident_node=checked_node(original,incident)
+                                        facility_node=checked_node(original,point)
+                                        origin,target=(facility_node,incident_node) if direction=="inbound" else (incident_node,facility_node)
+                                        route=response_route(g,origin,target,network_mode,traffic_factor,incident,scenario_profile)
+                                        row.update({"Yol (m)":round(route_length(g,route),1),"Model ETA (dk)":estimate_eta(g,route,network_mode,traffic_factor,incident,scenario_profile),"Durum":"Model rotası bulundu","coords":route_coords(g,route),"edge_count":len(route)-1})
+                                    except (nx.NetworkXNoPath,nx.NodeNotFound,ValueError):
+                                        pass
+                                access_rows.append(row)
+                        reachable=[r for r in access_rows if r["Model ETA (dk)"] is not None]
+                        response=[r for r in reachable if r["kind"] in ("afad","ambulance_station","fire_station")]
+                        assembly=[r for r in reachable if r["kind"]=="assembly_point"]
+                        candidates=(response or assembly) if direction=="inbound" else assembly
+                        recommended=min(candidates,key=lambda r:(r["Model ETA (dk)"],r["OSM"]))["OSM"] if candidates else None
+                        plan={"signature":route_sig,"rows":access_rows,"direction":direction,"recommended":recommended}
+                        st.session_state["v34_facility_plan"]=plan
+                        st.session_state.pop("v31_report",None)
+                    if plan:
+                        visible=[{k:(round(v,2) if k=="Model ETA (dk)" and v is not None else v) for k,v in r.items() if k not in ("kind","coords","point","edge_count")} for r in plan["rows"]]
+                        st.dataframe(pd.DataFrame(visible),hide_index=True,use_container_width=True)
+                        reachable=[r for r in plan["rows"] if r["coords"]]
+                        recommended=plan["recommended"]
+                        if recommended:
+                            rec=next(r for r in reachable if r["OSM"]==recommended)
+                            st.success(ui(f"Model önerisi: {rec['Tesis']} · {rec['Model ETA (dk)']:.2f} dk",f"Modeled recommendation: {rec['Tesis']} · {rec['Model ETA (dk)']:.2f} min"))
+                            if direction=="inbound" and rec["kind"]=="assembly_point":
+                                st.warning(ui("Müdahale tesisi erişilemiyor veya seçili değil. Toplanma alanı yalnızca varsayımsal alternatif ekip başlangıcıdır; gerçek ekip bulunduğu anlamına gelmez.","No eligible response facility. Assembly point is only a hypothetical alternative origin; no actual crew is implied."))
+                        else:
+                            st.info(ui("Bu yön için uygun öneri yok; diğer hesaplanmış rotalar ayrı incelenebilir.","No eligible recommendation for this direction; other computed routes can be inspected."))
+                        if reachable:
+                            options=[r["OSM"] for r in reachable]
+                            chosen=st.selectbox(ui("Haritada gösterilecek hesaplanmış rota","Computed route to display"),options,index=options.index(recommended) if recommended in options else 0,format_func=lambda k:labels[k],key="v34_visible_route")
+                            row=next(r for r in reachable if r["OSM"]==chosen)
+                            rm=style_mission_map(folium.Map(location=incident,zoom_start=13,tiles="OpenStreetMap"))
+                            folium.Marker(incident,tooltip=ui("Olay","Incident"),icon=folium.Icon(color="red")).add_to(rm)
+                            folium.Marker(row["point"],tooltip=escape(row["Tesis"]),icon=folium.Icon(color="green")).add_to(rm)
+                            if len(row["coords"])>1:
+                                folium.PolyLine(row["coords"],color="#22c55e",weight=6,tooltip=ui("Yönlü Dijkstra rotası","Directed Dijkstra route")).add_to(rm)
+                            rm.fit_bounds(row["coords"]+[incident,row["point"]],padding=(20,20),max_zoom=16)
+                            st_folium(rm,height=390,use_container_width=True,returned_objects=[],key="v34_facility_route_map")
+                            st.caption(ui(f"Model yol uzunluğu: {row['Yol (m)']} m · ETA {row['Model ETA (dk)']:.2f} dk · {row['edge_count']} yönlü kenar.",f"Modeled road length: {row['Yol (m)']} m · ETA {row['Model ETA (dk)']:.2f} min · {row['edge_count']} directed edges."))
+                        st.caption(ui("Yol düğümüne erişim 300 m ile sınırlıdır. Düğüme kadar olan mesafe ETA'ya dahil değildir. Tesis açıklığı, kapasite ve güvenlik doğrulanmamıştır.","300 m network access limit. Snap distances are excluded from ETA. Availability, capacity and safety are not verified."))
         guided_navigation()
         st.caption(ui("Varış, 20× hızlandırılmış model saatine dayanır; gerçek ekip takibi değildir.", "Arrival follows the accelerated model clock; not real team tracking."))
 
@@ -2544,7 +2617,7 @@ if selected_analysis == "report":
             facility_status = st.session_state.get("v31_facility_status")
             if facility_saved and facility_saved[0] == eta_signature:
                 if len(facility_saved) >= 4:
-                    elements.append(Paragraph(escape(f"OSM sorgu kaynağı: {facility_saved[2]} | {facility_saved[3]} | {(facility_saved[4] if len(facility_saved)>4 else 2000)//1000} km, en yakın 20 kayıt."), styles["Normal"]))
+                    elements.append(Paragraph(escape(f"OSM sorgu kaynağı: {facility_saved[2]} | {facility_saved[3]} | {(facility_saved[4] if len(facility_saved)>4 else 2000)//1000} km, en fazla 20 kayıt; her türden en yakın kayıt öncelikli."), styles["Normal"]))
                 if facility_status == (eta_signature, "unavailable"):
                     elements.append(Paragraph("Son yenileme başarısız; önceki başarılı sorgu gösteriliyor.", styles["Normal"]))
                 if not facility_saved[1]:
@@ -2556,6 +2629,20 @@ if selected_analysis == "report":
                 elements.append(Paragraph("OSM sorgusu tamamlanamadı; tesislerin varlığı bilinmiyor.", styles["Normal"]))
             else:
                 elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
+            plan=st.session_state.get("v34_facility_plan")
+            elements.append(Paragraph("Tesis ve alternatif alan rotaları (V34)",styles["Heading3"]))
+            if plan and plan["signature"][0]==eta_signature:
+                direction="Tesis / alan → olay" if plan["direction"]=="inbound" else "Olay → tesis / alan"
+                elements.append(Paragraph(escape(f"Yön: {direction}. Önerilen OSM kimliği: {plan['recommended'] or 'yok'}. Seçili senaryo grafı, 300 m erişim sınırı, Dijkstra süre maliyeti."),styles["Normal"]))
+                for row in plan["rows"]:
+                    eta=row["Model ETA (dk)"]
+                    metric=f"{row['Yol (m)']} m | {eta:.2f} dk | {row['edge_count']} yönlü kenar" if eta is not None else "Mesafe/ETA yok"
+                    elements.append(Paragraph(escape(f"{row['Tesis']} | {row['Tür']} | OSM {row['OSM']} | {metric} | {row['Durum']}"),styles["Normal"]))
+                elements.append(Paragraph("Toplanma alanı yalnızca alternatif model başlangıcı/hedefidir; gerçek ekip, tesis açıklığı ve güvenli erişim doğrulanmamıştır.",styles["Normal"]))
+            else:
+                elements.append(Paragraph("Bu senaryoda tesis rotası hesaplanmadı.",styles["Normal"]))
+            if st.session_state.get("manual_dispatch_clock") is not None:
+                elements.append(Paragraph(escape("Onaylanan model ekipleri: "+", ".join(st.session_state.get("v34_dispatched_teams",()))),styles["Normal"]))
             elements.append(Paragraph("Bilimsel kontrollü deneyler (V33)", styles["Heading3"]))
             exp=st.session_state.get("v33_experiment_results")
             if exp and exp[0][0]==eta_signature and exp[1]:

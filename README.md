@@ -1,4 +1,4 @@
-# ISPARTA RESCUE AI · V33
+# ISPARTA RESCUE AI · V34
 **Graf teorisiyle afet sonrası ulaşım ağlarının analizi — eğitim amaçlı matematik araştırma prototipi.**
 
 Proje, OpenStreetMap verilerinden oluşturulan yönlü çoklu graf üzerinde varsayımsal afet etkilerini, erişilebilirliği, ekip yerleşimini, mesafe/süre/risk optimizasyonunu ve kapasite kısıtlı tahsisi inceler. Gerçek zamanlı afet sevk, navigasyon veya güvenlik sistemi değildir.
@@ -20,6 +20,12 @@ Yerel ağ dosyaları 13 ilçe için araç ve yaya GraphML kayıtlarıdır; ilçe
 - Bölgesel mod: sabit atanmış merkez ve aynı yerel il grafında dört merkez karşılaştırması. Yalnızca ağda erişilebilen adaylar önerilir; bağlantısızlık gerçek erişimsizlik iddiası değildir.
 - Ortak α risk katsayısı, bilimsel mod (varış animasyonunu beklemeden analiz), matematiksel model sayfası.
 - 2, 5, 10 km OSM tesis yarıçapı, tür filtreleri ve seçili senaryo ağı içinde erişim hesabı.
+
+## V34
+- OSM AFAD isim eşleşmesi, ambulans istasyonu ve toplanma alanı etiketleri; kayıtların resmî/operasyonel durumu doğrulanmaz.
+- Tesis → olay / olay → tesis yönleri ayrı, mevcut graf içinde 300 m sınırı ve gerçek kenar anahtarları korunur. Kullanıcı tarafından devre dışı varsayılan tesisler dışlanır; alternatif OSM toplanma noktası yalnızca örnek başlangıç/hedeftir.
+- Yerel modelde ETA sırasına göre 1–4 ekip, yalnızca onay sonrası hareket; varsayılan en hızlı tek ekip.
+- Tesis rotaları harita, erişim tablosu ve PDF; matematik panelinde kenar silme, erişim, risk duyarlılığı ve kapasite kısıtları.
 
 ## Test
 ```sh

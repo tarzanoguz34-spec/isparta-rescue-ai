@@ -5,6 +5,7 @@ from http.client import HTTPException
 import logging
 import math
 import os
+import re
 from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -12,7 +13,8 @@ from urllib.request import Request, urlopen
 RADIUS_M = 2000
 SUPPORTED_RADII = (2000,5000,10000)
 MAX_RESULTS = 20
-KINDS = {"hospital", "clinic", "fire_station", "police"}
+KINDS = {"hospital", "clinic", "fire_station", "police", "afad", "ambulance_station", "assembly_point"}
+AFAD_NAME = re.compile(r"\bAFAD\b|Afet ve Acil Durum", re.IGNORECASE)
 DEFAULT_ENDPOINTS = ("https://overpass.private.coffee/api/interpreter",
                      "https://overpass-api.de/api/interpreter")
 log = logging.getLogger(__name__)
@@ -35,7 +37,10 @@ def make_query(lat, lon, radius=RADIUS_M):
     area = f"around:{radius},{lat:.7f},{lon:.7f}"
     return (
         f'[out:json][timeout:12];(nwr({area})["amenity"~"^(hospital|clinic|fire_station|police)$"];'
-        f'nwr({area})["healthcare"~"^(hospital|clinic)$"];);out center;'
+        f'nwr({area})["healthcare"~"^(hospital|clinic)$"];'
+        f'nwr({area})["emergency"~"^(ambulance_station|assembly_point)$"];'
+        f'nwr({area})["name"~"(^|[^[:alnum:]])AFAD([^[:alnum:]]|$)|Afet ve Acil Durum",i];'
+        f'nwr({area})["name:tr"~"(^|[^[:alnum:]])AFAD([^[:alnum:]]|$)|Afet ve Acil Durum",i];);out center;'
     )
 
 
@@ -68,6 +73,10 @@ def parse_payload(payload, center, radius=RADIUS_M):
         if kind not in KINDS:
             kind = tags.get("healthcare")
         if kind not in KINDS:
+            kind = tags.get("emergency")
+        if kind not in KINDS and any(isinstance(tags.get(k), str) and AFAD_NAME.search(tags[k]) for k in ("name","name:tr")):
+            kind = "afad"
+        if kind not in KINDS:
             continue
         osm_type, osm_id = item.get("type"), item.get("id")
         if osm_type not in ("node", "way", "relation") or type(osm_id) is not int or osm_id <= 0:
@@ -82,7 +91,15 @@ def parse_payload(payload, center, radius=RADIUS_M):
             raise ValueError("Invalid OSM name")
         if distance <= radius:
             records[(osm_type, osm_id)] = (distance, name, kind, p, osm_type, osm_id)
-    return sorted(records.values(), key=lambda row: (row[0], row[4], row[5]))[:MAX_RESULTS]
+    ordered = sorted(records.values(), key=lambda row: (row[0], row[4], row[5]))
+    # Keep the nearest record of every returned class, then fill by distance.
+    first = {}
+    for row in ordered:
+        first.setdefault(row[2], row)
+    keep = list(first.values())
+    selected = {(r[4], r[5]) for r in keep}
+    keep += [r for r in ordered if (r[4], r[5]) not in selected][:MAX_RESULTS-len(keep)]
+    return sorted(keep, key=lambda row: (row[0], row[4], row[5]))
 
 
 def query_facilities(lat, lon, *, radius=RADIUS_M, opener=None, providers=None):
