@@ -92,6 +92,25 @@ class FacilityRegression(unittest.TestCase):
         rows,_,_=query_facilities(*CENTER,radius=5000,opener=opener,providers=TEST_PROVIDERS)
         self.assertEqual(len(rows),1)
 
+    def test_response_and_assembly_classes(self):
+        items=[node(1, emergency="ambulance_station"),node(2, emergency="assembly_point"),
+               node(3, office="government",name="Isparta AFAD"),node(4, name="Afet ve Acil Durum Müdürlüğü"),node(5,name="AFADx")]
+        rows=parse_payload({"elements":items},CENTER)
+        self.assertEqual([r[2] for r in rows],["ambulance_station","assembly_point","afad","afad"])
+        def opener(req,timeout):
+            q=parse_qs(urlsplit(req.full_url).query)["data"][0]
+            for token in ("ambulance_station","assembly_point","AFAD"):
+                self.assertIn(token,q)
+            return response(items)
+        self.assertEqual(len(query_facilities(*CENTER,opener=opener,providers=TEST_PROVIDERS)[0]),4)
+
+    def test_rare_classes_retained_with_cap(self):
+        items=[node(i,lat=CENTER[0]+i/100000,amenity="hospital") for i in range(1,30)]
+        items += [node(40,lat=CENTER[0]+.01,emergency="assembly_point")]
+        rows=parse_payload({"elements":items},CENTER)
+        self.assertEqual(len(rows),MAX_RESULTS)
+        self.assertEqual(rows[-1][2],"assembly_point")
+
     def test_result_cap(self):
         rows = parse_payload({"elements": [node(i, lat=CENTER[0]+i/100000, amenity="hospital") for i in range(30, 0, -1)]}, CENTER)
         self.assertEqual(len(rows), MAX_RESULTS)
