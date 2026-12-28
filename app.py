@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timezone
 import math
 import time
 import random
@@ -217,7 +217,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V33</div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V34</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -243,7 +243,7 @@ elif page == "method":
     st.title(ui("Matematiksel model","Mathematical model"))
     st.markdown(ui("Araştırma sorusu: Yol kapanmalarına bağlı erişim kaybı, ağırlıklı graf rota optimizasyonu ile nasıl değişir?", "Research question: How does weighted graph routing change accessibility under simulated road closures?"))
     st.latex(r"G=(V,E),\quad P^*=\arg\min_P\sum_{e\in P}w_e")
-    st.latex(r"w_e^(r)=d_e(1+\alpha r_e),\quad w_e^(t)=\frac{d_e}{v_e/3.6}\,f(1+\delta x_e)")
+    st.latex(r"w_e^{(r)}=d_e(1+\alpha r_e),\quad w_e^{(t)}=\frac{d_e}{v_e/3.6}\,f(1+\delta x_e)")
     st.caption(ui("d: metre, v: varsayımsal km/sa, f: trafik, x: kenar boyunca normalize maruziyet, r: risk, α: risk ağırlığı. Dijkstra negatif olmayan maliyetler kullanır.", "d: meters, v: assumed km/h, f: traffic, x: sampled edge exposure, r: risk, α: risk weight. Dijkstra uses nonnegative costs."))
     st.latex(r"P_{G\setminus F}\subseteq P_G,\quad \min_{P_{G\setminus F}} C(P)\geq \min_{P_G} C(P)")
     st.caption(ui("Kenar silme: başlangıç, hedef ve kalan maliyetler sabitse en küçük maliyet azalmaz. Rota yoksa ETA yoktur.", "Edge deletion: with fixed endpoints and remaining costs, optimal cost cannot decrease. A missing path has no ETA."))
@@ -259,7 +259,7 @@ elif page == "about":
     st.write(ui("Isparta Rescue AI, afet sonrası ulaşım ağlarını yönlü ağırlıklı graflarla inceleyen eğitim amaçlı bir matematik araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational mathematics research prototype using directed weighted graphs to study post-disaster transport networks. Işıkkent AİHL."))
     render_verse_card()
     st.markdown(f"<div class='rescue-section'>{ui('PROJE VİZYONU', 'PROJECT VISION')}</div>", unsafe_allow_html=True)
-    st.write(ui("Amaç; afet senaryolarında ekip erişimini görünür kılmak, rota seçeneklerini karşılaştırmak ve öğrenciler için güçlü bir coğrafi karar destek demosu oluşturmaktır.","The goal is to make team accessibility visible in disaster scenarios, compare route options and build a strong geographic decision-support demo for students."))
+    st.write(ui("Graf teorisiyle hangi ekiplerin hedefe ulaşabildiğini inceliyor, rotaları mesafe, süre ve risk açısından karşılaştırıyoruz.","The goal is to make team accessibility visible in disaster scenarios, compare route options and compare distance, time and risk using graph theory."))
     st.caption("OpenStreetMap • OSMnx • NetworkX • Folium • Streamlit")
     st.button(ui("Emeği Geçenler Sayfası", "Credits page"), on_click=go_to_page, args=("credits",))
 elif page == "credits":
@@ -1094,7 +1094,7 @@ def simulate_road_closures(graph, incident, profile, severity):
     return G, closed
 
 
-def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers, closed, destinations=None, starts=None, evacuation=None):
+def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers, closed, destinations=None, starts=None, evacuation=None, facility_plan=None):
     from reportlab.platypus import Image, PageBreak
     import matplotlib.pyplot as plt
     from matplotlib.collections import LineCollection
@@ -1163,6 +1163,23 @@ def append_pdf_route_maps(story, styles, graph, incident, profile, teams, layers
             coords=selected[0][0]
             story.append(Paragraph('Ağ başlangıç ve bitiş düğümleri (konum bağlantıları):',styles['Normal']))
             story.extend([link(coords[0],'Başlangıç düğümü'),link(coords[-1],'Bitiş düğümü')])
+    if facility_plan:
+        # Persist the operator's map selection separately from the model recommendation.
+        identity = facility_plan.get("displayed") or facility_plan["recommended"]
+        row = next((r for r in facility_plan["rows"] if r["OSM"] == identity and r["coords"]), None)
+        if row:
+            inbound = facility_plan["direction"] == "inbound"
+            title = "Tesis veya alan → olay" if inbound else "Olay → tesis veya alan"
+            story.extend([PageBreak(), Paragraph("Seçilen OSM rotası", styles["Heading2"])])
+            story.append(Paragraph(escape(f"{row['Tesis']} ({row['Tür']})"), styles["Normal"]))
+            story.append(Paragraph(f'<link href="https://www.openstreetmap.org/{identity}" color="blue">OSM {identity}</link>', styles["Normal"]))
+            draw(title, [(row["coords"], "#047857", title)],
+                 [(incident, "Olay", "#dc2626", "X"), (row["point"], "OSM", "#047857", "s")], True)
+            story.append(Paragraph(escape(
+                f"Kuş uçuşu {row['Kuş uçuşu (m)']} m, ağda {row['Yol (m)']} m, "
+                f"{row['edge_count']} yönlü kenar, model ETA {row['Model ETA (dk)']:.2f} dk."
+            ), styles["Normal"]))
+            story.append(Paragraph("Yeşil çizgi seçilen rotayı gösterir. En yakın yol düğümüne kadar olan mesafe süreye eklenmez. Bu seçim gerçek bir ekip sevki başlatmaz.", styles["Normal"]))
     for coords,label in evacuation:
         if not coords: continue
         story.extend([PageBreak(),Paragraph(escape(label),styles['Heading2'])])
@@ -1950,6 +1967,9 @@ if selected_analysis == "route":
                             options=[r["OSM"] for r in reachable]
                             chosen=st.selectbox(ui("Haritada gösterilecek hesaplanmış rota","Computed route to display"),options,index=options.index(recommended) if recommended in options else 0,format_func=lambda k:labels[k],key="v34_visible_route")
                             row=next(r for r in reachable if r["OSM"]==chosen)
+                            if plan.get("displayed") != chosen:
+                                plan["displayed"] = chosen
+                                st.session_state.pop("v31_report", None)
                             rm=style_mission_map(folium.Map(location=incident,zoom_start=13,tiles="OpenStreetMap"))
                             folium.Marker(incident,tooltip=ui("Olay","Incident"),icon=folium.Icon(color="red")).add_to(rm)
                             folium.Marker(row["point"],tooltip=escape(row["Tesis"]),icon=folium.Icon(color="green")).add_to(rm)
@@ -2117,7 +2137,7 @@ if selected_analysis == "report":
             subtitle_style.textColor = red
 
             elements.append(Paragraph(
-                tr("AFET SİMÜLASYONU RAPORU"),
+                tr("AFET SİMÜLASYONU RAPORU") + " (V34)",
                 subtitle_style
             ))
 
@@ -2138,12 +2158,12 @@ if selected_analysis == "report":
                 ["İlçe merkezine uzaklık", f"{haversine_m(CENTER, incident):.0f} m (kuş uçuşu)"],
                 ["Konum doğruluğu", "Yaklaşık - kuş uçuşu"],
 
-                ["Rapor tarihi", datetime.now().strftime("%d.%m.%Y %H:%M")]
+                ["Rapor tarihi (UTC)", datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M")]
             ]
 
             info_table = Table(
                 tr(info_data),
-                colWidths=[125, 355]
+                colWidths=[165, 315]
             )
 
             info_table.setStyle(TableStyle([
@@ -2585,7 +2605,12 @@ if selected_analysis == "report":
             doc.creator = tr("ISPARTA RESCUE AI Raporlama Sistemi")
             doc.keywords = tr(["Isparta", "Rescue AI", "Afet", "ETA", "Simülasyon"])
 
-            append_pdf_route_maps(elements, styles, st.session_state["active_graph"], incident, scenario_profile, teams, st.session_state.get("route_layers", []), st.session_state.get("simulated_closed_roads", []))
+            plan = st.session_state.get("v34_facility_plan")
+            if plan and plan["signature"][0] != eta_signature:
+                plan = None
+            append_pdf_route_maps(elements, styles, st.session_state["active_graph"], incident,
+                                  scenario_profile, teams, st.session_state.get("route_layers", []),
+                                  st.session_state.get("simulated_closed_roads", []), facility_plan=plan)
 
             elements.append(PageBreak())
             elements.append(Paragraph("EK ANALİZLER VE BİLİMSEL KAYNAKLAR", styles["Heading2"]))
@@ -2629,7 +2654,6 @@ if selected_analysis == "report":
                 elements.append(Paragraph("OSM sorgusu tamamlanamadı; tesislerin varlığı bilinmiyor.", styles["Normal"]))
             else:
                 elements.append(Paragraph("Bu senaryoda önemli nokta sorgusu yapılmadı.", styles["Normal"]))
-            plan=st.session_state.get("v34_facility_plan")
             elements.append(Paragraph("Tesis ve alternatif alan rotaları (V34)",styles["Heading3"]))
             if plan and plan["signature"][0]==eta_signature:
                 direction="Tesis / alan → olay" if plan["direction"]=="inbound" else "Olay → tesis / alan"
@@ -2661,6 +2685,7 @@ if selected_analysis == "report":
                 "NetworkX — https://networkx.org/",
             ):
                 elements.append(Paragraph(escape(source), styles["Normal"]))
+            elements.append(Paragraph('<link href="https://ispartarescueai.com" color="blue">https://ispartarescueai.com</link>', styles["Normal"]))
             elements.append(Paragraph("Proje ekibi: Oğuz Kağan Başaran, Mehmet Ali Çakmak | Işıkkent Anadolu İmam Hatip Lisesi.", styles["Normal"]))
             doc.build(
                 elements,
@@ -3936,6 +3961,6 @@ if selected_analysis == "animation":
 
 
 st.divider()
-st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V33 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V33 · OpenStreetMap contributors · Educational simulation"))
+st.caption(ui("ISPARTA RESCUE AI · IŞIKKENT AİHL · V34 · OpenStreetMap katkıcıları · Eğitim amaçlı simülasyon", "ISPARTA RESCUE AI · IŞIKKENT AİHL · V34 · OpenStreetMap contributors · Educational simulation"))
 
 
