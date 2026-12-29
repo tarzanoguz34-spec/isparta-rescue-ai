@@ -192,9 +192,10 @@ button:focus-visible,summary:focus-visible {outline:3px solid #75d8ff!important;
 </style>
 """,unsafe_allow_html=True)
 pages = ["home", "simulation", "method", "about", "credits"]
-labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Nasıl Çalışır?","How it works"), "about":ui("Proje Hakkında","About"), "credits":ui("Emeği Geçenler","Credits")}
+labels = {"home":ui("Ana Sayfa","Home"), "simulation":ui("Simülasyon ve Raporlar","Simulation & Reports"), "method":ui("Matematik paneli","Mathematics panel"), "about":ui("Proje Hakkında","About"), "credits":ui("Emeği Geçenler","Credits")}
 if "rescue_page" not in st.session_state:
-    st.session_state.rescue_page = "simulation"
+    requested_page = st.query_params.get("page", "simulation")
+    st.session_state.rescue_page = requested_page if requested_page in pages else "simulation"
 for _key, _default in st.session_state.get("rescue_settings", {}).items():
     if _key not in st.session_state:
         st.session_state[_key] = _default
@@ -217,7 +218,7 @@ def render_school_logo_small():
     st.markdown(f'<div class="nav-logo-card"><img src="data:image/png;base64,{SCHOOL_LOGO_B64}" alt="Işıkkent logo"><div class="nav-logo-meta"><div class="school-name">{school_name}</div><div class="year">{build_year}</div></div></div>', unsafe_allow_html=True)
 
 with st.container(key="rescue_nav"):
-    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Afet simülasyonu · Isparta", "Disaster simulation · Isparta")}</div></div><div class="mission-version">MISSION CONTROL · V34</div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="mission-header"><div><div class="rescue-brand">ISPARTA RESCUE AI</div><div class="mission-sub">{ui("Matematik · Afet simülasyonu", "Mathematics · Disaster simulation")}</div></div><div class="mission-version">MISSION CONTROL · V34</div></div>',unsafe_allow_html=True)
     st.sidebar.markdown(ui("### Operasyon menüsü", "### Operations menu"))
     with st.sidebar.expander(ui("Menü / Dil", "Menu / Language")):
         for destination in pages:
@@ -227,12 +228,28 @@ def open_simulation():
     st.session_state.rescue_page = "simulation"
 
 if page == "home":
-    st.markdown(f'<div class="rescue-hero"><div class="rescue-kicker">{ui("COĞRAFİ KARAR DESTEK SİSTEMİ", "GEOGRAPHIC DECISION SUPPORT")}</div><h1>{ui("Daha güvenli bir Isparta için.","For a safer Isparta.")}</h1><p>{ui("Afet senaryolarını harita üzerinde incele, ekip erişimini karşılaştır ve tahliye seçeneklerini analiz et.","Explore disaster scenarios on a map, compare team access and analyse evacuation options.")}</p></div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="rescue-status">● {ui("ARAŞTIRMA PROTOTİPİ · ISPARTA · EĞİTİM AMAÇLI", "RESEARCH PROTOTYPE · ISPARTA · EDUCATIONAL")}</div>', unsafe_allow_html=True)
-    st.button(ui("Simülasyonu Başlat →","Launch simulation →"), type="primary", on_click=open_simulation)
+    st.markdown(f'<div class="rescue-hero"><div class="rescue-kicker">{ui("MATEMATİK · GRAF TEORİSİ", "MATHEMATICS · GRAPH THEORY")}</div><h1>{ui("En kısa yol her zaman en hızlı yol mu?", "Is the shortest route always the fastest?")}</h1><p>{ui("Isparta’daki yolları yönlü bir graf üzerinde incele. Bir bağlantı kapandığında hangi ekiplerin hedefe ulaşabildiğini karşılaştır.", "Explore the directed road graph of Isparta. Compare which teams can reach the incident after a road closure.")}</p></div>', unsafe_allow_html=True)
+    left, right = st.columns(2)
+    left.button(ui("Simülasyonu Başlat", "Launch simulation"), key="home_sim", type="primary", on_click=open_simulation, use_container_width=True)
+    right.button(ui("Matematik panelini aç", "Open mathematics panel"), key="home_math", on_click=go_to_page, args=("method",), use_container_width=True)
+    st.subheader(ui("Merkez’de aynı hedefe giden dört ekip", "Four teams going to one destination in Merkez"))
+    st.caption(ui("28 Aralık 2026 tarihli örnek tatbikat • Deprem düzeyi 3 • Normal trafik • 233 kapalı yönlü bağlantı. Bu örnek, açık senaryonuzdaki ekipleri hareket ettirmez.", "Recorded drill on 28 December 2026 • Level 3 earthquake • Normal traffic • 233 directed edges closed. This example cannot dispatch any teams in your scenario."))
+    # Rounded values from the Merkez V34 scenario PDF. Keep examples separate from active routes.
+    sample = [(1, 4288.7, 14.23), (2, 3791.9, 8.16), (3, 3250.3, 8.42), (4, 5068.7, 9.76)]
+    criteria = [ui("Tahmini süre", "Travel time"), ui("Yol uzunluğu", "Route length")]
+    criterion = st.radio(ui("Sıralama ölçütü", "Order by"), criteria, horizontal=True, key="report_order")
+    ranked = sorted(sample, key=lambda row: row[2 if criterion == criteria[0] else 1])
+    team_label = ui("Ekip", "Team")
+    st.markdown(f"**{ui('İlk sırada', 'First place')} · {team_label} {ranked[0][0]}**")
+    st.table(pd.DataFrame(ranked, columns=[team_label, ui("Yol (m)", "Distance (m)"), ui("Süre (dk)", "ETA (min)")]).set_index(team_label).round(2))
+    st.write(ui("Ekip 3 en kısa rotayı izler. Ekip 2’nin yolu 541,6 m daha uzun olsa da tahmini süresi 15,6 saniye daha kısadır. Sevk önerisi süreye göre verilir. Simülasyonda yalnızca onayladığın ekipler hareket eder.", "Team 3 has the shortest route. Team 2 travels 541.6 m farther but takes 15.6 seconds less in the model. Dispatch suggestions use travel time. Only confirmed teams move in the simulation."))
+    st.caption(ui("Bu örnekteki 2 km sorgusunda 18 OSM kaydı bulundu. AFAD, ambulans istasyonu ve toplanma alanı etiketli kayıt çıkmadı. Tesisin çalışma durumu doğrulanmaz.", "The sample 2 km search found 18 OSM records, none classified as AFAD, ambulance stations or assembly points. Operational status is unverified."))
     st.link_button(ui("Proje tanıtım sitesine dön", "Return to project website"), "https://ispartarescueai.com/")
-    st.caption(ui("İlk yol ağı yüklemesi internet bağlantısına göre zaman alabilir. Gerçek zamanlı afet verisi kullanılmaz.", "First road-network loading may take time depending on the connection. No live disaster data is used."))
-    features = [(ui("Rota analizi","Route analysis"),ui("Yol ağı ve ekip erişimi karşılaştırması.","Road network and team access comparison.")),(ui("Risk ve yol kapanması","Risk and closures"),ui("Varsayımsal afet etkileri ve alternatif güzergâhlar.","Simulated disaster impacts and alternate routes.")),(ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteye bağlı tahliye, harita ve PDF çıktıları.","Capacity-based evacuation, maps and PDF outputs."))]
+    st.caption(ui("İlk yol ağı yüklemesi internet bağlantısına göre zaman alabilir. Gerçek zamanlı afet verisi kullanılmaz.", "First load time depends on your connection. The simulation does not use real-time incident data."))
+    features = [
+        (ui("Dijkstra ile rota","Dijkstra routing"),ui("Mesafeyi, tahmini süreyi ve risk maliyetini aynı yol ağında karşılaştır.","Compare length, time and risk cost on the same network.")),
+        (ui("Tesis ve alternatif alan","Facilities and alternatives"),ui("OSM’de AFAD, ambulans istasyonu ve toplanma alanı ara. Kullanılamayan konumları dışla ve rota yönünü seç.","Search OSM for AFAD entries, ambulance stations and assembly points. Exclude unavailable locations and choose a direction.")),
+        (ui("Tahliye ve raporlama","Evacuation and reports"),ui("Kapasiteyi incele. Seçili tesis rotasının haritasını ve onaylanan ekipleri senaryo PDF’sine aktar.","Explore capacity. Export the selected facility route map and confirmed teams to the scenario PDF."))]
     for col, (title, desc) in zip(st.columns(3), features):
         col.markdown(f'<div class="rescue-feature"><div class="rescue-kicker">RESCUE / ANALYTICS</div><h3>{title}</h3><p>{desc}</p></div>',unsafe_allow_html=True)
     render_verse_card()
@@ -254,6 +271,26 @@ elif page == "method":
     st.caption(ui("Kapasite kısıtlı tahliye: x atanan kişi sayısı, K alan kapasitesi, N başlangıç nüfusu, M önce en çoklanmış toplam atama; gerçek trafik akışı değildir.", "Capacity-constrained evacuation: x assigned people, K site capacity, N origin population, M maximum feasible assignment; not real traffic flow."))
     st.caption(ui("Veri: OpenStreetMap / GraphML; gerçek afet şiddeti ve saha doğrulaması yoktur.", "Data: OpenStreetMap / GraphML; no observed hazard intensity or field validation."))
     st.markdown(ui("1. Afet konumu ve senaryosu seçilir.\n2. OpenStreetMap yol ağı yüklenir.\n3. Varsayımsal riskler ve yol kapanmaları modellenir.\n4. Ekip rotaları ve kapasiteye bağlı tahliye analiz edilir.\n5. İlgili analizden harita ve rapor alınır.","1. Select an incident and scenario.\n2. Load the OpenStreetMap road network.\n3. Model hypothetical risks and closures.\n4. Analyse team routes and capacity-based evacuation.\n5. Export maps and reports from the relevant analysis."))
+    with st.container(border=True):
+        st.subheader(ui("Risk ağırlığı hangi rotayı öne çıkarır?", "Which route wins as risk weight changes?"))
+        st.caption(ui("Rapordaki iki temsili rota. Bu ayar tatbikatı etkilemez.", "Two illustrative routes from the report. This control does not affect the drill."))
+        weight = st.slider(ui("Örnek risk ağırlığı α", "Sample risk weight α"), 0.0, 5.0, 4.0, 0.25, key="report_alpha")
+        a_cost, b_cost = 1000 + 300 * weight, 1200 + 100 * weight
+        first, second = st.columns(2)
+        first.metric(ui("A rotası", "Route A") + " · 1000 + 300α", f"{a_cost:.0f}")
+        second.metric(ui("B rotası", "Route B") + " · 1200 + 100α", f"{b_cost:.0f}")
+        if a_cost == b_cost:
+            st.write(ui("Eşit maliyet. α = 1 iken iki rota da 1.300 birimdir.", "Equal cost. At α = 1 both routes cost 1,300 units."))
+        else:
+            winner = "A" if a_cost < b_cost else "B"
+            gap = abs(a_cost - b_cost)
+            st.write(ui(f"{winner} rotası {gap:.0f} birim daha düşük maliyetli. Tercih α = 1 eşiğinde değişir.", f"Route {winner} costs {gap:.0f} units less. The crossover is at α = 1."))
+        st.write(ui("Kapasite örneği", "Capacity example"))
+        lost = st.checkbox(ui("30 kişilik alana giden bütün yolları kapat", "Close all routes to the 30-person site"), key="report_closed")
+        placed = min(100, 60 + (0 if lost else 30))
+        st.progress(placed / 100)
+        st.write(ui(f"100 kişiden {placed} kişi yerleşti, {100-placed} kişi yerleşemedi. Alanların kapasitesi 60 ve 30 kişi.", f"Placed {placed} of 100 people, with {100-placed} unassigned. Site capacities are 60 and 30."))
+    st.button(ui("Simülasyona geç", "Go to simulation"), key="math_sim", on_click=open_simulation)
 elif page == "about":
     st.title(ui("Proje hakkında","About the project"))
     st.write(ui("Isparta Rescue AI, afet sonrası ulaşım ağlarını yönlü ağırlıklı graflarla inceleyen eğitim amaçlı bir matematik araştırma prototipidir. Işıkkent AİHL.","Isparta Rescue AI is an educational mathematics research prototype using directed weighted graphs to study post-disaster transport networks. Işıkkent AİHL."))

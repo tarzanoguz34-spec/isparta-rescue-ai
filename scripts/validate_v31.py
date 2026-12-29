@@ -136,5 +136,29 @@ def check():
     print("PASS: vehicle and walking alternatives")
 
 
+def check_report_panel():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90)
+    app.query_params["page"] = "home"
+    app.run()
+    assert not app.exception, app.exception
+    assert any("İlk sırada · Ekip 2" in item.value for item in app.markdown)
+    app.radio(key="report_order").set_value("Yol uzunluğu").run()
+    assert any("İlk sırada · Ekip 3" in item.value for item in app.markdown)
+    app.button(key="home_math").click().run()
+    assert not app.exception, app.exception
+    assert any("B rotası 600" in item.value for item in app.markdown)
+    assert any("90 kişi yerleşti" in item.value for item in app.markdown)
+    app.slider(key="report_alpha").set_value(1.0).run()
+    assert any("Eşit maliyet" in item.value for item in app.markdown)
+    app.slider(key="report_alpha").set_value(0.0).run()
+    assert any("A rotası 200" in item.value for item in app.markdown)
+    app.checkbox(key="report_closed").check().run()
+    assert any("60 kişi yerleşti" in item.value for item in app.markdown)
+    assert not app.exception, app.exception
+    assert "v34_dispatched_teams" not in app.session_state
+    print("PASS: home comparison, risk crossover, capacity and example isolation")
+
+
 if __name__ == "__main__":
     check()
+    check_report_panel()
