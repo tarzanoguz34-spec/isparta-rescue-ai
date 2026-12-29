@@ -155,7 +155,7 @@ def check_report_panel():
     app.checkbox(key="report_closed").check().run()
     assert any("60 kişi yerleşti" in item.value for item in app.markdown)
     assert not app.exception, app.exception
-    assert not app.session_state.filtered_state.get("v34_dispatched_teams")
+    assert "v34_dispatched_teams" not in app.session_state
     print("PASS: home comparison, risk crossover, capacity and example isolation")
 
 
