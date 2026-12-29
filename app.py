@@ -225,9 +225,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
 
 with tab1:
     st.subheader("Coğrafi Risk ve Erişilebilirlik Maliyet Modeli")
-    st.latex(r"M_{ij} = lpha 
-rac{d_{ij}}{d_0} + eta 
-rac{t_{ij}}{t_0} + \gamma r_{ij}")
+    st.latex(r"M_{ij} = \alpha \frac{d_{ij}}{d_0} + \beta \frac{t_{ij}}{t_0} + \gamma r_{ij}")
     st.markdown(
         "Bu modelde kenar riski ($r_{ij}$); **eğim/topoğrafya**, **vadi-zemin hassasiyeti** ve **kentsel yol koridoru** "
         "katmanlarının ağırlıklı birleşimi ve afet şiddeti katsayısı ile üretilir."
