@@ -125,7 +125,11 @@ def check():
     from pypdf import PdfReader
     pdf_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(report)).pages)
     assert "TEST ONLY" in pdf_text and saved[2] in pdf_text and "Tesis ve alternatif alan rotaları" in pdf_text
-    print("PASS: post-arrival navigation and PDF generation")
+    assert "Seçilen OSM rotası" in pdf_text and "https://ispartarescueai.com" in pdf_text
+    assert "Onaylanan model ekipleri" in pdf_text and "V34" in pdf_text
+    assert any("Seçilen OSM rotası" in (page.extract_text() or "") and page.images
+               for page in PdfReader(io.BytesIO(report)).pages)
+    print("PASS: post-arrival navigation, selected OSM route map and PDF generation")
     app.button(key="analysis_alternative").click().run()
     assert not app.exception, app.exception
     assert len(app.session_state["alternative_result"]["rows"]) == 8
