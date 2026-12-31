@@ -88,7 +88,7 @@ def route(graph,weighted,start,goal,mode='astar'):
             return {'found':True,'path':[start]+[i[0].v for i in trail],'edges':[i[0] for i in trail],
                     'distance':sum(i[0].d for i in trail),'eta':sum(i[1] for i in trail),
                     'risk_m':sum(i[0].d*i[2] for i in trail),'cost':sum(i[3] for i in trail),'expanded':expanded}
-        for item in adj[u]:
+        for item in adj.get(u,()):
             e,t,r,c=item; step=e.d if mode=='distance' else c; ng=g+step
             if ng<best.get(e.v,math.inf):
                 best[e.v]=ng;prev[e.v]=(u,item);heapq.heappush(queue,(ng+h(e.v),ng,e.v))
@@ -117,3 +117,32 @@ def wilson(success,n):
     if not n:return (None,None)
     p=success/n; z=1.96; q=1+z*z/n; c=(p+z*z/(2*n))/q; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/q
     return max(0,c-h),min(1,c+h)
+
+
+def local_grade_cost(graph, weighted, lats, lons, heights, weight=0.5):
+    """Optional nonnegative DEM proxy cost over the grid-covered subgraph.
+    Bilinear heights; never extrapolate or assume missing elevations.
+    Not a measurement of road slope or vehicle speed.
+    """
+    if len(lats)<2 or len(lons)<2 or weight<0:raise ValueError("Yükselti örneği/ağırlığı")
+    import bisect
+    def z(p):
+        y,x=p
+        if not (lats[0]<=y<=lats[-1] and lons[0]<=x<=lons[-1]):return None
+        i=max(0,min(len(lats)-2,bisect.bisect_right(lats,y)-1))
+        j=max(0,min(len(lons)-2,bisect.bisect_right(lons,x)-1))
+        a=(y-lats[i])/(lats[i+1]-lats[i]);b=(x-lons[j])/(lons[j+1]-lons[j])
+        return (1-a)*((1-b)*heights[i][j]+b*heights[i][j+1])+a*((1-b)*heights[i+1][j]+b*heights[i+1][j+1])
+    vals={n:z(p) for n,p in graph.nodes.items()}
+    adj,scale=weighted
+    base=defaultdict(list);graded=defaultdict(list);count=0
+    for u,items in adj.items():
+        for e,t,r,c in items:
+            zu,zv=vals[e.u],vals[e.v]
+            if zu is None or zv is None or any(not(lats[0]<=p[0]<=lats[-1] and lons[0]<=p[1]<=lons[-1]) for p in e.geometry):continue
+            chord=hav(graph.nodes[e.u],graph.nodes[e.v])
+            grade=min(1,abs(zv-zu)/max(1.,chord)/.30)
+            penalty=weight*grade*e.d/1500
+            base[u].append((e,t,r,c));graded[u].append((e,t,r,c+penalty));count+=1
+    # Old lower bound remains admissible because edges are removed and costs increase.
+    return (base,scale),(graded,scale),count
