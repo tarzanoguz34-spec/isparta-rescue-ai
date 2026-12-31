@@ -214,7 +214,21 @@ elif panel==PANELS[1]:
     data=st.session_state.get('v36terrain')
     if data and data[0]==district:
         _,X,Y,Z,S=data
-        chart(go.Figure(go.Surface(x=X,y=Y,z=Z,surfacecolor=S,colorscale='Turbo',colorbar=dict(title='Eğim °'))).update_layout(scene=dict(xaxis_title='Boylam',yaxis_title='Enlem',zaxis_title='Yükseklik (m)'),height=510))
+        terrain_view=st.radio('Arazi görünümü',['2D yükselti ve eğim (tüm tarayıcılar)','3D arazi (WebGL)'],horizontal=True)
+        stats=st.columns(3)
+        stats[0].metric('En düşük örnek',f'{Z.min():.0f} m')
+        stats[1].metric('En yüksek örnek',f'{Z.max():.0f} m')
+        stats[2].metric('En büyük örnek eğim',f'{S.max():.1f}°')
+        if terrain_view.startswith('3D'):
+            chart(go.Figure(go.Surface(x=X,y=Y,z=Z,surfacecolor=S,colorscale='Turbo',colorbar=dict(title='Eğim °'))).update_layout(scene=dict(xaxis_title='Boylam',yaxis_title='Enlem',zaxis_title='Yükseklik (m)'),height=510))
+        else:
+            h1,h2=st.columns(2)
+            with h1:
+                st.markdown('**Yükselti (m)**')
+                chart(go.Figure(go.Heatmap(x=X[0],y=Y[:,0],z=Z,colorscale='Viridis',colorbar=dict(title='m'))).update_layout(xaxis_title='Boylam',yaxis_title='Enlem',height=340))
+            with h2:
+                st.markdown('**Eğim (°)**')
+                chart(go.Figure(go.Heatmap(x=X[0],y=Y[:,0],z=S,colorscale='YlOrRd',colorbar=dict(title='°'))).update_layout(xaxis_title='Boylam',yaxis_title='Enlem',height=340))
         st.caption('Open-Meteo Elevation API, 7×7 örnek; eğim sonlu farkla hesaplanır. Yüzey ara değerleri ve risk modelsel olup yol eğimi veya zemin etüdü değildir. Bu örnekler kenar maliyetine henüz katılmıyor.')
     if mode=='OSM yol ağı':facility_panel()
 elif panel==PANELS[2]:
