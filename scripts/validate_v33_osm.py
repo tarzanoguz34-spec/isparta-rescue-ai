@@ -13,9 +13,9 @@ g=g.subgraph([node for node in g.nodes if gm.distance_m(center,gm.node_point(g,n
 def nearest(p): return min(g.nodes,key=lambda n:(gm.distance_m(p,gm.node_point(g,n)),str(n)))
 target=nearest(center)
 starts=[(f"Ekip {i}",nearest((center[0]+a,center[1]+b))) for i,(a,b) in enumerate(((.01,0),(-.01,0),(0,.01),(0,-.01)),1)]
-tree=ast.parse((ROOT/"app.py").read_text(encoding="utf-8"))
+tree=ast.parse((ROOT/"legacy_v34.py").read_text(encoding="utf-8"))
 nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ("disaster_exposure","simulate_road_closures")]
-env={"gm":gm};exec(compile(ast.Module(body=nodes,type_ignores=[]),"app.py","exec"),env)
+env={"gm":gm};exec(compile(ast.Module(body=nodes,type_ignores=[]),"legacy_v34.py","exec"),env)
 rows=research.run(g,starts,[(gm.node_point(g,target),target)],{"radius":1500,"risk":.9,"delay":.4},"Araç",1.25,4,env["simulate_road_closures"],4,"Aksu","Deprem")
 assert len(rows)==10
 assert all(r["Aktif kenar"]+r["Kapanan yönlü kenar"]==g.number_of_edges() for r in rows)
