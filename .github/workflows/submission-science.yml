@@ -1,0 +1,22 @@
+name: Submission paired real-network validation
+on:
+  push:
+    paths:
+      - scripts/validate_submission.py
+      - command_model.py
+      - .github/workflows/submission-science.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/validate_submission.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: submission-experiment
+          path: submission_results.csv
