@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 import streamlit.components.v1 as components
 import folium
 from folium.plugins import TimestampedGeoJson
-from command_model import DISTRICTS, REGIONS, hav, model_graph, load_graphml, compare, costs, route, mc, wilson
+from command_model import DISTRICTS, REGIONS, hav, model_graph, load_graphml, compare, costs, route, mc, wilson, local_grade_cost
 from facility_query import query_facilities, FacilityQueryError
 from datetime import datetime,timedelta,timezone
 
@@ -229,8 +229,29 @@ elif panel==PANELS[1]:
             with h2:
                 st.markdown('**Eğim (°)**')
                 chart(go.Figure(go.Heatmap(x=X[0],y=Y[:,0],z=S,colorscale='YlOrRd',colorbar=dict(title='°'))).update_layout(xaxis_title='Boylam',yaxis_title='Enlem',height=340))
-        st.caption('Open-Meteo Elevation API, 7×7 örnek; eğim sonlu farkla hesaplanır. Yüzey ara değerleri ve risk modelsel olup yol eğimi veya zemin etüdü değildir. Bu örnekler kenar maliyetine henüz katılmıyor.')
+        st.caption('Open-Meteo Elevation API, 7×7 örnek; eğim sonlu farkla hesaplanır. Yüzey ara değerleri ve risk modelsel olup yol eğimi veya zemin etüdü değildir.')
+        if mode=='OSM yol ağı':
+            with st.expander('Deneysel yükselti ağırlıklı rota',expanded=False):
+                st.write('Aynı yerel ağda yükselti farkı cezası eklenmeden ve eklenerek A* karşılaştırılır. Şebeke dışında kalan bağlantılar iki hesapta da çıkarılır; gerçek yol eğimi ve sürüş hızı ölçümü değildir.')
+                lam=st.slider('Topoğrafya ağırlığı λ',0.,2.,.5,.1,key='grade_lambda')
+                grade_sig=(sig,district,lam)
+                if st.button('Yerel topoğrafya deneyini hesapla'):
+                    base,graded,count=local_grade_cost(g,weighted,Y[:,0],X[0],Z,lam)
+                    rr=[route(g,base,start,goal,'astar'),route(g,graded,start,goal,'astar'),route(g,graded,start,goal,'dijkstra')]
+                    match=rr[1]['found']==rr[2]['found'] and (not rr[1]['found'] or math.isclose(rr[1]['cost'],rr[2]['cost'],rel_tol=1e-9,abs_tol=1e-9))
+                    st.session_state['grade_result']=(grade_sig,count,rr,match)
+                gr=st.session_state.get('grade_result')
+                if gr and gr[0]==grade_sig:
+                    _,count,rr,match=gr
+                    st.caption(f'Yerel kapsamdaki aktif yönlü kenarlar: {count:,}. Maliyet sütunu her satırın kendi amaç fonksiyonuna aittir; ETA saha tahmini değildir.')
+                    st.dataframe(pd.DataFrame([{'Yöntem':label,'Durum':'Rota bulundu' if r['found'] else 'Yerel ağda rota yok','Mesafe (m)':r['distance'],'Model maliyeti':r['cost'],'ETA (dk)':r['eta'],'Açılan düğüm':r['expanded']} for label,r in zip(('Eğim cezasız A*','Topoğrafyalı A*','Topoğrafyalı Dijkstra'),rr)]),hide_index=True,use_container_width=True)
+                    st.write('A* / Dijkstra eşleşmesi: '+('Evet' if match else 'Hayır'))
+                    st.latex(r'c^\prime_e=c_e+\lambda\,(d_e/1500)\min(1, |z_u-z_v|/(0.30\max(1,d_H(u,v))))')
     if mode=='OSM yol ağı':facility_panel()
+    with st.expander('Resmî afet geçmişi ve veri kaynağı'):
+        st.markdown('[Isparta İl Afet Risk Azaltma Planı (İRAP)](https://isparta.afad.gov.tr/kurumlar/isparta.afad/ispartairap/isparta_irap_.pdf#page=86) · [AFAD toplanma alanı bilgisi](https://isparta.afad.gov.tr/toplanma-alanlari)')
+        st.dataframe(pd.DataFrame([{'İlçe':'Senirkent','Kayıt tarihi':'13.07.1995','Afet':'Taşkın (İRAP Tablo 2.2)'},{'İlçe':'Sütçüler','Kayıt tarihi':'04.11.1995','Afet':'Taşkın (İRAP Tablo 2.2)'},{'İlçe':'Aksu / Karacahisar','Kayıt tarihi':'02.03.1998','Afet':'Heyelan (İRAP geçmiş olay tablosu)'}]),hide_index=True,use_container_width=True)
+        st.caption('Resmî plan geçmiş olayları belgeliyor; bu olayların kapalı yol listesi ve müdahale süreleri elimizde yoktur. Günümüz ağındaki senaryolar tarihsel olayın yeniden ölçümü değildir.')
 elif panel==PANELS[2]:
     st.header('Akıllı navigasyon')
     st.dataframe(rows(),use_container_width=True,hide_index=True)
