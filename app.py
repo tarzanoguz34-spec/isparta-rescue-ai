@@ -26,7 +26,7 @@ st.markdown("""<style>
 .block-container{max-width:1450px;padding-top:2rem;padding-bottom:2rem}
 [data-testid="stMetric"]{background:#0e2135;border:1px solid #244359;border-radius:12px;padding:15px;min-width:0}
 [data-testid="stMetricValue"]{color:#49e0d3;font-size:1.65rem}
-h1,h2,h3{letter-spacing:-.025em;color:#eff9ff!important} [data-testid="stCaptionContainer"]{color:#a5b9ce}
+h1,h2,h3{letter-spacing:-.025em;color:#eff9ff!important} [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{color:#b6c9d9!important}
 div.stButton>button,div.stDownloadButton>button{border-color:#29bcb1;color:#d8fffa;background:#102c3b}
 @media(max-width:680px){.block-container{padding-top:1.4rem;padding-left:1rem;padding-right:1rem}.stApp h1{font-size:1.6rem}}
 </style>""",unsafe_allow_html=True)
@@ -111,7 +111,29 @@ def chart(fig):
     fig.update_layout(template='plotly_dark',paper_bgcolor='#0e2135',plot_bgcolor='#0e2135',margin=dict(l=15,r=15,t=28,b=20),font=dict(color='#d8e8f3'))
     st.plotly_chart(fig,use_container_width=True)
 def make_map(animate=False):
-    m=folium.Map(location=g.nodes[goal],zoom_start=13,tiles='CartoDB dark_matter',control_scale=True)
+    # OSM tiles do not require a CARTO API key. Local road geometry remains visible even if tiles fail.
+    m=folium.Map(location=g.nodes[goal],zoom_start=13,tiles='OpenStreetMap' if mode=='OSM yol ağı' else None,control_scale=True)
+    if mode=='OSM yol ağı':
+        # A bounded preview of actual cached road shapes near the selected route.
+        coords=[g.nodes[start],g.nodes[goal]]
+        for r in results.values():
+            for e in r['edges']:coords.extend(e.geometry)
+        lo_lat=min(p[0] for p in coords)-.008;hi_lat=max(p[0] for p in coords)+.008
+        lo_lon=min(p[1] for p in coords)-.008;hi_lon=max(p[1] for p in coords)+.008
+        geom=[];seen=set()
+        for e in g.edges:
+            p=g.nodes[e.u];q=g.nodes[e.v]
+            if not (lo_lat<=p[0]<=hi_lat and lo_lon<=p[1]<=hi_lon or lo_lat<=q[0]<=hi_lat and lo_lon<=q[1]<=hi_lon):continue
+            key=tuple(sorted((e.u,e.v)))
+            if key in seen:continue
+            seen.add(key);geom.append([[x[1],x[0]] for x in e.geometry])
+            if len(geom)>=3000:break
+        if geom:
+            layer=folium.FeatureGroup(name='Kayıtlı OSM yol geometrileri (yerel önizleme)')
+            folium.GeoJson({'type':'Feature','geometry':{'type':'MultiLineString','coordinates':geom},'properties':{}},style_function=lambda _: {'color':'#45647d','weight':1.4,'opacity':.65}).add_to(layer)
+            layer.add_to(m)
+    else:
+        folium.GeoJson({'type':'Feature','geometry':{'type':'MultiLineString','coordinates':[[[x[1],x[0]] for x in e.geometry] for e in g.edges]},'properties':{}},name='Temsili model grafı',style_function=lambda _: {'color':'#45647d','weight':2,'opacity':.8}).add_to(m)
     for e in g.edges:
         if e.id in closed:folium.PolyLine(e.geometry,color='#ff647c',weight=4,opacity=.8,tooltip='Model kapalı yön').add_to(m)
     # Real route geometry stays directed and retains the chosen parallel edge.
