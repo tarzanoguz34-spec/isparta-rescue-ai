@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check():
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
+    app = AppTest.from_file(str(ROOT / "legacy_v34.py"), default_timeout=90).run()
     assert not app.exception, app.exception
     app.selectbox(key="province_district").set_value("Senirkent").run()
     app.radio(key="v32_regional_mode").set_value("local").run()
@@ -137,7 +137,7 @@ def check():
 
 
 def check_report_panel():
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90)
+    app = AppTest.from_file(str(ROOT / "legacy_v34.py"), default_timeout=90)
     app.query_params["page"] = "home"
     app.run()
     assert not app.exception, app.exception

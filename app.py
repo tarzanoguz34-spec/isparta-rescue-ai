@@ -1,544 +1,292 @@
-import io
-import json
-import math
-import heapq
+"""ISPARTA RESCUE AI — V36 Geographic Intelligence Command Center."""
+from pathlib import Path
+import streamlit as st
+# Keep full V34 features available without rewriting or losing the older research tools.
+if st.query_params.get('legacy') == '1':
+    import runpy
+    runpy.run_path(str(Path(__file__).with_name('legacy_v34.py')),run_name='__main__')
+    st.stop()
+
+import io, json, math, urllib.parse, urllib.request
 import numpy as np
 import pandas as pd
-import streamlit as st
+import plotly.graph_objects as go
+import streamlit.components.v1 as components
+import folium
+from folium.plugins import TimestampedGeoJson
+from command_model import DISTRICTS, REGIONS, hav, model_graph, load_graphml, compare, costs, route, mc, wilson
+from facility_query import query_facilities, FacilityQueryError
+from datetime import datetime,timedelta,timezone
 
-try:
-    import plotly.graph_objects as go
-    HAS_PLOTLY = True
-except Exception:
-    HAS_PLOTLY = False
-
-st.set_page_config(
-    page_title="ISPARTA RESCUE AI · V35 Geographic Command Center",
-    page_icon="🧭",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-# --- GECE LACİVERTİ + TURKUAZ/MAVİ KONTROL MERKEZİ TEMASI ---
-st.markdown(
-    """
-    <style>
-        .stApp {
-            background-color: #070d19;
-            color: #e6eef8;
-        }
-        [data-testid="stSidebar"] {
-            background-color: #0c1526;
-            border-right: 1px solid #1b2d4a;
-        }
-        .cmd-card {
-            background: linear-gradient(145deg, #0e1a2f 0%, #0a1324 100%);
-            border: 1px solid #1e3557;
-            border-radius: 14px;
-            padding: 16px 18px;
-            margin-bottom: 12px;
-        }
-        .cmd-label {
-            color: #8fa6c7;
-            font-size: 0.82rem;
-            letter-spacing: 0.03em;
-            margin-bottom: 4px;
-        }
-        .cmd-value {
-            font-size: 1.55rem;
-            font-weight: 700;
-            color: #38bdf8;
-        }
-        .risk-crit { color: #f87171; font-weight: 700; }
-        .risk-mod  { color: #fb923c; font-weight: 700; }
-        .risk-low  { color: #34d399; font-weight: 700; }
-        .demo-badge {
-            display: inline-block;
-            background: rgba(56, 189, 248, 0.14);
-            color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            border-radius: 999px;
-            padding: 2px 10px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-        }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-# --- 1. ISPARTA MERKEZ COĞRAFİ DÜĞÜM VE KENAR VERİLERİ (MODEL VERİSİ) ---
-GEO_NODES = {
-    "M1": {"name": "Kuzey İstasyon", "lat": 37.786, "lon": 30.556, "elev_m": 1065, "slope_idx": 0.12, "ground_r": 0.16, "zone": "Kuzey Yerleşim Koridoru"},
-    "M2": {"name": "Doğu İstasyon", "lat": 37.772, "lon": 30.582, "elev_m": 1120, "slope_idx": 0.34, "ground_r": 0.24, "zone": "Doğu Yamaç Geçişi"},
-    "M3": {"name": "Batı İstasyon", "lat": 37.768, "lon": 30.532, "elev_m": 1045, "slope_idx": 0.09, "ground_r": 0.18, "zone": "Batı Ovası / Ana Yol"},
-    "M4": {"name": "Güney İstasyon", "lat": 37.752, "lon": 30.558, "elev_m": 1110, "slope_idx": 0.29, "ground_r": 0.38, "zone": "Güney Etek / Vadi Yakını"},
-    "H1": {"name": "Halıkent Kavşağı", "lat": 37.766, "lon": 30.566, "elev_m": 1075, "slope_idx": 0.16, "ground_r": 0.25, "zone": "Kentsel Kavşak"},
-    "H2": {"name": "Ayazmana Hattı", "lat": 37.758, "lon": 30.576, "elev_m": 1185, "slope_idx": 0.48, "ground_r": 0.36, "zone": "Yüksek Eğimli Yamaç"},
-    "H3": {"name": "Doğancı / Emre", "lat": 37.775, "lon": 30.542, "elev_m": 1055, "slope_idx": 0.11, "ground_r": 0.21, "zone": "Merkez Batı Yerleşim"},
-    "H4": {"name": "Kurtuluş / Sermet", "lat": 37.782, "lon": 30.552, "elev_m": 1060, "slope_idx": 0.10, "ground_r": 0.19, "zone": "Kuzey Merkez Arter"},
-    "D1": {"name": "Darideresi Boğazı", "lat": 37.744, "lon": 30.562, "elev_m": 1160, "slope_idx": 0.44, "ground_r": 0.52, "zone": "Dere Yatağı / Heyelan-Taşkın"},
-    "T1": {"name": "Hedef Müdahale Noktası", "lat": 37.762, "lon": 30.555, "elev_m": 1070, "slope_idx": 0.15, "ground_r": 0.22, "zone": "Hedef Bölge"},
-}
-
-# (u, v, mesafe_m, baz_sure_dk, egim_risk_0_1, zemin_risk_0_1, koridor_risk_0_1)
-GEO_EDGES = [
-    ("M1", "H4", 1450, 3.2, 0.10, 0.16, 0.15),
-    ("H4", "H3", 1280, 2.9, 0.12, 0.20, 0.22),
-    ("H4", "T1", 2150, 4.8, 0.14, 0.22, 0.25),
-    ("M3", "H3", 1120, 2.5, 0.08, 0.18, 0.18),
-    ("H3", "T1", 1640, 3.7, 0.15, 0.25, 0.28),
-    ("M2", "H1", 1520, 3.4, 0.26, 0.22, 0.20),
-    ("M2", "H2", 1390, 3.1, 0.42, 0.30, 0.26),
-    ("H1", "T1", 1180, 2.8, 0.18, 0.26, 0.32),
-    ("H2", "H1", 1050, 2.6, 0.35, 0.32, 0.35),
-    ("H2", "D1", 1780, 4.5, 0.49, 0.48, 0.42),
-    ("M4", "D1", 1220, 3.0, 0.38, 0.44, 0.36),
-    ("M4", "T1", 1540, 3.6, 0.22, 0.24, 0.24),
-    ("D1", "T1", 2240, 5.4, 0.46, 0.54, 0.45),
-]
-
-
-def haversine_m(lat1, lon1, lat2, lon2):
-    r = 6371000.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
-
-def compute_edge_risk(slope_r, ground_r, corridor_r, w_s, w_g, w_c, severity, hazard_type="Deprem"):
-    tot_w = max(w_s + w_g + w_c, 1e-6)
-    hazard_boost = {
-        "Deprem": (1.05, 1.15, 1.05),
-        "Sel / Taşkın": (0.95, 1.35, 1.00),
-        "Heyelan / Eğim": (1.35, 1.20, 0.90),
-    }.get(hazard_type, (1.0, 1.0, 1.0))
-
-    raw = (
-        w_s * (slope_r * hazard_boost[0])
-        + w_g * (ground_r * hazard_boost[1])
-        + w_c * (corridor_r * hazard_boost[2])
-    ) / tot_w
-    return float(min(1.0, max(0.0, raw * severity)))
-
-
-def edge_cost(d_ij, t_ij, r_ij, d0, t0, alpha, beta, gamma):
-    return alpha * (d_ij / max(d0, 1e-6)) + beta * (t_ij / max(t0, 1e-6)) + gamma * r_ij
-
-
-def build_network(severity, closed_edges, w_s, w_g, w_c, hazard_type="Deprem"):
-    closed_edges = closed_edges or set()
-    adj = {k: [] for k in GEO_NODES}
-    edge_records = []
-
-    for u, v, d_m, t_base, s_r, g_r, c_r in GEO_EDGES:
-        if f"{u}->{v}" in closed_edges or f"{v}->{u}" in closed_edges:
-            continue
-        r_eff = compute_edge_risk(s_r, g_r, c_r, w_s, w_g, w_c, severity, hazard_type)
-        t_eff = t_base * (1.0 + 0.55 * (severity - 1.0) + 0.45 * r_eff)
-        elev_diff = abs(GEO_NODES[v]["elev_m"] - GEO_NODES[u]["elev_m"])
-        adj[u].append((v, d_m, t_eff, r_eff, elev_diff))
-        adj[v].append((u, d_m, t_eff, r_eff, elev_diff))
-        edge_records.append({
-            "Hat": f"{u} ↔ {v}",
-            "Mesafe (m)": d_m,
-            "Yükselti Farkı (m)": elev_diff,
-            "Süre (dk)": round(t_eff, 2),
-            "Risk (r_ij)": round(r_eff, 3),
-        })
-
-    return adj, pd.DataFrame(edge_records)
-
-
-def solve_route(adj, start, goal, mode, d0, t0, alpha, beta, gamma):
-    # mode: "distance" (en kısa mesafe), "dijkstra_risk", "astar_risk"
-    pq = [(0.0, start, [start], 0.0, 0.0, 0.0, 0.0)]
-    best_seen = {}
-    expanded = 0
-    g_lat, g_lon = GEO_NODES[goal]["lat"], GEO_NODES[goal]["lon"]
-
-    while pq:
-        _, curr, path, tot_d, tot_t, tot_c, tot_elev = heapq.heappop(pq)
-        metric_key = tot_d if mode == "distance" else tot_c
-        if curr in best_seen and best_seen[curr] <= metric_key:
-            continue
-        best_seen[curr] = metric_key
-        expanded += 1
-
-        if curr == goal:
-            return {
-                "found": True,
-                "path": path,
-                "distance_m": tot_d,
-                "eta_min": tot_t,
-                "cost": tot_c,
-                "elev_gain_m": tot_elev,
-                "expanded": expanded,
-            }
-
-        for nxt, d_ij, t_ij, r_ij, elev_diff in adj.get(curr, []):
-            step_c = edge_cost(d_ij, t_ij, r_ij, d0, t0, alpha, beta, gamma)
-            nd = tot_d + d_ij
-            nt = tot_t + t_ij
-            nc = tot_c + step_c
-            ne = tot_elev + elev_diff
-
-            if mode == "distance":
-                priority = nd
-            elif mode == "dijkstra_risk":
-                priority = nc
-            else:
-                h_d = haversine_m(GEO_NODES[nxt]["lat"], GEO_NODES[nxt]["lon"], g_lat, g_lon)
-                h_t = h_d / 500.0
-                h_val = edge_cost(h_d, h_t, 0.05, d0, t0, alpha, beta, gamma)
-                priority = nc + h_val
-
-            heapq.heappush(pq, (priority, nxt, path + [nxt], nd, nt, nc, ne))
-
-    return {
-        "found": False,
-        "path": [],
-        "distance_m": float("inf"),
-        "eta_min": float("inf"),
-        "cost": float("inf"),
-        "elev_gain_m": 0.0,
-        "expanded": expanded,
-    }
-
-
-def run_monte_carlo(n_runs, severity, w_s, w_g, w_c, hazard_type, d0, t0, alpha, beta, gamma, seed=2026):
-    rng = np.random.default_rng(seed)
-    edge_keys = [f"{u}->{v}" for u, v, _, _, _, _, _ in GEO_EDGES]
-    rows = []
-
-    for run_id in range(1, n_runs + 1):
-        n_closed = int(rng.choice([0, 1, 2], p=[0.25, 0.50, 0.25]))
-        closed = set(rng.choice(edge_keys, size=n_closed, replace=False)) if n_closed > 0 else set()
-        sev_sim = severity * float(rng.uniform(0.85, 1.20))
-
-        adj, _ = build_network(sev_sim, closed, w_s, w_g, w_c, hazard_type)
-        r_std = solve_route(adj, "M4", "T1", "distance", d0, t0, alpha, beta, gamma)
-        r_opt = solve_route(adj, "M4", "T1", "astar_risk", d0, t0, alpha, beta, gamma)
-
-        rows.append({
-            "Senaryo": run_id,
-            "Kapanan Hat": n_closed,
-            "Mesafe Rotası Süre (dk)": round(r_std["eta_min"], 2) if r_std["found"] else np.nan,
-            "Riskli A* Süre (dk)": round(r_opt["eta_min"], 2) if r_opt["found"] else np.nan,
-            "Yükselti Farkı (m)": round(r_opt["elev_gain_m"], 0) if r_opt["found"] else np.nan,
-            "Erişim Başarısı": 1 if r_opt["found"] else 0,
-        })
-
-    return pd.DataFrame(rows)
-
-
-def make_3d_terrain_fig(severity, w_s, w_g, w_c, hazard_type):
-    if not HAS_PLOTLY:
-        return None
-    lons = np.linspace(30.525, 30.590, 32)
-    lats = np.linspace(37.740, 37.792, 32)
-    LON, LAT = np.meshgrid(lons, lats)
-
-    # Ayazmana (doğu/KD yamaç) ve Darideresi (güney vadi) etkilerini yansıtan sentetik topoğrafya yüzeyi
-    elev = (
-        1060.0
-        + 125.0 * np.exp(-(((LON - 30.577) / 0.014) ** 2 + ((LAT - 37.758) / 0.015) ** 2))
-        + 95.0 * np.exp(-(((LON - 30.562) / 0.011) ** 2 + ((LAT - 37.744) / 0.012) ** 2))
-        - 20.0 * np.exp(-(((LON - 30.542) / 0.018) ** 2 + ((LAT - 37.772) / 0.018) ** 2))
-    )
-    risk_surface = np.clip(
-        (w_s * 0.45 + w_g * 0.35 + w_c * 0.20) * (elev - 1030.0) / 170.0 * (severity / 1.4),
-        0.05,
-        1.0,
-    )
-
-    fig = go.Figure(
-        data=[
-            go.Surface(
-                x=LON,
-                y=LAT,
-                z=elev,
-                surfacecolor=risk_surface,
-                colorscale="Turbo",
-                colorbar=dict(title="Model Risk (0-1)"),
-            )
-        ]
-    )
-    fig.update_layout(
-        title=f"3B Topoğrafi ve Risk Yüzeyi ({hazard_type} · Model)",
-        scene=dict(
-            xaxis_title="Boylam (°D)",
-            yaxis_title="Enlem (°K)",
-            zaxis_title="Yükseklik (m)",
-            bgcolor="#08101e",
-        ),
-        paper_bgcolor="#0b1426",
-        font=dict(color="#e6eef8"),
-        height=430,
-        margin=dict(l=0, r=0, t=42, b=0),
-    )
-    return fig
-
-
-# --- SABİT SOL NAVİGASYON VE GELİŞMİŞ AYARLAR ---
-with st.sidebar:
-    st.markdown("### ISPARTA RESCUE AI · V35")
-    st.markdown('<span class="demo-badge">MODEL SİMÜLASYONU</span>', unsafe_allow_html=True)
-    panel_choice = st.radio(
-        "Komuta Paneli",
-        [
-            "Ana Kontrol Merkezi",
-            "Coğrafi Analiz",
-            "Akıllı Navigasyon",
-            "Afet Simülasyonu",
-            "Matematik Laboratuvarı",
-            "Bilimsel Deneyler",
-            "Rapor Merkezi",
-            "Proje Hakkında",
-        ],
-    )
-    st.divider()
-    with st.expander("Gelişmiş Model Parametreleri", expanded=False):
-        hazard_type = st.selectbox("Senaryo Türü", ["Deprem", "Sel / Taşkın", "Heyelan / Eğim"])
-        severity = st.slider("Şiddet Katsayısı", 1.0, 2.5, 1.4, 0.1)
-        w_s = st.slider("Eğim Ağırlığı", 0.0, 1.0, 0.35, 0.05)
-        w_g = st.slider("Zemin / Vadi Ağırlığı", 0.0, 1.0, 0.35, 0.05)
-        w_c = st.slider("Koridor Ağırlığı", 0.0, 1.0, 0.30, 0.05)
-        alpha = st.slider("Mesafe Katsayısı (α)", 0.0, 2.0, 0.35, 0.05)
-        beta = st.slider("Süre Katsayısı (β)", 0.0, 2.0, 0.40, 0.05)
-        gamma = st.slider("Risk Katsayısı (γ)", 0.0, 3.0, 0.55, 0.05)
-        d0 = st.number_input("Referans Mesafe d₀ (m)", min_value=100.0, value=1500.0, step=100.0)
-        t0 = st.number_input("Referans Süre t₀ (dk)", min_value=0.5, value=4.0, step=0.5)
-        all_edge_keys = [f"{u}->{v}" for u, v, _, _, _, _, _ in GEO_EDGES]
-        closed_edges = st.multiselect("Kapalı Hatlar", options=all_edge_keys, default=["H2->D1"])
-
-adj_curr, df_edges_curr = build_network(severity, set(closed_edges), w_s, w_g, w_c, hazard_type)
-base_std = solve_route(adj_curr, "M4", "T1", "distance", d0, t0, alpha, beta, gamma)
-base_opt = solve_route(adj_curr, "M4", "T1", "astar_risk", d0, t0, alpha, beta, gamma)
-
-mean_risk = float(df_edges_curr["Risk (r_ij)"].mean()) if not df_edges_curr.empty else 1.0
-if mean_risk >= 0.55:
-    risk_label, risk_cls = "Kritik", "risk-crit"
-elif mean_risk >= 0.32:
-    risk_label, risk_cls = "Orta", "risk-mod"
-else:
-    risk_label, risk_cls = "Düşük", "risk-low"
-
-reach_pct = (sum(1 for n in ["M1", "M2", "M3", "M4"] if solve_route(adj_curr, n, "T1", "astar_risk", d0, t0, alpha, beta, gamma)["found"]) / 4.0) * 100.0
-eta_val = f"{base_opt['eta_min']:.1f} dk" if base_opt["found"] else "Ulaşılamaz"
-if base_std["found"] and base_opt["found"] and base_std["eta_min"] > 0:
-    improv_pct = ((base_std["eta_min"] - base_opt["eta_min"]) / base_std["eta_min"]) * 100.0
-    improv_str = f"%{improv_pct:.1f}"
-else:
-    improv_str = "0.0%"
-
-# --- ÜST BAŞLIK ---
-st.markdown(
-    """
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <div>
-            <h2 style="margin:0;color:#f1f5f9;">ISPARTA RESCUE AI · V35</h2>
-            <div style="color:#94a3b8;font-size:0.95rem;">Geographic Intelligence Command Center · Coğrafi Afet ve Erişilebilirlik Sistemi</div>
-        </div>
-        <span class="demo-badge">MODEL SİMÜLASYONU · 112 İÇİN RESMİ KAYNAK DEĞİLDİR</span>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-# --- PANELLER ---
-if panel_choice == "Ana Kontrol Merkezi":
-    c1, c2, c3, c4 = st.columns(4)
-    c1.markdown(f'<div class="cmd-card"><div class="cmd-label">Risk Seviyesi (Model)</div><div class="cmd-value {risk_cls}">{risk_label}</div></div>', unsafe_allow_html=True)
-    c2.markdown(f'<div class="cmd-card"><div class="cmd-label">İstasyon Erişilebilirliği</div><div class="cmd-value">%{reach_pct:.1f}</div></div>', unsafe_allow_html=True)
-    c3.markdown(f'<div class="cmd-card"><div class="cmd-label">Müdahale Süresi (M4→T1)</div><div class="cmd-value">{eta_val}</div></div>', unsafe_allow_html=True)
-    c4.markdown(f'<div class="cmd-card"><div class="cmd-label">Rota Süre Değişimi</div><div class="cmd-value">{improv_str}</div></div>', unsafe_allow_html=True)
-
-    st.markdown("#### Coğrafi Risk Haritası (Isparta Merkez Model Noktaları)")
-    map_df = pd.DataFrame([
-        {"lat": v["lat"], "lon": v["lon"], "Nokta": f"{k} - {v['name']}", "Yükseklik_m": v["elev_m"]}
-        for k, v in GEO_NODES.items()
-    ])
-    st.map(map_df, latitude="lat", longitude="lon", size=75)
-
-    left_col, right_col = st.columns(2)
-    with left_col:
-        st.markdown("#### Algoritma Süre Karşılaştırması (dk)")
-        bar_df = pd.DataFrame({
-            "Yaklaşım": ["Kısa Mesafe", "Risk Ağırlıklı A*"],
-            "Süre (dk)": [
-                round(base_std["eta_min"], 2) if base_std["found"] else 0.0,
-                round(base_opt["eta_min"], 2) if base_opt["found"] else 0.0,
-            ],
-        }).set_index("Yaklaşım")
-        st.bar_chart(bar_df, height=220)
-
-    with right_col:
-        st.markdown("#### Senaryo Durum Özeti")
-        st.write(f"- **Senaryo türü:** {hazard_type} (Şiddet: {severity:.1f})")
-        st.write(f"- **Kapalı hat sayısı:** {len(closed_edges)}")
-        st.write(f"- **Önerilen güzergah:** {' → '.join(base_opt['path']) if base_opt['found'] else 'Rota bulunamadı'}")
-        st.caption("Not: Gösterilen değerler tanımlı model parametrelerinden hesaplanır; gerçek saha verisi değildir.")
-
-elif panel_choice == "Coğrafi Analiz":
-    st.subheader("Coğrafi Katmanlar ve 3B Arazi Modeli")
-    fig_3d = make_3d_terrain_fig(severity, w_s, w_g, w_c, hazard_type)
-    if fig_3d is not None:
-        st.plotly_chart(fig_3d, use_container_width=True)
+st.set_page_config(page_title="ISPARTA RESCUE AI | V36",page_icon="🧭",layout="wide",initial_sidebar_state="collapsed")
+st.markdown("""<style>
+.stApp{background:#07111f;color:#e8f2ff}
+[data-testid="stSidebar"]{background:#0c1a2b;border-right:1px solid #233d54}
+[data-testid="stHeader"]{background:#07111f}
+.block-container{max-width:1450px;padding-top:2rem;padding-bottom:2rem}
+[data-testid="stMetric"]{background:#0e2135;border:1px solid #244359;border-radius:12px;padding:15px;min-width:0}
+[data-testid="stMetricValue"]{color:#49e0d3;font-size:1.65rem}
+h1,h2,h3{letter-spacing:-.025em;color:#eff9ff!important} [data-testid="stCaptionContainer"]{color:#a5b9ce}
+div.stButton>button,div.stDownloadButton>button{border-color:#29bcb1;color:#d8fffa;background:#102c3b}
+@media(max-width:680px){.block-container{padding-top:1.4rem;padding-left:1rem;padding-right:1rem}.stApp h1{font-size:1.6rem}}
+</style>""",unsafe_allow_html=True)
+@st.cache_resource(show_spinner=False,max_entries=3)
+def get_graph(district,mode):
+    if mode=='Model laboratuvarı':return model_graph()
+    slug=DISTRICTS[district][0]
+    return load_graphml(Path(__file__).resolve().parent/'data'/f'{slug}_drive.graphml')
+@st.cache_data(show_spinner=False,ttl=1800)
+def facilities(lat,lon,radius):return query_facilities(lat,lon,radius=radius)
+@st.cache_data(show_spinner=False,ttl=86400)
+def terrain(lat,lon):
+    # Public Open-Meteo Elevation API; no fabricated fallback.
+    lats=np.linspace(lat-.025,lat+.025,7);lons=np.linspace(lon-.025,lon+.025,7)
+    X,Y=np.meshgrid(lons,lats)
+    q=urllib.parse.urlencode({'latitude':','.join(f'{x:.6f}' for x in Y.ravel()),'longitude':','.join(f'{x:.6f}' for x in X.ravel())})
+    with urllib.request.urlopen('https://api.open-meteo.com/v1/elevation?'+q,timeout=12) as res:
+        z=np.array(json.load(res)['elevation'],dtype=float).reshape(X.shape)
+    if not np.isfinite(z).all():raise ValueError('Eksik yükseklik')
+    dy=hav((lats[0],lon),(lats[1],lon));dx=hav((lat,lons[0]),(lat,lons[1]))
+    gy,gx=np.gradient(z,dy,dx);slope=np.degrees(np.arctan(np.hypot(gx,gy)))
+    return X,Y,z,slope
+PANELS=['Ana kontrol merkezi','Coğrafi analiz','Akıllı navigasyon','Afet simülasyonu','Matematik laboratuvarı','Bilimsel deneyler','Rapor merkezi','Proje hakkında']
+st.sidebar.title('ISPARTA RESCUE AI')
+st.sidebar.caption('V36 / Geographic Intelligence Command Center')
+panel=st.sidebar.radio('Komuta paneli',PANELS,label_visibility='collapsed')
+mode=st.sidebar.radio('Veri kaynağı',['OSM yol ağı','Model laboratuvarı'])
+district=st.sidebar.selectbox('İlçe',list(DISTRICTS),disabled=mode=='Model laboratuvarı')
+st.sidebar.markdown('[V34 kapsamlı operasyon modülü ↗](?legacy=1&page=home)')
+st.sidebar.caption('13 ilçe: Merkez ve 12 çevre ilçe. Gerçek yol verisi; risk ve ekipler modeldir.')
+with st.sidebar.expander('Gelişmiş senaryo ayarları'):
+    kind=st.selectbox('Afet türü',['Deprem','Sel / Taşkın','Heyelan / Eğim'])
+    severity=st.slider('Model şiddeti (1–5)',1,5,3)
+    alpha=st.slider('Mesafe ağırlığı α',0.,2.,.35,.05)
+    beta=st.slider('Süre ağırlığı β',0.,2.,.40,.05)
+    gamma=st.slider('Risk ağırlığı γ',0.,3.,.55,.05)
+params=dict(kind=kind,severity=severity,alpha=alpha,beta=beta,gamma=gamma)
+st.title('ISPARTA RESCUE AI')
+st.caption('GEOGRAPHIC INTELLIGENCE COMMAND CENTER / V36')
+st.warning('Eğitim amaçlı afet simülasyonu. Gerçek olay takibi, resmi rota veya 112 sevk sistemi değildir.',icon='⚠️')
+try: g=get_graph(district,mode)
+except Exception as e:
+    st.error(f'Yol ağı yüklenemedi: {type(e).__name__}. Veri uydurulmadı; model laboratuvarını seçebilirsiniz.')
+    st.stop()
+slug,lat,lon=DISTRICTS['Merkez' if mode=='Model laboratuvarı' else district]
+st.caption(f'Kaynak: {g.source} | {len(g.nodes):,} düğüm · {len(g.edges):,} yönlü kenar')
+with st.sidebar.expander('Başlangıç ve olay noktası'):
+    if mode=='Model laboratuvarı':
+        start=st.selectbox('Varsayımsal ekip',list(g.nodes),index=3)
+        goal=st.selectbox('Olay düğümü',list(g.nodes),index=9)
+        starts=['M1','M2','M3','M4']
     else:
-        st.info("3B grafik için plotly paketi gerekir; düğüm ve hat tabloları aşağıdadır.")
-
-    st.dataframe(
-        pd.DataFrame([
-            {
-                "Kod": k,
-                "Bölge": v["name"],
-                "Yükseklik (m)": v["elev_m"],
-                "Eğim İndeksi": v["slope_idx"],
-                "Zemin Riski": v["ground_r"],
-                "Karakter": v["zone"],
-            }
-            for k, v in GEO_NODES.items()
-        ]),
-        use_container_width=True,
-    )
-    st.dataframe(df_edges_curr, use_container_width=True)
-
-elif panel_choice == "Akıllı Navigasyon":
-    st.subheader("Çift Rota Karşılaştırması ve Animasyonlu Sevkiyat")
-    c_start, c_goal, c_step = st.columns([2, 2, 2])
-    start_node = c_start.selectbox("Çıkış Noktası", list(GEO_NODES.keys()), index=3, format_func=lambda k: f"{k} - {GEO_NODES[k]['name']}")
-    goal_node = c_goal.selectbox("Hedef Nokta", list(GEO_NODES.keys()), index=9, format_func=lambda k: f"{k} - {GEO_NODES[k]['name']}")
-
-    r_dist = solve_route(adj_curr, start_node, goal_node, "distance", d0, t0, alpha, beta, gamma)
-    r_dijk = solve_route(adj_curr, start_node, goal_node, "dijkstra_risk", d0, t0, alpha, beta, gamma)
-    r_astar = solve_route(adj_curr, start_node, goal_node, "astar_risk", d0, t0, alpha, beta, gamma)
-
-    st.dataframe(
-        pd.DataFrame([
-            {
-                "Rota Modeli": "En Kısa Mesafe",
-                "Güzergah": " → ".join(r_dist["path"]) if r_dist["found"] else "Yok",
-                "Mesafe (m)": round(r_dist["distance_m"], 1) if r_dist["found"] else None,
-                "Süre (dk)": round(r_dist["eta_min"], 2) if r_dist["found"] else None,
-                "Yükselti Farkı (m)": round(r_dist["elev_gain_m"], 0) if r_dist["found"] else None,
-            },
-            {
-                "Rota Modeli": "Risk Ağırlıklı Dijkstra",
-                "Güzergah": " → ".join(r_dijk["path"]) if r_dijk["found"] else "Yok",
-                "Mesafe (m)": round(r_dijk["distance_m"], 1) if r_dijk["found"] else None,
-                "Süre (dk)": round(r_dijk["eta_min"], 2) if r_dijk["found"] else None,
-                "Yükselti Farkı (m)": round(r_dijk["elev_gain_m"], 0) if r_dijk["found"] else None,
-            },
-            {
-                "Rota Modeli": "Risk Ağırlıklı A*",
-                "Güzergah": " → ".join(r_astar["path"]) if r_astar["found"] else "Yok",
-                "Mesafe (m)": round(r_astar["distance_m"], 1) if r_astar["found"] else None,
-                "Süre (dk)": round(r_astar["eta_min"], 2) if r_astar["found"] else None,
-                "Yükselti Farkı (m)": round(r_astar["elev_gain_m"], 0) if r_astar["found"] else None,
-            },
-        ]),
-        use_container_width=True,
-    )
-
-    if r_astar["found"] and len(r_astar["path"]) > 1:
-        step_idx = c_step.slider("Sevk İlerleme Adımı", 1, len(r_astar["path"]), len(r_astar["path"]))
-        active_path = r_astar["path"][:step_idx]
-        st.write(f"**Aktif Sevkiyat Hattı:** {' → '.join(active_path)}")
-        if step_idx == len(r_astar["path"]):
-            st.success("Ekip hedef düğüme ulaştı (simülasyon durumu).")
-        anim_df = pd.DataFrame([
-            {"lat": GEO_NODES[n]["lat"], "lon": GEO_NODES[n]["lon"]}
-            for n in active_path
-        ])
-        st.map(anim_df, latitude="lat", longitude="lon", size=110)
-
-elif panel_choice == "Afet Simülasyonu":
-    st.subheader("Afet Senaryosu ve Hat Kapanma Etkisi")
-    st.write(f"**Seçili Afet Türü:** {hazard_type} | **Şiddet:** {severity:.1f} | **Kapalı Hatlar:** {', '.join(closed_edges) if closed_edges else 'Yok'}")
-    st.dataframe(df_edges_curr, use_container_width=True)
-
-elif panel_choice == "Matematik Laboratuvarı":
-    st.subheader("Maliyet Fonksiyonu ve Graf Algoritmaları")
-    st.latex(r"M_{ij} = \alpha \frac{d_{ij}}{d_0} + \beta \frac{t_{ij}}{t_0} + \gamma r_{ij}")
-    u0, v0, d_val, t_val, sr, gr, cr = GEO_EDGES[0]
-    r0 = compute_edge_risk(sr, gr, cr, w_s, w_g, w_c, severity, hazard_type)
-    t0_eff = t_val * (1.0 + 0.55 * (severity - 1.0) + 0.45 * r0)
-    m_sample = edge_cost(d_val, t0_eff, r0, d0, t0, alpha, beta, gamma)
-    st.code(
-        f"Örnek Kenar ({u0} -> {v0}):\n"
-        f"alpha*(d/d0) = {alpha*(d_val/d0):.4f}\n"
-        f"beta*(t/t0)  = {beta*(t0_eff/t0):.4f}\n"
-        f"gamma*r_ij   = {gamma*r0:.4f}\n"
-        f"M_ij         = {m_sample:.4f}",
-        language="text",
-    )
-
-elif panel_choice == "Bilimsel Deneyler":
-    st.subheader("Çoklu Senaryo Deneyleri (100 / 500 / 1000) ve Duyarlılık Analizi")
-    n_runs = st.selectbox("Senaryo Sayısı", [100, 500, 1000], index=0)
-    if st.button("Simülasyonu Çalıştır"):
-        st.session_state["mc_df"] = run_monte_carlo(n_runs, severity, w_s, w_g, w_c, hazard_type, d0, t0, alpha, beta, gamma)
-
-    if "mc_df" in st.session_state:
-        mc = st.session_state["mc_df"]
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Başarı Oranı", f"%{mc['Erişim Başarısı'].mean()*100:.1f}")
-        m2.metric("Ort. Mesafe Rotası Süresi", f"{mc['Mesafe Rotası Süre (dk)'].mean():.2f} dk")
-        m3.metric("Ort. Riskli A* Süresi", f"{mc['Riskli A* Süre (dk)'].mean():.2f} dk")
-        st.line_chart(mc[["Mesafe Rotası Süre (dk)", "Riskli A* Süre (dk)"]].dropna())
-        st.dataframe(mc.head(30), use_container_width=True)
-
-    st.markdown("#### γ (Risk Katsayısı) Duyarlılık Tablosu")
-    sens_rows = []
-    for g_item in np.linspace(0.0, 2.0, 9):
-        out_r = solve_route(adj_curr, "M4", "T1", "astar_risk", d0, t0, alpha, beta, float(g_item))
-        sens_rows.append({
-            "Gamma (γ)": round(float(g_item), 2),
-            "Maliyet": round(out_r["cost"], 3) if out_r["found"] else None,
-            "Süre (dk)": round(out_r["eta_min"], 2) if out_r["found"] else None,
-            "Rota": " → ".join(out_r["path"]) if out_r["found"] else "Yok",
-        })
-    st.session_state["sens_df"] = pd.DataFrame(sens_rows)
-    st.dataframe(st.session_state["sens_df"], use_container_width=True)
-
-elif panel_choice == "Rapor Merkezi":
-    st.subheader("CSV ve JSON Deney Çıktıları")
-    if "sens_df" not in st.session_state:
-        st.info("Önce 'Bilimsel Deneyler' veya 'Ana Kontrol Merkezi' üzerinden duyarlılık tablosunu oluşturabilirsiniz.")
-    else:
-        sdf = st.session_state["sens_df"]
-        st.download_button("Duyarlılık Tablosu (CSV)", sdf.to_csv(index=False), "duyarlilik_v35.csv", "text/csv")
-
-    summary_payload = {
-        "edition": "V35 Geographic Intelligence Command Center",
-        "data_mode": "synthetic_simulation_model",
-        "hazard_type": hazard_type,
-        "severity": severity,
-        "recommended_route_m4_t1": base_opt["path"] if base_opt["found"] else [],
-        "recommended_eta_min": round(base_opt["eta_min"], 2) if base_opt["found"] else None,
-    }
-    st.download_button(
-        "Senaryo Özeti (JSON)",
-        json.dumps(summary_payload, ensure_ascii=False, indent=2),
-        "ozet_v35.json",
-        "application/json",
-    )
-
-elif panel_choice == "Proje Hakkında":
-    st.subheader("Amaç, Özgün Değer ve Metodolojik Notlar")
-    st.write(
-        "- **Amaç:** Isparta merkez için eğim, vadi/zemin hassasiyeti ve yol koridoru katmanlarını birleştiren "
-        "risk ağırlıklı rota ve erişilebilirlik modelini incelemek."
-    )
-    st.write(
-        "- **Özgün Değer:** Kısa mesafe yaklaşımı ile topoğrafi ve risk duyarlı A* / Dijkstra rotalarını "
-        "çoklu senaryo ve duyarlılık analizleriyle karşılaştırmak."
-    )
-    st.write(
-        "- **Veri Notu:** Bu sürüm tanımlı model düğümleri, kenarları ve simülasyon katsayılarıyla çalışır; "
-        "canlı AFAD veya OpenStreetMap ağ servislerine bağlı değildir."
-    )
+        target_lat=st.number_input('Olay enlemi',value=lat,format='%.5f',key='lat_'+slug)
+        target_lon=st.number_input('Olay boylamı',value=lon,format='%.5f',key='lon_'+slug)
+        goal,snap=g.nearest((target_lat,target_lon))
+        st.caption(f'Olay noktası ağdan {snap:.0f} m uzakta')
+        if snap>300:
+            st.error('Olay noktası yoldan 300 m’den uzak.')
+            st.stop()
+        starts=list(dict.fromkeys(g.nearest((lat+a,lon+b))[0] for a,b in [(-.009,-.010),(.009,-.010),(-.009,.010),(.009,.010)] if g.nearest((lat+a,lon+b))[1]<=1000))
+        if not starts:starts=[goal]
+        start=st.selectbox('Varsayımsal ekip düğümü',starts,format_func=lambda n:f'Ekip {starts.index(n)+1} / {n}')
+    st.caption('Ekip noktaları varsayımsaldır; kurum konumu veya hazır ekip anlamına gelmez.')
+with st.sidebar.expander('Yol kapanması'):
+    close_count=st.slider('Modelde kapanacak yönlü kenar',0, min(20,len(g.edges)),0)
+    close_seed=st.number_input('Kapanma tohumu',value=2026,min_value=0,step=1)
+import random
+closed=set(random.Random(close_seed).sample([e.id for e in g.edges],close_count))
+results=compare(g,start,goal,params,closed)
+weighted=costs(g,goal,closed=closed,**params)
+teams=[(n,route(g,weighted,n,goal,'astar')) for n in starts]
+reachable=[(n,r) for n,r in teams if r['found']]
+recommended=min(reachable,key=lambda x:x[1]['eta']) if reachable else None
+labels={'distance':'En kısa mesafe','dijkstra':'Risk ağırlıklı Dijkstra','astar':'Risk ağırlıklı A*'}
+color={'distance':'#4aa8ff','dijkstra':'#ffc857','astar':'#37e5b7'}
+a=results['astar']; d=results['dijkstra']; s=results['distance']
+equal=a['found']==d['found'] and (not a['found'] or math.isclose(a['cost'],d['cost'],rel_tol=1e-9,abs_tol=1e-9))
+fmt=lambda v,unit='':f'{v:,.2f}{unit}' if v is not None else 'Ulaşılamaz'
+def rows():
+    return pd.DataFrame([{'Algoritma':labels[k],'Durum':'Ulaşılabilir' if v['found'] else 'Rota yok','Mesafe (m)':v['distance'],'ETA (dk)':v['eta'],'Risk yükü (m)':v['risk_m'],'Maliyet':v['cost'],'Açılan düğüm':v['expanded']} for k,v in results.items()])
+def chart(fig):
+    fig.update_layout(template='plotly_dark',paper_bgcolor='#0e2135',plot_bgcolor='#0e2135',margin=dict(l=15,r=15,t=28,b=20),font=dict(color='#d8e8f3'))
+    st.plotly_chart(fig,use_container_width=True)
+def make_map(animate=False):
+    m=folium.Map(location=g.nodes[goal],zoom_start=13,tiles='CartoDB dark_matter',control_scale=True)
+    for e in g.edges:
+        if e.id in closed:folium.PolyLine(e.geometry,color='#ff647c',weight=4,opacity=.8,tooltip='Model kapalı yön').add_to(m)
+    # Real route geometry stays directed and retains the chosen parallel edge.
+    for k in ['distance','dijkstra','astar']:
+        r=results[k]
+        if r['found']:
+            group=folium.FeatureGroup(name=labels[k])
+            for e in r['edges']:folium.PolyLine(e.geometry,color=color[k],weight=7 if k=='distance' else 4,opacity=.85,dash_array='7 8' if k=='distance' else None).add_to(group)
+            group.add_to(m)
+    folium.CircleMarker(g.nodes[goal],radius=9,color='#ff647c',fill=True,tooltip='Olay düğümü').add_to(m)
+    for i,n in enumerate(starts):folium.CircleMarker(g.nodes[n],radius=6,color='#e8f2ff',fill=True,tooltip=f'Varsayımsal ekip {i+1}').add_to(m)
+    if animate and a['found']:
+        coords=[]
+        for e in a['edges']:coords.extend(e.geometry)
+        if not coords:coords=[g.nodes[goal]]
+        if len(coords)>120:coords=[coords[round(i*(len(coords)-1)/119)] for i in range(120)]
+        base=datetime(2026,1,1,tzinfo=timezone.utc)
+        feats=[{'type':'Feature','geometry':{'type':'Point','coordinates':[p[1],p[0]]},'properties':{'times':[(base+timedelta(seconds=i)).isoformat()],'icon':'circle','iconstyle':{'fillColor':'#37e5b7','fillOpacity':1,'radius':8,'stroke':True},'popup':'Hedefe ulaştı (model)' if i==len(coords)-1 else 'Varsayımsal ekip ilerliyor'}} for i,p in enumerate(coords)]
+        TimestampedGeoJson({'type':'FeatureCollection','features':feats},period='PT1S',duration='PT1S',transition_time=150,auto_play=True,loop=False,add_last_point=True).add_to(m)
+    folium.LayerControl().add_to(m)
+    positions=[g.nodes[start],g.nodes[goal]]
+    if len(set(positions))>1:m.fit_bounds(positions)
+    return m
+def show_map(animate=False):components.html(make_map(animate).get_root().render(),height=510)
+def display_summary():
+    c=st.columns(4)
+    c[0].metric('Erişebilen ekip',f'{len(reachable)}/{len(teams)}')
+    c[1].metric('Önerilen model ETA',fmt(recommended[1]['eta'],' dk') if recommended else 'Rota yok')
+    c[2].metric('Kapalı yönlü kenar',f'{len(closed)}')
+    gain=(s['cost']-a['cost'])/s['cost']*100 if s['found'] and a['found'] and s['cost'] else None
+    c[3].metric('Maliyet farkı',fmt(gain,'%') if gain is not None else '—')
+def facility_panel():
+    st.subheader('OSM tesisleri: AFAD, ambulans ve toplanma alanları')
+    radius=st.selectbox('Sorgu yarıçapı (m)',[2000,5000,10000])
+    sig=(district,g.nodes[goal],radius)
+    if st.button('OSM kayıtlarını sorgula'):
+        try:
+            with st.spinner('OpenStreetMap kayıtları sorgulanıyor…'):
+                st.session_state['v36fac']=(sig,facilities(*g.nodes[goal],radius))
+        except Exception as e:
+            st.session_state.pop('v36fac',None);st.error(f'OSM sorgusu başarısız: {type(e).__name__}. Boş sonuç değildir.')
+    current=st.session_state.get('v36fac')
+    if current and current[0]==sig:
+        records,provider,timestamp=current[1]; st.caption(f'{provider} | {timestamp} | OSM kaydı, tesisin faal/uygun olduğu doğrulanmadı.')
+        table=[]
+        for dist,name,kind,p,typ,oid in records:
+            node,snap=g.nearest(p)
+            rr=route(g,weighted,node,goal,'astar') if snap<=300 else None
+            table.append({'Tesis':name or 'İsimsiz OSM kaydı','Tür':kind,'OSM kimliği':f'{typ}/{oid}','Kuş uçuşu (m)':round(dist),'Ağa uzaklık (m)':round(snap),'Model ETA (dk)':rr['eta'] if rr and rr['found'] else None})
+        st.dataframe(pd.DataFrame(table),use_container_width=True)
+        if not table:st.info('Sorgu başarılı, uygun kayıt yok.')
+def sensitivity():
+    out=[]
+    for gamma in np.linspace(0,3,13):
+        p=dict(params,gamma=float(gamma)); r=route(g,costs(g,goal,closed=closed,**p),start,goal,'astar')
+        out.append({'gamma':float(gamma),'Maliyet':r['cost'],'ETA (dk)':r['eta'],'Risk yükü (m)':r['risk_m'],'Mesafe (m)':r['distance']})
+    return pd.DataFrame(out)
+sig=(g.source,start,goal,tuple(params.items()),tuple(sorted(closed)))
+if panel==PANELS[0]:
+    st.header('Ana kontrol merkezi')
+    display_summary();show_map()
+    left,right=st.columns([3,2])
+    with left:
+        st.subheader('Algoritma karşılaştırması')
+        chart(go.Figure(go.Bar(x=list(labels.values()),y=[r['cost'] for r in results.values()],marker_color=list(color.values()),name='Maliyet')))
+    with right:
+        st.subheader('Ekip erişilebilirliği')
+        st.dataframe(pd.DataFrame([{'Ekip':f'Ekip {i+1}','ETA (dk)':r['eta'],'Maliyet':r['cost']} for i,(_,r) in enumerate(teams)]),use_container_width=True,hide_index=True)
+        st.caption('Rota maliyeti ile ETA farklı ölçütlerdir; öneri erişebilen ekiplerin model ETA’sına göre yapılır.')
+elif panel==PANELS[1]:
+    st.header('Coğrafi analiz')
+    show_map()
+    st.subheader('Ölçülmüş yükseklik verisi ve eğim')
+    if st.button('Gerçek yükselti örneklerini getir'):
+        try:
+            X,Y,Z,S=terrain(lat,lon);st.session_state['v36terrain']=(district,X,Y,Z,S)
+        except Exception as e:st.error(f'Yükselti servisi yanıt vermedi: {type(e).__name__}. Sentetik sayılarla doldurulmadı.')
+    data=st.session_state.get('v36terrain')
+    if data and data[0]==district:
+        _,X,Y,Z,S=data
+        chart(go.Figure(go.Surface(x=X,y=Y,z=Z,surfacecolor=S,colorscale='Turbo',colorbar=dict(title='Eğim °'))).update_layout(scene=dict(xaxis_title='Boylam',yaxis_title='Enlem',zaxis_title='Yükseklik (m)'),height=510))
+        st.caption('Open-Meteo Elevation API, 7×7 örnek; eğim sonlu farkla hesaplanır. Yüzey ara değerleri ve risk modelsel olup yol eğimi veya zemin etüdü değildir. Bu örnekler kenar maliyetine henüz katılmıyor.')
+    if mode=='OSM yol ağı':facility_panel()
+elif panel==PANELS[2]:
+    st.header('Akıllı navigasyon')
+    st.dataframe(rows(),use_container_width=True,hide_index=True)
+    st.caption('Mavi: en kısa mesafe; sarı: risk Dijkstra; turkuaz: risk A*. Örtüşen hatlar aynı yolu gösterebilir.')
+    show_map()
+    if a['found'] and st.button('Simülasyon ekibini yola çıkar'):
+        show_map(True);st.info('Animasyon son karesinde model varış bildirimi görünür; gerçek sevk yapılmaz.')
+    if mode=='OSM yol ağı':facility_panel()
+elif panel==PANELS[3]:
+    st.header('Afet simülasyonu')
+    display_summary();show_map()
+    baseline=compare(g,start,goal,params)
+    st.dataframe(pd.DataFrame([{'Durum':'Kapanmasız ağ','ETA (dk)':baseline['astar']['eta'],'Maliyet':baseline['astar']['cost']},{'Durum':'Kapanmalı ağ','ETA (dk)':a['eta'],'Maliyet':a['cost']}]),use_container_width=True)
+    st.caption('Kapanmalar yönlü kenar örneklemesidir; saha hasarı veya sokağın iki yönde kapandığı bilgisi değildir.')
+elif panel==PANELS[4]:
+    st.header('Matematik laboratuvarı')
+    st.latex(r'C(P)=\sum_{e\in P}[\alpha d_e/1500+\beta t_e/4+\gamma r_e d_e/1500]')
+    st.latex(r'h(v)=k\,d_H(v,t),\quad k=\min_{e=(u,v):d_H(u,v)>0}\frac{c_e}{d_H(u,v)}')
+    st.write('Ağırlıklar negatif değildir. Haversine üçgen eşitsizliği nedeniyle h(u) ≤ c(u,v)+h(v); hedefte h=0. Bu nedenle A* ve risk Dijkstra aynı en küçük maliyeti vermelidir. Coğrafi koordinat ile kenar uzunluğu uyuşmasa bile k bunu sınırlar.')
+    st.metric('Bu senaryoda A*–Dijkstra', 'Eşleşti' if equal else 'UYUŞMAZLIK')
+    st.dataframe(rows(),use_container_width=True)
+    st.subheader('Risk ağırlığı duyarlılığı')
+    se=sensitivity();chart(go.Figure(go.Scatter(x=se['gamma'],y=se['Risk yükü (m)'],mode='lines+markers',name='Risk yükü')))
+    st.dataframe(se,use_container_width=True)
+elif panel==PANELS[5]:
+    st.header('Bilimsel deneyler')
+    st.caption('Aynı kapanmalar ve şiddet değerleri iki algoritmaya uygulanır. OSM ağında büyük deneyler zaman alabilir; model laboratuvarı hızlı ve tekrar edilebilirdir.')
+    n=st.selectbox('Senaryo sayısı',[100,500,1000])
+    seed=int(st.number_input('Rastgelelik tohumu',min_value=0,value=2026,step=1))
+    if st.button('Monte Carlo deneyini çalıştır'):
+        with st.spinner('Deney hesaplanıyor…'):st.session_state['v36mc']=(sig,n,seed,pd.DataFrame(mc(g,start,goal,params,n,seed)))
+    saved=st.session_state.get('v36mc')
+    if saved and saved[:3]==(sig,n,seed):
+        df=saved[3]; success=int(df.reachable.sum()); lo,hi=wilson(success,n)
+        c=st.columns(3);c[0].metric('Erişim başarısı',f'{success}/{n}');c[1].metric('%95 Wilson aralığı',f'%{100*lo:.1f}–%{100*hi:.1f}');c[2].metric('A*–Dijkstra eşleşmesi',f'{int(df.match.sum())}/{n}')
+        chart(go.Figure([go.Histogram(x=df.distance_eta,name='Mesafe rotası',opacity=.65),go.Histogram(x=df.astar_eta,name='Risk A*',opacity=.65)]).update_layout(barmode='overlay',xaxis_title='Ulaşılan senaryoların ETA (dk)'))
+        st.dataframe(df,use_container_width=True)
+    else:st.caption('Bu parametrelerle deney henüz çalıştırılmadı.')
+    se=sensitivity();st.subheader('Duyarlılık');st.dataframe(se,use_container_width=True)
+elif panel==PANELS[6]:
+    st.header('Rapor merkezi')
+    import zipfile
+    from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer,Table,TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib import colors
+    from xml.sax.saxutils import escape
+    data=rows(); st.dataframe(data,use_container_width=True)
+    st.download_button('Rota CSV',data.to_csv(index=False).encode('utf-8-sig'),'rota_v36.csv','text/csv')
+    st.download_button('Duyarlılık CSV',sensitivity().to_csv(index=False).encode('utf-8-sig'),'duyarlilik_v36.csv','text/csv')
+    saved=st.session_state.get('v36mc')
+    if saved and saved[0]==sig:
+        st.download_button('Deney CSV',saved[3].to_csv(index=False).encode('utf-8-sig'),'deney_v36.csv','text/csv')
+    st.download_button('Renkli rota haritası HTML',make_map().get_root().render(),'rota_v36.html','text/html')
+    if st.button('PDF raporunu hazırla'):
+        buf=io.BytesIO(); styles=getSampleStyleSheet()
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        fonts=[Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),Path(__file__).parent/'data'/'DejaVuSans.ttf']
+        font=next((p for p in fonts if p.is_file()),None)
+        if not font:st.error('Türkçe yazı tipi bulunamadı; CSV/HTML kullanılabilir.')
+        else:
+            pdfmetrics.registerFont(TTFont('V36TR',str(font)))
+            for x in styles.byName.values():x.fontName='V36TR'
+            story=[Paragraph('ISPARTA RESCUE AI V36 — Senaryo Raporu',styles['Title']),Paragraph(escape(g.source),styles['Normal']),Paragraph('Eğitim amaçlı model; gerçek operasyon verisi değildir.',styles['Normal']),Spacer(1,12),Paragraph(escape(str(params)),styles['Normal'])]
+            tab=[['Algoritma','Mesafe (m)','ETA (dk)','Maliyet']]+[[labels[k],fmt(v['distance']),fmt(v['eta']),fmt(v['cost'])] for k,v in results.items()]
+            t=Table(tab,colWidths=[155,90,90,90]);t.setStyle(TableStyle([('FONTNAME',(0,0),(-1,-1),'V36TR'),('FONTSIZE',(0,0),(-1,-1),9),('BACKGROUND',(0,0),(-1,0),colors.HexColor('#15394a')),('TEXTCOLOR',(0,0),(-1,0),colors.white),('GRID',(0,0),(-1,-1),.3,colors.grey)]));story.extend([Spacer(1,14),t,Spacer(1,12),Paragraph(f'A* ve Dijkstra maliyet eşleşmesi: {equal}',styles['Normal'])])
+            if saved and saved[0]==sig:
+                df=saved[3];story.append(Paragraph(f'Deney: {len(df)} senaryo; erişim: {int(df.reachable.sum())}; eşleşme: {int(df.match.sum())}; tohum: {saved[2]}.',styles['Normal']))
+            # Route geometry sketch included in the PDF, with explicit educational provenance.
+            from reportlab.graphics.shapes import Drawing, PolyLine, Circle, String
+            pts=[p for r in results.values() for e in r['edges'] for p in e.geometry]
+            if pts:
+                minlat=min(p[0] for p in pts);maxlat=max(p[0] for p in pts)
+                minlon=min(p[1] for p in pts);maxlon=max(p[1] for p in pts)
+                def xy(p):return (20+370*(p[1]-minlon)/max(1e-9,maxlon-minlon),20+180*(p[0]-minlat)/max(1e-9,maxlat-minlat))
+                draw=Drawing(420,235)
+                for k,r in results.items():
+                    for e in r['edges']:
+                        draw.add(PolyLine([xy(p) for p in e.geometry],strokeColor=colors.HexColor(color[k]),strokeWidth=3 if k=='astar' else 2))
+                for i,n in enumerate((start,goal)):
+                    x,y=xy(g.nodes[n]);draw.add(Circle(x,y,5,fillColor=colors.HexColor('#ed6070' if i else '#1676bd'),strokeColor=None))
+                draw.add(String(15,220,'Rota geometrisi (zemin haritası yok)',fontName='V36TR',fontSize=10));story.extend([Spacer(1,14),draw])
+                story.append(Paragraph('Mavi: mesafe; sarı: Dijkstra; turkuaz: A*. Örtüşen hatlar aynı güzergâhtır.',styles['Normal']))
+            SimpleDocTemplate(buf).build(story);st.session_state['v36pdf']=(sig,buf.getvalue())
+    if st.session_state.get('v36pdf',(None,))[0]==sig:st.download_button('PDF indir',st.session_state['v36pdf'][1],'isparta_v36.pdf','application/pdf')
+elif panel==PANELS[7]:
+    st.header('Proje hakkında')
+    st.write('**Ana alan: Matematik.** Amaç, yönlü ağırlıklı graf teorisiyle afet sonrası ulaşılabilirlik ve risk duyarlı rota optimizasyonunun incelenmesidir.')
+    st.write('Oğuz Kağan Başaran · Mehmet Ali Çakmak | Işıkkent Anadolu İmam Hatip Lisesi')
+    st.write('Merkez ve 12 çevre ilçe ayrı araç ağı seçimine sahiptir. Bölgesel 4 üs × 2 varsayımsal ekip planı:')
+    st.table(pd.DataFrame([{'Merkez':hub,'İlçeler':', '.join(ds),'Model ekip':2} for hub,ds in REGIONS.items()]))
+    st.markdown('[OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) · [Open-Meteo](https://open-meteo.com/) · [Kaynak kodu](https://github.com/tarzanoguz34-spec/isparta-rescue-ai)')
+    st.caption('V34 kapsamlı operasyon modülünde araç/yaya ağları, bölgesel sevk, tahliye kapasitesi ve önceki deneyler korunmuştur. V36 modeli farklı maliyet fonksiyonuyla sonuçları yeniden üretir.')
+st.divider()
+st.caption('ISPARTA RESCUE AI / V36 · OpenStreetMap katkıcıları · Bilimsel eğitim prototipi')

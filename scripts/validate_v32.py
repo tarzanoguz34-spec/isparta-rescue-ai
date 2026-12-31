@@ -28,7 +28,7 @@ print("PASS: local regional graph uses only existing OSM edges")
 # Quantify the coverage of all eight cross-district links from the genuine local
 # snapshots. Missing connections are not invented; the app requests an OSM corridor.
 import ast, math
-tree=ast.parse((ROOT/"app.py").read_text(encoding="utf-8"))
+tree=ast.parse((ROOT/"legacy_v34.py").read_text(encoding="utf-8"))
 coords=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign)
             and any(isinstance(t,ast.Name) and t.id=="DISTRICTS" for t in n.targets))
 local_count=0; needs_corridor=[]
@@ -49,7 +49,7 @@ for hub, group in regional.REGIONS.items():
 assert local_count>=5
 print(f"PASS: {local_count}/8 inter-district pairs covered by cached road topology; live corridor required for {needs_corridor}")
 
-app=AppTest.from_file(str(ROOT/"app.py"),default_timeout=90).run()
+app=AppTest.from_file(str(ROOT/"legacy_v34.py"),default_timeout=90).run()
 assert not app.exception, app.exception
 app.selectbox(key="province_district").set_value("Senirkent").run()
 assert not app.exception,app.exception

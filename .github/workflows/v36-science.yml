@@ -1,0 +1,14 @@
+name: V36 mathematical validation
+on: [push, pull_request]
+jobs:
+  science:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile app.py legacy_v34.py command_model.py
+      - run: python scripts/validate_v36.py
+      - run: pip install streamlit numpy pandas folium plotly reportlab
+      - run: python scripts/validate_v36_ui.py
