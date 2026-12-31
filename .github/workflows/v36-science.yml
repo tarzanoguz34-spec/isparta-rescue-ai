@@ -10,3 +10,5 @@ jobs:
           python-version: '3.11'
       - run: python -m py_compile app.py legacy_v34.py command_model.py
       - run: python scripts/validate_v36.py
+      - run: pip install streamlit numpy pandas folium plotly reportlab
+      - run: python scripts/validate_v36_ui.py
