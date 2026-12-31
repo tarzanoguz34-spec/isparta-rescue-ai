@@ -340,7 +340,7 @@ elif panel==PANELS[6]:
 elif panel==PANELS[7]:
     st.header('Proje hakkında')
     st.write('**Ana alan: Matematik.** Amaç, yönlü ağırlıklı graf teorisiyle afet sonrası ulaşılabilirlik ve risk duyarlı rota optimizasyonunun incelenmesidir.')
-    st.write('Oğuz Kağan Başaran · Mehmet Ali Çakmak | Işıkkent Anadolu İmam Hatip Lisesi')
+    st.write('Oğuz Kağan Başaran · Mehmet Ali Çakmak')
     st.write('Merkez ve 12 çevre ilçe ayrı araç ağı seçimine sahiptir. Bölgesel 4 üs × 2 varsayımsal ekip planı:')
     st.table(pd.DataFrame([{'Merkez':hub,'İlçeler':', '.join(ds),'Model ekip':2} for hub,ds in REGIONS.items()]))
     st.markdown('[OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) · [Open-Meteo](https://open-meteo.com/) · [Kaynak kodu](https://github.com/tarzanoguz34-spec/isparta-rescue-ai)')
