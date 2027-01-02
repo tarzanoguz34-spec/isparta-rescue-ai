@@ -33,7 +33,7 @@ def close_sidebar(page):
 
 def settled(page,panel):
     expect(page.get_by_role('heading',name=panel,exact=True)).to_be_visible(timeout=90000)
-    expect(page.get_by_text('ISPARTA RESCUE AI / V36 · OpenStreetMap katkıcıları · Bilimsel eğitim prototipi',exact=True)).to_be_attached(timeout=90000)
+    expect(page.get_by_text('ISPARTA RESCUE AI / V36 · OpenStreetMap katkıcıları · Bilimsel eğitim prototipi',exact=True)).to_have_count(1,timeout=90000)
     page.wait_for_timeout(700)
     expect(page.get_by_test_id('stException')).to_have_count(0)
 
