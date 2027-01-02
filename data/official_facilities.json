@@ -319,5 +319,45 @@
     "publication_date": "2025-01-30",
     "attribution": "Isparta 112 Acil Çağrı Merkezi Müdürü İsmail Ünal'ın DHA açıklaması",
     "scope": "Ham vaka kayıtları, başlangıç/hedef, örnek sayısı ve ölçüm protokolü yayımlanmamıştır; model ETA ile birebir karşılaştırılamaz."
+  },
+  "benchmarks_2026": [
+    {
+      "scope": "Şehir içi sağlık vakaları",
+      "period": "2026; 1 Eylül itibarıyla",
+      "seconds": 452,
+      "kind": "İntikal süresi",
+      "source": "https://www.demokrat32.com/9-dakika-48-saniyede-hayat-kurtariyorlar",
+      "published": "2026-10-25"
+    },
+    {
+      "scope": "Şehir içi + şehir dışı sağlık vakaları",
+      "period": "2026; 1 Eylül itibarıyla",
+      "seconds": 588,
+      "kind": "İntikal süresi",
+      "source": "https://www.demokrat32.com/9-dakika-48-saniyede-hayat-kurtariyorlar",
+      "published": "2026-10-25"
+    },
+    {
+      "scope": "Sağlık vakaları; ilk görüşmeden ambulansın hareketine",
+      "period": "2026 açıklaması",
+      "seconds": 100,
+      "kind": "Çağrı/çıkış süresi",
+      "source": "https://www.demokrat32.com/9-dakika-48-saniyede-hayat-kurtariyorlar",
+      "published": "2026-10-25"
+    }
+  ],
+  "afad_inventory": {
+    "source": "https://isparta.afad.gov.tr/kurumlar/isparta.afad/ispartairap/isparta_irap_.pdf",
+    "table": "Tablo 1.24; Bölüm 2.5.1.2",
+    "areas": 23,
+    "types": {
+      "Heyelan": 12,
+      "Kaya düşmesi": 8,
+      "Su baskını": 2,
+      "Çığ": 1
+    },
+    "suspected_landslide_areas": 155,
+    "field_confirmed_landslide_areas": 134,
+    "limitation": "İRAP tarihsel envanteri; güncel kapalı yol etiketi, yol kapanma olasılığı veya live veri değildir."
   }
 }

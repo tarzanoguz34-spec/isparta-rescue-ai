@@ -17,6 +17,7 @@ from folium.plugins import TimestampedGeoJson
 from command_model import DISTRICTS, REGIONS, hav, model_graph, load_graphml, compare, costs, route, mc, wilson, local_grade_cost
 from facility_query import query_facilities, FacilityQueryError
 from field_validation import registry, TEMPLATE, read_measurements, evaluate, metrics
+from risk_validation import RISK_TEMPLATE, read_road_observations, calibrate_risk, calibrate_eta
 from datetime import datetime,timedelta,timezone
 
 st.set_page_config(page_title="ISPARTA RESCUE AI | V36",page_icon="🧭",layout="wide",initial_sidebar_state="collapsed")
@@ -192,6 +193,14 @@ def field_validation_panel():
     c2.metric('Bu oturumdaki model ETA',fmt(a['eta'],' dk'))
     st.markdown(f"**Dış kaynak:** Isparta 112 Acil Çağrı Merkezi müdürünün 30.01.2025 tarihli [DHA açıklaması]({b['source']}).")
     st.caption('İlk değer 2024 gerçek vakalarının yayımlanan toplu ortalamasıdır; ikincisi seçilen, varsayımsal model senaryosudur. Süre tanımları, olay konumları ve örnekler eşleşmez. Aradaki fark hata ölçüsü veya kalibrasyon kanıtı değildir.')
+    with st.expander('2026 intikal ve çağrı ayrımı',expanded=True):
+        benchmarks=registry()['benchmarks_2026']
+        c1,c2,c3=st.columns(3)
+        c1.metric('2026 şehir içi','7 dk 32 sn')
+        c2.metric('2026 şehir içi + dışı','9 dk 48 sn')
+        c3.metric('İlk görüşme → hareket','1 dk 40 sn')
+        st.markdown(f"Kaynak: Isparta 112 Acil Çağrı Merkezi müdürünün [25.10.2026 tarihli açıklaması]({benchmarks[0]['source']}); intikal değerleri 1 Eylül itibarıyla.")
+        st.caption('Bu üç toplulaştırılmış değer ayrı kapsamlardadır; birbirine eklenmez, 2024 ile eğilim hesabı yapılmaz. Ham vaka ve güzergâh kayıtları yayımlanmadığından model doğrulama örnekleri değildir.')
     st.markdown('**Eşleştirilmiş güvenli yolculuk ölçümleri**')
     st.write('Gerçek afet müdahale verisi bulunmadığından, izinli ve normal trafik kurallarına uygun araç yolculuklarıyla başlangıç-hedef süre tahmini ayrı sınanabilir. Sadece kamusal başlangıç/hedef konumları ve anonim ölçüm kodu girin; hasta, ihbar veya kişisel adres verisi yüklemeyin. Acil hizmetleri deney için aramayın.')
     st.download_button('Boş ölçüm şablonu CSV',TEMPLATE.encode('utf-8-sig'),'saha_olcum_sablonu.csv','text/csv')
@@ -215,10 +224,52 @@ def field_validation_panel():
                 c[3].metric('Ort. imzalı hata',fmt(m['bias'],' dk'))
                 st.dataframe(pd.DataFrame(valid),hide_index=True,use_container_width=True)
                 st.download_button('Doğrulama CSV',pd.DataFrame(valid).to_csv(index=False).encode('utf-8-sig'),'olcum_dogrulama.csv','text/csv')
+                try:
+                    cal=calibrate_eta(valid)
+                    st.markdown('**İleri tarihli bağımsız sınama**')
+                    st.caption(f"Eğitim {cal['train_n']} / sınama {cal['test_n']}; sınama başlangıcı: {cal['holdout_start']}. Eğitim medyan süre oranı: {cal['factor']:.3f}.")
+                    st.dataframe(pd.DataFrame([{'Yöntem':'Özgün süre modeli',**cal['baseline']},{'Yöntem':'Eğitimde ölçeklenen süre',**cal['calibrated']}]),hide_index=True,use_container_width=True)
+                    st.caption('Ölçek yalnızca eğitim yolculuklarından çıkarıldı. Sınama verisine uyarlanmadı; afet ve ambulans koşullarını kanıtlamaz. Canlı rota maliyetleri otomatik değiştirilmez.')
+                except ValueError as e:st.info(f'Bağımsız süre kalibrasyonu henüz yapılamadı: {e}')
             else:st.warning('Kullanılabilir eşleşmiş ölçüm yok; hata oranı hesaplanmadı.')
             if excluded:st.dataframe(pd.DataFrame(excluded),hide_index=True,use_container_width=True)
             st.caption('Model: afet cezası ve kapanma olmadan, kayıtlı OSM kenar hız varsayımları ile minimum süre. Başlangıç ve hedef 100 m içinde ayrı yol düğümlerine bağlanır. Hata = model süresi − gözlem. Eşleşen başlangıç/hedefler, ölçülen güzergâhın birebir aynı olduğu anlamına gelmez. Ambulans ve afet koşulları doğrulanmış sayılmaz.')
         except (ValueError,UnicodeError) as e:st.error(str(e))
+
+def risk_validation_panel():
+    with st.expander('AFAD kanıtları ve bağımsız risk doğrulaması'):
+        inv=registry()['afad_inventory']
+        c1,c2=st.columns(2)
+        c1.metric('İRAP maruz bölge kaydı',inv['areas'])
+        c2.metric('Sahada belirlenen heyelan alanı',f"{inv['field_confirmed_landslide_areas']}/{inv['suspected_landslide_areas']}")
+        st.markdown(f"[Isparta İl Afet Risk Azaltma Planı]({inv['source']}) · Tablo 1.24 ve bölüm 2.5.1.2")
+        st.dataframe(pd.DataFrame([{'Afet türü':k,'Kayıt sayısı':v} for k,v in inv['types'].items()]),hide_index=True,use_container_width=True)
+        st.caption('Tarihsel envanter, afet türlerinin yerel önemini destekler. Yol bazında kapanma etiketi veya kapanma olasılığı sağlamaz; modele otomatik katsayı olarak aktarılmaz.')
+        st.markdown('**Gözlenen yol durumlarıyla risk kalibrasyonu**')
+        st.write('Yetkili veya kamuya açık kayıtlarla aynı afet olayındaki açık ve kapalı yönlü yol kenarlarını kaydedin. İleri tarihli bağımsız olaylar eğitimden ayrı kalır; monoton olasılık kalibrasyonu eğitimde öğrenilir, sınamada AUC ve Brier puanı ile değerlendirilir.')
+        st.download_button('Boş yol gözlem şablonu CSV',RISK_TEMPLATE.encode('utf-8-sig'),'yol_risk_gozlem_sablonu.csv','text/csv')
+        if mode!='OSM yol ağı':
+            st.info('Gözlemsel doğrulama için OSM yol ağı ve ilgili ilçe gerekli.');return
+        if st.button('Kenar eşleştirme tablosunu hazırla'):
+            table=pd.DataFrame([{'edge_id':e.id,'from_lat':g.nodes[e.u][0],'from_lon':g.nodes[e.u][1],'to_lat':g.nodes[e.v][0],'to_lon':g.nodes[e.v][1]} for e in g.edges])
+            st.download_button('OSM kenar eşleştirme CSV',table.to_csv(index=False).encode('utf-8-sig'),'osm_kenar_eslestirme.csv','text/csv')
+        st.caption('Olay kodu anonim, tarih ISO biçiminde, şiddet model ölçeğinde 1–5, açık=0, kapalı=1. Kamusal koordinatlar dışında kişisel bilgi yüklemeyin. Eksik gözlem, açık yol olarak kodlanmamalıdır.')
+        data=st.file_uploader('Gözlenen yol durumları (CSV)',type='csv',key='road_risk_obs')
+        ok=st.checkbox('Kayıtlar gerçek, anonim, izinli ve gözlenmiş açık/kapalı yol durumlarıdır.',key='risk_obs_confirm')
+        if data is None or not ok:
+            st.caption('Yol bazında saha gözlemi yüklenmedi; risk katsayıları kalibre edilmiş değildir.');return
+        if st.button('Risk modelini bağımsız veride sınayın'):
+            try:
+                results=calibrate_risk(read_road_observations(data.getvalue(),g,district))
+                c1,c2,c3=st.columns(3)
+                c1.metric('Sınama AUC',f"{results['holdout_auc']:.3f}")
+                c2.metric('Sınama Brier',f"{results['holdout_brier']:.3f}")
+                c3.metric('Sabit oran Brier',f"{results['baseline_brier']:.3f}")
+                st.write(f"Eğitim: {results['train_events']} olay / {results['train_n']} kenar; sınama: {results['test_events']} olay / {results['test_n']} kenar.")
+                st.caption(f"Sınama başlangıcı: {results['holdout_start']}. Kalibre eşleme p=1/(1+exp(−(a+br))); a={results['intercept']:.3f}, b={results['slope']:.3f}. Brier düşük, AUC yüksek olması tercih edilir.")
+                st.download_button('Risk doğrulama özeti CSV',pd.DataFrame([results]).to_csv(index=False).encode('utf-8-sig'),'risk_dogrulama_ozeti.csv','text/csv')
+                st.warning('Kalibrasyon yalnızca girilen örneklem içindir. Kapanma olasılığı ve karar ağırlığı γ farklıdır. Mevcut rota modeline otomatik uygulanmaz.')
+            except (ValueError,UnicodeError) as e:st.warning(str(e))
 
 def facility_panel():
     official_registry_panel()
@@ -348,6 +399,7 @@ elif panel==PANELS[5]:
     else:st.caption('Bu parametrelerle deney henüz çalıştırılmadı.')
     se=sensitivity();st.subheader('Duyarlılık');st.dataframe(se,use_container_width=True)
     field_validation_panel()
+    risk_validation_panel()
 elif panel==PANELS[6]:
     st.header('Rapor merkezi')
     import zipfile

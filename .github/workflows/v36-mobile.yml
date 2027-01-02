@@ -1,14 +1,20 @@
 name: V36 mobile browser QA
 on:
   push:
-    branches: ['qa/mobile-v36']
+    branches: ['qa/mobile-v36','qa/research-v36','main']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,8 +23,10 @@ jobs:
       - name: Install browser and runtime
         run: |
           python -m pip install 'streamlit>=1.36' 'pandas>=2.0' 'numpy>=1.26' 'folium>=0.17' 'plotly>=5.24' reportlab playwright
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps "$ENGINE"
           sudo apt-get install -y fonts-dejavu-core
+      - name: Test chronological calibration and risk model
+        run: python scripts/test_external_validation.py
       - name: Run application and mobile browser checks
         run: |
           python -m streamlit run app.py --server.headless=true --server.port=8501 > streamlit-mobile.log 2>&1 &
@@ -31,7 +39,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-evidence
+          name: mobile-evidence-${{ matrix.engine }}
           path: |
             mobile-evidence/
             streamlit-mobile.log

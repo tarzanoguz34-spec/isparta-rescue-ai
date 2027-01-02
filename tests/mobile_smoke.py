@@ -5,6 +5,7 @@ import os, csv
 
 PANELS = ['Ana kontrol merkezi','Coğrafi analiz','Akıllı navigasyon','Afet simülasyonu','Matematik laboratuvarı','Bilimsel deneyler','Rapor merkezi','Proje hakkında']
 URL = os.environ.get('APP_URL','http://127.0.0.1:8501')
+ENGINE = os.environ.get('ENGINE','chromium')
 OUT = Path('mobile-evidence')
 OUT.mkdir(exist_ok=True)
 records = []
@@ -71,9 +72,11 @@ def download(page,label,expected):
     print(f'PASS download {expected} ({path.stat().st_size} bytes)',flush=True)
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
-    for w,h in [(390,844),(360,800)]:
-        context=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=2,is_mobile=True,has_touch=True,locale='tr-TR',accept_downloads=True)
+    browser=getattr(p,ENGINE).launch(headless=True)
+    for w,h in ([(390,844),(375,667)] if ENGINE=='webkit' else [(390,844),(360,800)]):
+        options=dict(p.devices['iPhone 13' if w==390 else 'iPhone SE']) if ENGINE=='webkit' else dict(device_scale_factor=2,is_mobile=True,has_touch=True)
+        options.update(viewport={'width':w,'height':h},locale='tr-TR',accept_downloads=True)
+        context=browser.new_context(**options)
         page=context.new_page()
         try:
             page.goto(URL,wait_until='domcontentloaded',timeout=90000)
@@ -100,6 +103,10 @@ with sync_playwright() as p:
                     page.get_by_role('button',name='Monte Carlo deneyini çalıştır',exact=True).click()
                     expect(page.get_by_text('A*–Dijkstra eşleşmesi',exact=True)).to_be_visible(timeout=90000)
                     print(f'PASS {w}px 100-scenario Monte Carlo result displayed',flush=True)
+                    page.get_by_text('AFAD kanıtları ve bağımsız risk doğrulaması',exact=True).click()
+                    expect(page.get_by_text('İRAP maruz bölge kaydı',exact=True)).to_be_visible(timeout=30000)
+                    expect(page.get_by_text('Sahada belirlenen heyelan alanı',exact=True)).to_be_visible(timeout=30000)
+                    print(f'PASS {w}px sourced AFAD inventory and calibration panel',flush=True)
                 if panel==PANELS[6]:
                     download(page,'Rota CSV','rota_v36.csv')
                     page.get_by_role('button',name='PDF raporunu hazırla',exact=True).click()
@@ -118,4 +125,4 @@ with (OUT/'mobile-results.csv').open('w',encoding='utf-8',newline='') as f:
     for error in errors:writer.writerow(['','', 'FAIL',error])
 assert not errors, '\n'.join(errors)
 assert len(records)==16, f'Only {len(records)} panels passed'
-print('16/16 mobile panel checks passed (Chromium emulation; not physical iOS Safari)',flush=True)
+print(f'16/16 mobile panel checks passed ({ENGINE} emulation; not physical phone)',flush=True)
