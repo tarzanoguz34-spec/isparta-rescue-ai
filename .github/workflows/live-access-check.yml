@@ -1,0 +1,36 @@
+name: Live access verification
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-access-verification
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto('https://isparta-rescue-ai.streamlit.app/', timeout=90000)
+              wake = page.get_by_role('button', name='Yes, get this app back up!')
+              try:
+                  wake.wait_for(state='visible', timeout=12000)
+                  wake.click()
+              except Exception:
+                  pass
+              page.get_by_role('heading', name='ISPARTA RESCUE AI', exact=True).first.wait_for(timeout=180000)
+              browser.close()
+          PY
