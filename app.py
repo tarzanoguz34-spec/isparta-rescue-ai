@@ -112,6 +112,17 @@ def rows():
 def chart(fig):
     fig.update_layout(template='plotly_dark',paper_bgcolor='#0e2135',plot_bgcolor='#0e2135',margin=dict(l=15,r=15,t=28,b=20),font=dict(color='#d8e8f3'))
     st.plotly_chart(fig,use_container_width=True)
+with st.sidebar.expander('Kritik yol analizi'):
+    enable_critical = st.checkbox('Seçili rotada kapanma etkisini hesapla', value=False)
+critical_result = None
+if enable_critical:
+    from critical_roads import critical_roads
+    if len(a['edges']) <= 80 and len(g.edges) <= 30000:
+        with st.spinner('Kritik bağlantılar hesaplanıyor...'):
+            critical_result = critical_roads(g, start, goal, params, closed)
+        st.sidebar.caption('Tek yönlü kenar kapanması; gerçek hasar tahmini değildir.')
+    else:
+        st.sidebar.warning('Analiz sınırı: 80 rota kenarı ve 30.000 ağ kenarı.')
 def make_map(animate=False):
     # OSM tiles do not require a CARTO API key. Local road geometry remains visible even if tiles fail.
     m=folium.Map(location=g.nodes[goal],zoom_start=13,tiles='OpenStreetMap' if mode=='OSM yol ağı' else None,control_scale=True)
@@ -155,6 +166,14 @@ def make_map(animate=False):
         base=datetime(2026,1,1,tzinfo=timezone.utc)
         feats=[{'type':'Feature','geometry':{'type':'Point','coordinates':[p[1],p[0]]},'properties':{'times':[(base+timedelta(seconds=i)).isoformat()],'icon':'circle','iconstyle':{'fillColor':'#37e5b7','fillOpacity':1,'radius':8,'stroke':True},'popup':'Hedefe ulaştı (model)' if i==len(coords)-1 else 'Varsayımsal ekip ilerliyor'}} for i,p in enumerate(coords)]
         TimestampedGeoJson({'type':'FeatureCollection','features':feats},period='PT1S',duration='PT1S',transition_time=150,auto_play=True,loop=False,add_last_point=True).add_to(m)
+    if critical_result:
+        layer = folium.FeatureGroup(name='Kritik bağlantılar (model)')
+        for item in critical_result['roads']:
+            delta = item['cost_increase']
+            if delta is None or delta > 1e-9:
+                tip = 'Alternatif yok' if delta is None else f'Maliyet artışı: {delta:.3f}'
+                folium.PolyLine(item['geometry'], color='#ff334f' if delta is None else '#ff9933', weight=8, opacity=.85, tooltip=tip).add_to(layer)
+        layer.add_to(m)
     folium.LayerControl().add_to(m)
     positions=[g.nodes[start],g.nodes[goal]]
     if len(set(positions))>1:m.fit_bounds(positions)
