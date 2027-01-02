@@ -105,7 +105,7 @@ with sync_playwright() as p:
                     print(f'PASS {w}px 100-scenario Monte Carlo result displayed',flush=True)
                     page.get_by_text('AFAD kanıtları ve bağımsız risk doğrulaması',exact=True).click()
                     expect(page.get_by_text('İRAP maruz bölge kaydı',exact=True)).to_be_visible(timeout=30000)
-                    expect(page.get_by_text('Sahada belirlenen heyelan alanı',exact=True)).to_be_visible(timeout=30000)
+                    expect(page.get_by_text('Heyelan alanı',exact=True)).to_be_visible(timeout=30000)
                     print(f'PASS {w}px sourced AFAD inventory and calibration panel',flush=True)
                 if panel==PANELS[6]:
                     download(page,'Rota CSV','rota_v36.csv')

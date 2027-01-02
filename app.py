@@ -241,10 +241,10 @@ def risk_validation_panel():
         inv=registry()['afad_inventory']
         c1,c2=st.columns(2)
         c1.metric('İRAP maruz bölge kaydı',inv['areas'])
-        c2.metric('Sahada belirlenen heyelan alanı',f"{inv['field_confirmed_landslide_areas']}/{inv['suspected_landslide_areas']}")
+        c2.metric('Heyelan alanı',f"{inv['field_confirmed_landslide_areas']}/{inv['suspected_landslide_areas']}")
         st.markdown(f"[Isparta İl Afet Risk Azaltma Planı]({inv['source']}) · Tablo 1.24 ve bölüm 2.5.1.2")
         st.dataframe(pd.DataFrame([{'Afet türü':k,'Kayıt sayısı':v} for k,v in inv['types'].items()]),hide_index=True,use_container_width=True)
-        st.caption('Tarihsel envanter, afet türlerinin yerel önemini destekler. Yol bazında kapanma etiketi veya kapanma olasılığı sağlamaz; modele otomatik katsayı olarak aktarılmaz.')
+        st.caption('134/155: AFAD saha incelemesi sonucunda heyelan alanı olarak belirlenen yerler. Tarihsel envanter, afet türlerinin yerel önemini destekler. Yol bazında kapanma etiketi veya kapanma olasılığı sağlamaz; modele otomatik katsayı olarak aktarılmaz.')
         st.markdown('**Gözlenen yol durumlarıyla risk kalibrasyonu**')
         st.write('Yetkili veya kamuya açık kayıtlarla aynı afet olayındaki açık ve kapalı yönlü yol kenarlarını kaydedin. İleri tarihli bağımsız olaylar eğitimden ayrı kalır; monoton olasılık kalibrasyonu eğitimde öğrenilir, sınamada AUC ve Brier puanı ile değerlendirilir.')
         st.download_button('Boş yol gözlem şablonu CSV',RISK_TEMPLATE.encode('utf-8-sig'),'yol_risk_gozlem_sablonu.csv','text/csv')
