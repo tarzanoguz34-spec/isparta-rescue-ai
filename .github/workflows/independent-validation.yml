@@ -1,0 +1,27 @@
+name: Independent model validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile app.py command_model.py critical_roads.py
+      - run: python -m unittest -v test_v36_independent
+      - run: |
+          python - <<'PY'
+          from command_model import model_graph
+          from critical_roads import critical_roads
+          result = critical_roads(model_graph(), 'M1', 'T1', {})
+          assert result['baseline']['found']
+          assert len(result['roads']) == len(result['baseline']['edges'])
+          assert all(r['cost_increase'] is None or r['cost_increase'] >= 0 for r in result['roads'])
+          PY
