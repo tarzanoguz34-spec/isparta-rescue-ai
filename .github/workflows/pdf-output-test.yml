@@ -1,0 +1,62 @@
+name: PDF output verification
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-dejavu-core
+      - run: |
+          streamlit run app.py --server.headless true --server.port 8501 > /tmp/streamlit.log 2>&1 &
+          python - <<'PY'
+          import time, urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from pypdf import PdfReader
+          for i in range(60):
+              try:
+                  urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=2)
+                  break
+              except Exception:
+                  time.sleep(2)
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(accept_downloads=True)
+              page.goto('http://localhost:8501')
+              page.get_by_role('heading', name='ISPARTA RESCUE AI', exact=True).first.wait_for(timeout=120000)
+              sidebar = page.get_by_test_id('stSidebar')
+              if not sidebar.get_by_text('Rapor merkezi', exact=True).is_visible():
+                  page.get_by_test_id('stSidebarCollapsedControl').click()
+              sidebar.get_by_text('Model laboratuvarı', exact=True).click()
+              sidebar.get_by_text('Rapor merkezi', exact=True).click()
+              page.get_by_role('button', name='PDF raporunu hazırla').click(timeout=120000)
+              with page.expect_download(timeout=120000) as event:
+                  page.get_by_role('button', name='PDF indir').click()
+              event.value.save_as('verified-report.pdf')
+              browser.close()
+          path = Path('verified-report.pdf')
+          assert path.read_bytes().startswith(b'%PDF-')
+          reader = PdfReader(path)
+          assert len(reader.pages) >= 1
+          content = ' '.join(page.extract_text() or '' for page in reader.pages)
+          for expected in ('Senaryo Raporu', 'Dijkstra', 'Eğitim amaçlı', 'Maliyet'):
+              assert expected in content, expected
+          print('PDF verified:', len(reader.pages), 'pages;', path.stat().st_size, 'bytes')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-verification
+          path: |
+            verified-report.pdf
+            /tmp/streamlit.log
