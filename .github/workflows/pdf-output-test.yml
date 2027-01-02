@@ -36,7 +36,7 @@ jobs:
               page.get_by_role('heading', name='ISPARTA RESCUE AI', exact=True).first.wait_for(timeout=120000)
               sidebar = page.get_by_test_id('stSidebar')
               if not sidebar.get_by_text('Rapor merkezi', exact=True).is_visible():
-                  page.get_by_test_id('stSidebarCollapsedControl').click()
+                  page.locator('[data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"]').first.click(timeout=20000)
               sidebar.get_by_text('Model laboratuvarı', exact=True).click()
               sidebar.get_by_text('Rapor merkezi', exact=True).click()
               page.get_by_role('button', name='PDF raporunu hazırla').click(timeout=120000)
