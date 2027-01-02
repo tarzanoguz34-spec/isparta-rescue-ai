@@ -1,0 +1,323 @@
+{
+  "retrieved": "2027-01-02",
+  "registry_date": "2026-07-21",
+  "registry_pages": [
+    "https://ispartaiasb.saglik.gov.tr/TR-232895/112--acil-saghizmistasyonlarimiz.html?Sayfa=1",
+    "https://ispartaiasb.saglik.gov.tr/TR-232895/112--acil-saghizmistasyonlarimiz.html?Sayfa=2",
+    "https://ispartaiasb.saglik.gov.tr/TR-232895/112--acil-saghizmistasyonlarimiz.html?Sayfa=3"
+  ],
+  "afad_url": "https://isparta.afad.gov.tr/",
+  "afad_new_building_url": "https://isparta.afad.gov.tr/isparta-il-afet-ve-acil-durum-mudurlugumuzun-yeni-hizmet-binasi-temel-atma-toreni-gerceklestirilmistir",
+  "records": [
+    {
+      "id": "IASB-01",
+      "district": "Merkez",
+      "name": "Merkez 1 No.lu 112 ASHİ",
+      "address": "İstiklal Mh. 104. Cd. No: 30/7 Merkez / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232896/1-nolu-112-acil-saghizistasyonu-istiklal.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-02",
+      "district": "Merkez",
+      "name": "Merkez 2 No.lu 112 ASHİ",
+      "address": "Gülistan Mh. 2816. Mehmet Ali Karabay Sk. No:15/1/8 Merkez / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232897/2-nolu-112-acil-saghizistasyonu--gulistan.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-03",
+      "district": "Merkez",
+      "name": "Merkez 3 No.lu 112 ASHİ",
+      "address": "Halıkent Mah. 5215 sok. No:1 Merkez /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232898/3-nolu-112-acil-saghizistasyonu---halikent.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-04",
+      "district": "Merkez",
+      "name": "Merkez 4 No.lu 112 ASHİ",
+      "address": "Çünür Mh. Çünür Aile Sağlığı Merkezi İçi Yolu No:8 Merkez / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232899/4-nolu-112-acil-saghizistasyonu---cunur.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-05",
+      "district": "Merkez",
+      "name": "Merkez 5 No.lu 112 ASHİ",
+      "address": "Hızırbey Mah 1559 sok. No3 Sağlıklı Hayat Merkezi Bahçesi Merkez /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232900/5-nolu-112-acil-saghizistasyonu--hzirbey.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-06",
+      "district": "Merkez",
+      "name": "Merkez 6 No.lu 112 ASHİ",
+      "address": "Sanayi Mh. 3260. Sk. No:4/1/7 Merkez / Isparta (Organize Sanayi Bölgesi İtfaiye yanı)",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232901/6-nolu-112-acil-saghizistasyonu--organize.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-07",
+      "district": "Merkez",
+      "name": "Merkez 7 No.lu 112 ASHİ",
+      "address": "Vatan Mh. 4107. Sk. No:28/7 Merkez / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-236517/7-nolu-112-acil-saghiz-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-08",
+      "district": "Merkez",
+      "name": "Merkez 8 No.lu 112 ASHİ",
+      "address": "İstiklal Mah. 104. Cad. Gülkent Ek bina Merkez / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-243817/8-nolu-112-acil-saghiz-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-09",
+      "district": "Merkez",
+      "name": "Merkez 9 No.lu 112 ASHİ",
+      "address": "Fatih Mah. 209 Cad. No: 64/9 Fatih /ISPARTA (sağlık ocağı yanı)",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-247532/9-nolu-112-acil-saghiz-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-10",
+      "district": "Merkez",
+      "name": "Merkez 10 No.lu 112 ASHİ",
+      "address": "Fatih Mah. 209 Cad. No: 64/9 Fatih /ISPARTA (sağlık ocağı yanı)",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-388621/10-nolu-112-acil-saghiz-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-11",
+      "district": "Merkez",
+      "name": "Merkez 11 No.lu 112 ASHİ",
+      "address": "Emre Mah 3819 Sok No:43/7 Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-388623/11-nolu-112-acil-saghiz-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-12",
+      "district": "Aksu",
+      "name": "Aksu 1 No.lu 112 ASHİ",
+      "address": "İstiklal Mahallesi Dr. Deniz AKDAĞ Cad. No:1 Aksu / ISPARTA",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232904/aksu-1-nolu-112-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-13",
+      "district": "Atabey",
+      "name": "Atabey 1 No.lu 112 ASHİ",
+      "address": "Yeni Mah. Isparta cad. No: 7 Atabey - Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232905/atabey-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-14",
+      "district": "Gönen",
+      "name": "Gönen 1 No.lu 112 ASHİ",
+      "address": "Pazar mah.Cemal Paşa cad.No:1 Gönen/Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232906/gonen-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-15",
+      "district": "Gelendost",
+      "name": "Gelendost 1 No.lu 112 ASHİ",
+      "address": "Orta Mah. Küme Evler Sok. No:1 Gelendost / ISPARTA",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232907/gelendost-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-16",
+      "district": "Eğirdir",
+      "name": "Eğirdir 1 No.lu 112 ASHİ",
+      "address": "Menderes Mah. Köprübaşı mevki Doktor İsa Köklü Cd. N o:39/3 Eğirdir /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232908/egirdir-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-17",
+      "district": "Eğirdir",
+      "name": "Eğirdir 2 No.lu 112 ASHİ",
+      "address": "Yeni Mh. Hastane İçi Küme Evleri No:1/1/7 Eğirdir / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-233402/egirdir-2-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-18",
+      "district": "Keçiborlu",
+      "name": "Keçiborlu 1 No.lu 112 ASHİ",
+      "address": "Cumhuriyet Mh.Tepe Sk. No: 43/2/7 Keçiborlu Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232909/keciborlu-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-19",
+      "district": "Keçiborlu",
+      "name": "Keçiborlu 2 No.lu 112 ASHİ",
+      "address": "Organize Sanayi Bölgesi İtfaiye Yanı 32740 Keçiborlu / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-233408/keciborlu--2-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-20",
+      "district": "Senirkent",
+      "name": "Senirkent 1 No.lu 112 ASHİ",
+      "address": "Taşmescit Mh. Doktor Tahsin Tola Cd. No: 88/5 Senirkent / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232910/senirkent-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-21",
+      "district": "Uluborlu",
+      "name": "Uluborlu 1 No.lu 112 ASHİ",
+      "address": "Kabaağaç Gazi Bulv. No:145 Uluborlu /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232911/uluborlu-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-22",
+      "district": "Şarkikaraağaç",
+      "name": "Şarkikaraağaç 1 No.lu 112 ASHİ",
+      "address": "Aşağıkale Mh. 114. Saadettin Bilgiç Cd. No:60/7 Şarkikaraağaç /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232912/sarkikaraagac-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-23",
+      "district": "Sütçüler",
+      "name": "Sütçüler 1 No.lu 112 ASHİ",
+      "address": "Yukarı Mh. Kocatepe Hastane Cd. No: 15/5 Sütçüler /Isparta (Hastane Binası İçinde)",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232913/sutculer-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-24",
+      "district": "Sütçüler",
+      "name": "Sütçüler 2 No.lu 112 ASHİ",
+      "address": "Menderes caddesi no:15/D Ayvalıpınar köyü Isparta/Sütçüler",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232914/sutculer-2-nolu-ayvalipinar-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-25",
+      "district": "Sütçüler",
+      "name": "Sütçüler 3 No.lu 112 ASHİ",
+      "address": "Yukarı Mh. Kocatepe Hastane Cd. No: 15/5 Sütçüler /Isparta (Hastane Binası İçinde)",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-388613/sutculer-3-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-26",
+      "district": "Yalvaç",
+      "name": "Yalvaç 1 No.lu 112 ASHİ",
+      "address": "Sanayi Mh. Çiçekli Çeşme Sk. No:4/7 Yalvaç /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232915/yalvac-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-27",
+      "district": "Yalvaç",
+      "name": "Yalvaç 2 No.lu 112 ASHİ",
+      "address": "Pazar Yukarı Mh. Uzunyol Cd .No:16/5 Yalvaç /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232916/yalvac-2-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-28",
+      "district": "Yalvaç",
+      "name": "Yalvaç 3 No.lu 112 ASHİ",
+      "address": "Sanayi Mh.Şehit Latif Keçeci Cd.No:8A/6/7 Yalvaç /Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-388739/yalvac-3-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "IASB-29",
+      "district": "Yenişarbademli",
+      "name": "Yenişarbademli 1 No.lu 112 ASHİ",
+      "address": "Gündoğdu Mh. Cumhuriyet Cd.No:75/3/5 Yenişarbademli / Isparta",
+      "source": "https://ispartaiasb.saglik.gov.tr/TR-232917/yenisarbademli-1-nolu-acil-saglik-hizmetleri-istasyonu.html",
+      "source_date": "2026-07-20",
+      "type": "112 ASHİ",
+      "note": "Resmî dizin kaydı; konum/ekip mevcudiyeti doğrulanmadı."
+    },
+    {
+      "id": "AFAD-01",
+      "district": "Merkez",
+      "name": "Isparta İl Afet ve Acil Durum Müdürlüğü",
+      "address": "Sanayi Mah., Atatürk Bulvarı, 104. Cad., Merkez/Isparta (MEB okul dışı öğrenme kaydı)",
+      "source": "https://okuldisiogrenme-cdn-large.eba.gov.tr/mekan-detay/isparta-il-afet-ve-acil-durum-mudurlugu-7638",
+      "source_date": null,
+      "type": "AFAD İl Müdürlüğü",
+      "note": "AFAD yeni bina inşaatı duyurusu 09.02.2026; güncel faal konum ve sevk mevcudiyeti doğrulanmadı."
+    }
+  ],
+  "benchmark": {
+    "period": 2024,
+    "area": "Isparta şehir merkezi",
+    "metric": "Ambulansların vakaya ulaşma süresi, yayımlanan ortalama",
+    "seconds": 310,
+    "source": "https://www.dha.com.tr/foto-galeri/isparta-112ye-gecen-yil-gelen-410-bin-cagrinin-yuzde-65i-gereksiz-2574223",
+    "publication_date": "2025-01-30",
+    "attribution": "Isparta 112 Acil Çağrı Merkezi Müdürü İsmail Ünal'ın DHA açıklaması",
+    "scope": "Ham vaka kayıtları, başlangıç/hedef, örnek sayısı ve ölçüm protokolü yayımlanmamıştır; model ETA ile birebir karşılaştırılamaz."
+  }
+}

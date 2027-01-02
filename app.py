@@ -16,6 +16,7 @@ import folium
 from folium.plugins import TimestampedGeoJson
 from command_model import DISTRICTS, REGIONS, hav, model_graph, load_graphml, compare, costs, route, mc, wilson, local_grade_cost
 from facility_query import query_facilities, FacilityQueryError
+from field_validation import registry, TEMPLATE, read_measurements, evaluate, metrics
 from datetime import datetime,timedelta,timezone
 
 st.set_page_config(page_title="ISPARTA RESCUE AI | V36",page_icon="🧭",layout="wide",initial_sidebar_state="collapsed")
@@ -165,7 +166,62 @@ def display_summary():
     c[2].metric('Kapalı yönlü kenar',f'{len(closed)}')
     gain=(s['cost']-a['cost'])/s['cost']*100 if s['found'] and a['found'] and s['cost'] else None
     c[3].metric('Maliyet farkı',fmt(gain,'%') if gain is not None else '—')
+def official_registry_panel():
+    evidence=registry(); rec=evidence['records']
+    ambulance=[r for r in rec if r['type']=='112 ASHİ']
+    st.subheader('Resmî kurum kayıtları')
+    c=st.columns(3)
+    c[0].metric('112 istasyon kaydı',len(ambulance))
+    c[1].metric('Kapsanan ilçe',len({r['district'] for r in ambulance}))
+    c[2].metric('AFAD il müdürlüğü',len(rec)-len(ambulance))
+    st.caption('İl Ambulans Servisi Başhekimliği dizini: 21.07.2026; denetim: 02.01.2027. Bunlar istasyon adları ve adres kayıtlarıdır; faal araç, ekip veya doğrulanmış GPS koordinatı değildir.')
+    selection=st.radio('Resmî kayıtlar',['Seçili ilçe','Tüm il'],horizontal=True,key='register_filter')
+    show=[r for r in rec if selection=='Tüm il' or r['district']==district]
+    df=pd.DataFrame(show).rename(columns={'name':'Tesis','district':'İlçe','type':'Tür','address':'Adres','source':'Resmî kaynak','note':'Durum'})
+    st.dataframe(df[['Tesis','İlçe','Tür','Adres','Resmî kaynak','Durum']],hide_index=True,use_container_width=True,column_config={'Resmî kaynak':st.column_config.LinkColumn('Resmî kaynak',display_text='Kaydı aç')})
+    st.caption('Merkez 9 ve 10 numaralı; Sütçüler 1 ve 3 numaralı kayıtlar kendi aralarında aynı adresi bildirmektedir. Ayrı fiziksel üs sayısı çıkarılmaz. AFAD’ın yeni hizmet binasının işletmeye alınma durumu doğrulanmadı.')
+    st.markdown(' · '.join([f'[112 dizini {i}]({url})' for i,url in enumerate(evidence['registry_pages'],1)])+f" · [AFAD]({evidence['afad_url']}) · [Yeni bina duyurusu]({evidence['afad_new_building_url']})")
+    st.download_button('Resmî kurum dizini CSV',pd.DataFrame(rec).to_csv(index=False).encode('utf-8-sig'),'isparta_resmi_kurumlar.csv','text/csv')
+    st.info('Aşağıdaki OSM sorgusu konum adaylarını ayrıca verir. Kurum kimliği ve koordinatı eşleştirilmeden resmî istasyon rotası olarak kullanılmaz.')
+
+def field_validation_panel():
+    st.subheader('Gerçek veri ile dış doğrulama')
+    b=registry()['benchmark']
+    c1,c2=st.columns(2)
+    c1.metric('2024 yayımlanan şehir merkezi ortalaması','5 dk 10 sn')
+    c2.metric('Bu oturumdaki model ETA',fmt(a['eta'],' dk'))
+    st.markdown(f"**Dış kaynak:** Isparta 112 Acil Çağrı Merkezi müdürünün 30.01.2025 tarihli [DHA açıklaması]({b['source']}).")
+    st.caption('İlk değer 2024 gerçek vakalarının yayımlanan toplu ortalamasıdır; ikincisi seçilen, varsayımsal model senaryosudur. Süre tanımları, olay konumları ve örnekler eşleşmez. Aradaki fark hata ölçüsü veya kalibrasyon kanıtı değildir.')
+    st.markdown('**Eşleştirilmiş güvenli yolculuk ölçümleri**')
+    st.write('Gerçek afet müdahale verisi bulunmadığından, izinli ve normal trafik kurallarına uygun araç yolculuklarıyla başlangıç-hedef süre tahmini ayrı sınanabilir. Sadece kamusal başlangıç/hedef konumları ve anonim ölçüm kodu girin; hasta, ihbar veya kişisel adres verisi yüklemeyin. Acil hizmetleri deney için aramayın.')
+    st.download_button('Boş ölçüm şablonu CSV',TEMPLATE.encode('utf-8-sig'),'saha_olcum_sablonu.csv','text/csv')
+    if mode!='OSM yol ağı':
+        st.info('Rota süre doğrulaması için OSM yol ağı ve ölçülen ilçeyi seçin.');return
+    upload=st.file_uploader('Ölçülen yolculuklar (CSV; dakika, ISO tarih, WGS84)',type='csv')
+    confirm=st.checkbox('Ölçümler gerçek, anonim, izinli ve normal trafik koşullarında alınmıştır; sentetik veri yoktur.')
+    if upload is None or not confirm:
+        st.caption('Eşleştirilmiş saha verisi yüklenmedi: MAE, RMSE ve hata ortalaması hesaplanmadı.');return
+    if st.button('Ölçülen yolculukları doğrula'):
+        try:
+            measurements=read_measurements(upload.getvalue(),district)
+            with st.spinner('Açık ağda en düşük model süreleri hesaplanıyor…'):
+                valid,excluded=evaluate(g,measurements)
+            m=metrics(valid)
+            if m:
+                c=st.columns(4)
+                c[0].metric('Eşleşen OD ölçümü',m['n'])
+                c[1].metric('MAE',fmt(m['MAE'],' dk'))
+                c[2].metric('RMSE',fmt(m['RMSE'],' dk'))
+                c[3].metric('Ort. imzalı hata',fmt(m['bias'],' dk'))
+                st.dataframe(pd.DataFrame(valid),hide_index=True,use_container_width=True)
+                st.download_button('Doğrulama CSV',pd.DataFrame(valid).to_csv(index=False).encode('utf-8-sig'),'olcum_dogrulama.csv','text/csv')
+            else:st.warning('Kullanılabilir eşleşmiş ölçüm yok; hata oranı hesaplanmadı.')
+            if excluded:st.dataframe(pd.DataFrame(excluded),hide_index=True,use_container_width=True)
+            st.caption('Model: afet cezası ve kapanma olmadan, kayıtlı OSM kenar hız varsayımları ile minimum süre. Başlangıç ve hedef 100 m içinde ayrı yol düğümlerine bağlanır. Hata = model süresi − gözlem. Eşleşen başlangıç/hedefler, ölçülen güzergâhın birebir aynı olduğu anlamına gelmez. Ambulans ve afet koşulları doğrulanmış sayılmaz.')
+        except (ValueError,UnicodeError) as e:st.error(str(e))
+
 def facility_panel():
+    official_registry_panel()
     st.subheader('OSM tesisleri: AFAD, ambulans ve toplanma alanları')
     radius=st.selectbox('Sorgu yarıçapı (m)',[2000,5000,10000])
     sig=(district,g.nodes[goal],radius)
@@ -291,6 +347,7 @@ elif panel==PANELS[5]:
         st.dataframe(df,use_container_width=True)
     else:st.caption('Bu parametrelerle deney henüz çalıştırılmadı.')
     se=sensitivity();st.subheader('Duyarlılık');st.dataframe(se,use_container_width=True)
+    field_validation_panel()
 elif panel==PANELS[6]:
     st.header('Rapor merkezi')
     import zipfile
@@ -300,6 +357,8 @@ elif panel==PANELS[6]:
     from xml.sax.saxutils import escape
     data=rows(); st.dataframe(data,use_container_width=True)
     st.download_button('Rota CSV',data.to_csv(index=False).encode('utf-8-sig'),'rota_v36.csv','text/csv')
+    st.download_button('Resmî kurum dizini CSV',pd.DataFrame(registry()['records']).to_csv(index=False).encode('utf-8-sig'),'isparta_resmi_kurumlar.csv','text/csv')
+    st.download_button('Saha ölçüm şablonu CSV',TEMPLATE.encode('utf-8-sig'),'saha_olcum_sablonu.csv','text/csv')
     st.download_button('Duyarlılık CSV',sensitivity().to_csv(index=False).encode('utf-8-sig'),'duyarlilik_v36.csv','text/csv')
     saved=st.session_state.get('v36mc')
     if saved and saved[0]==sig:
